@@ -4,6 +4,7 @@ import br.dev.bielsolosos.naocaio.domain.episode.model.Episode;
 import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeDefinition;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.EpisodeRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.io.ClassPathResource;
@@ -14,6 +15,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class EpisodeSeedLoader implements ApplicationRunner {
@@ -39,6 +41,9 @@ public class EpisodeSeedLoader implements ApplicationRunner {
                     OffsetDateTime.now()
             );
             jdbcAggregateTemplate.insert(entity);
+            log.info("[SEED_LOADED] episodeId={} slug={}", def.id(), def.slug());
+        } else {
+            log.info("[SEED_SKIPPED] slug={} already exists", def.slug());
         }
     }
 }

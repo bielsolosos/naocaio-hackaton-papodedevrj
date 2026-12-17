@@ -12,6 +12,9 @@ import org.springframework.data.jdbc.core.convert.JdbcCustomConversions;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
+import java.sql.Timestamp;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 /**
@@ -43,7 +46,8 @@ public class JdbcJsonConvertersConfig {
                 new EpisodeDefinitionToStringConverter(objectMapper),
                 new StringToEpisodeDefinitionConverter(objectMapper),
                 new ChatHistoryToStringConverter(objectMapper),
-                new StringToChatHistoryConverter(objectMapper)
+                new StringToChatHistoryConverter(objectMapper),
+                new TimestampToOffsetDateTimeConverter()
         ));
     }
 
@@ -104,6 +108,15 @@ public class JdbcJsonConvertersConfig {
         @Override
         public ChatHistory convert(String source) {
             return new ChatHistory(objectMapper.readValue(source, CHAT_BUBBLE_LIST));
+        }
+    }
+
+    /** Converte {@link Timestamp} retornado pelo driver PostgreSQL para {@link OffsetDateTime} (UTC). */
+    @ReadingConverter
+    static class TimestampToOffsetDateTimeConverter implements Converter<Timestamp, OffsetDateTime> {
+        @Override
+        public OffsetDateTime convert(Timestamp source) {
+            return OffsetDateTime.ofInstant(source.toInstant(), ZoneOffset.UTC);
         }
     }
 }

@@ -8,6 +8,7 @@ import br.dev.bielsolosos.naocaio.domain.analytics.repository.projections.CaseSt
 import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeDefinition.ThreadDefinition;
 import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeStateMachine;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
@@ -16,12 +17,13 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Serviço de telemetria 100% anônima (sem dados pessoais, IP ou identificação de usuário).
+ * Serviço de telemetria 100% anônima (sem dados pessoais, IP ou identificação de usuário *POR ENQUANTO*).
  *
  * <p>Registra cada decisão concluída no simulador e consolida indicadores de impacto social
  * on-demand com uma única query agregada ({@link CaseOutcomeRepository#aggregateByCase()}),
  * permitindo comparar a taxa de acerto na primeira tentativa contra rejogadas.</p>
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AnalyticsService {
@@ -64,6 +66,8 @@ public class AnalyticsService {
                 OffsetDateTime.now()
         );
         caseOutcomeRepository.save(entity);
+        log.info("[OUTCOME_RECORDED] sessionId={} threadId={} outcome={} succeeded={} attempt={}",
+                sessionId, threadDef.threadId(), outcome, entity.isPlayerSucceeded(), attemptNumber);
     }
 
     /**
@@ -101,13 +105,16 @@ public class AnalyticsService {
                 ))
                 .toList();
 
-        return new CommunityAnalyticsResponse(
+        CommunityAnalyticsResponse summary = new CommunityAnalyticsResponse(
                 totalDecisions,
                 toPercentage(totalSuccess, totalDecisions),
                 firstDecisions > 0 ? toPercentage(firstSuccess, firstDecisions) : null,
                 retryDecisions > 0 ? toPercentage(retrySuccess, retryDecisions) : null,
                 cases
         );
+        log.info("[ANALYTICS_SUMMARY] totalDecisions={} overallSuccessPct={}% cases={}",
+                summary.totalDecisions(), summary.overallSuccessRatePercentage(), summary.cases().size());
+        return summary;
     }
 
     private int toPercentage(long numerator, long denominator) {

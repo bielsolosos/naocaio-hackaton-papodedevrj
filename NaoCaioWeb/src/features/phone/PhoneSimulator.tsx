@@ -24,6 +24,28 @@ type PhoneScreen =
   | { kind: 'sms'; returnThreadId?: string }
   | { kind: 'bank'; returnThreadId?: string };
 
+const ACTIVE_SESSION_KEY = 'naocaio_active_session_v1';
+
+function readSavedSessionId(): string | null {
+  try {
+    return sessionStorage.getItem(ACTIVE_SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveSessionId(sessionId: string | null): void {
+  try {
+    if (sessionId) {
+      sessionStorage.setItem(ACTIVE_SESSION_KEY, sessionId);
+    } else {
+      sessionStorage.removeItem(ACTIVE_SESSION_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function PhoneSimulator() {
   const repoRef = useRef<EpisodeRepository>(httpEpisodeRepository);
   const [backendMode, setBackendMode] = useState<'api' | 'local'>('api');
@@ -35,13 +57,26 @@ export function PhoneSimulator() {
   const [smsReadLocally, setSmsReadLocally] = useState(false);
   const [dossier, setDossier] = useState<FinalDossier | null>(null);
 
-  const bootSession = useCallback(async () => {
+  const bootSession = useCallback(async (forceNew = false) => {
     try {
-      const snap = await httpEpisodeRepository.startSession('sexta-feira-no-zap');
+      const savedId = forceNew ? null : readSavedSessionId();
+      let snap: SessionSnapshot;
+      if (savedId) {
+        try {
+          snap = await httpEpisodeRepository.getSessionState(savedId);
+        } catch {
+          saveSessionId(null);
+          snap = await httpEpisodeRepository.startSession('sexta-feira-no-zap');
+        }
+      } else {
+        snap = await httpEpisodeRepository.startSession('sexta-feira-no-zap');
+      }
+      saveSessionId(snap.sessionId);
       repoRef.current = httpEpisodeRepository;
       setBackendMode('api');
       setSession(snap);
     } catch {
+      saveSessionId(null);
       const snap = await localEpisodeRepository.startSession('sexta-feira-no-zap');
       repoRef.current = localEpisodeRepository;
       setBackendMode('local');
@@ -59,7 +94,7 @@ export function PhoneSimulator() {
   }, [bootSession]);
 
   if (dossier) {
-    return <DossierFlashcards dossier={dossier} onReplay={() => void bootSession()} />;
+    return <DossierFlashcards dossier={dossier} onReplay={() => void bootSession(true)} />;
   }
 
   if (!session) {

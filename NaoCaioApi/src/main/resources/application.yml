@@ -1,6 +1,6 @@
 spring:
   application:
-    name: naocaio-api
+    name: nac-api
   jmx:
     enabled: false
   main:

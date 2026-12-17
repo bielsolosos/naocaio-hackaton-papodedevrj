@@ -21,7 +21,7 @@ services:
   api:
     build:
       context: ./NaoCaioApi
-    container_name: naocaio-api
+    container_name: nac-api
     depends_on:
       postgres:
         condition: service_healthy

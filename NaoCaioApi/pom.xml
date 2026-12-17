@@ -9,9 +9,9 @@
 		<relativePath/>
 	</parent>
 	<groupId>br.dev.bielsolosos</groupId>
-	<artifactId>naocaio</artifactId>
+	<artifactId>nac</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>NaoCaioApi</name>
+	<name>nac</name>
 	<description>Nac - Motor de simulação anti-golpe, validador de grafos e radar de fraudes</description>
 
 	<properties>

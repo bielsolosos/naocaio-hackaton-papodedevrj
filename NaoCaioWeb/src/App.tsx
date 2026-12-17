@@ -1,6 +1,7 @@
-import { Radio, Smartphone, Wrench } from 'lucide-react';
+import { BarChart3, Radio, Smartphone, Wrench } from 'lucide-react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { BuilderPreview } from './features/builder/BuilderPreview';
+import { CommunityStatsView } from './features/community/CommunityStatsView';
 import { PhoneSimulator } from './features/phone/PhoneSimulator';
 import { RadarPreview } from './features/radar/RadarPreview';
 import { Logo } from './shared/Logo';
@@ -41,6 +42,10 @@ export function App() {
               <Wrench className="h-4 w-4" />
               <span>Builder</span>
             </NavLink>
+            <NavLink to="/estatisticas" className={navClass}>
+              <BarChart3 className="h-4 w-4" />
+              <span>Estatísticas</span>
+            </NavLink>
           </nav>
 
           {/* Seletor de tamanho de fonte persistido no localStorage */}
@@ -75,6 +80,7 @@ export function App() {
           <Route path="/simulador" element={<PhoneSimulator />} />
           <Route path="/radar" element={<RadarPreview />} />
           <Route path="/builder" element={<BuilderPreview />} />
+          <Route path="/estatisticas" element={<CommunityStatsView />} />
           <Route path="*" element={<Navigate to="/simulador" replace />} />
         </Routes>
       </main>

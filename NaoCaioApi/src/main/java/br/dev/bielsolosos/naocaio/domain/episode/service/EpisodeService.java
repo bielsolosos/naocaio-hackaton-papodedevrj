@@ -9,6 +9,7 @@ import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeDefinition.*;
 import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeStateMachine.ThreadStateSnapshot;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.*;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +17,12 @@ import java.time.OffsetDateTime;
 import java.util.*;
 
 /**
+ * Serviço mais importante da aplicação. O Código é extenso e bem confuso mas tem um sumário e um fluxo desenhado. 
+ * A ideia é que cada história da aplicação seja uma árvore de decisão de gráfos. 
+ * E quando você monta uma nova história ela vai ser uma nova árvore inteira com vários nós (tanto ascendente quanto decrescente).
+ * 
+ * O Serviço é responsável por chamar o motor (em model. Pensando onde ireifazer essa classe pq ela é básicamente manipulação de POJOS.)
+ * 
  * Orquestrador principal do ciclo de vida de um Episódio jogável no NãoCaio.
  *
  * <p>Conecta a persistência no PostgreSQL ({@link EpisodeRepository}, {@link EpisodeSessionRepository},
@@ -36,6 +43,7 @@ import java.util.*;
  *       somente após todas as conversas com {@code requiresDecision = true} estarem {@code RESOLVED}.</li>
  * </ol>
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class EpisodeService {
@@ -91,6 +99,7 @@ public class EpisodeService {
                 episode.getId(), safeToken, previousCount + 1, OffsetDateTime.now()
         ));
         UUID sessionId = session.getId();
+        log.info("[SESSION_START] sessionId={} episode={} attempt={}", sessionId, slug, session.getAttemptNumber());
 
         List<SessionThreadState> states = new ArrayList<>();
         for (ThreadDefinition threadDef : def.threads()) {
@@ -148,6 +157,7 @@ public class EpisodeService {
             entity.setStatus("IN_PROGRESS");
             entity.setUpdatedAt(OffsetDateTime.now());
             entity = threadStateRepository.save(entity);
+            log.info("[THREAD_OPEN] sessionId={} threadId={} status=IN_PROGRESS", sessionId, threadId);
         }
 
         return toActiveThreadResponse(threadDef, toSnapshot(entity));
@@ -186,7 +196,14 @@ public class EpisodeService {
         entity.setUpdatedAt(OffsetDateTime.now());
         threadStateRepository.save(entity);
 
+        if (transition.incomingSmsPush() != null) {
+            log.info("[SMS_2FA_PUSH] sessionId={} threadId={} sender={}",
+                    sessionId, threadId, transition.incomingSmsPush().sender());
+        }
+
         if (transition.newlyResolved()) {
+            log.info("[THREAD_RESOLVED] sessionId={} threadId={} outcome={} usedInspector={}",
+                    sessionId, threadId, next.outcome(), next.usedInspector());
             analyticsService.recordOutcome(
                     session.getId(),
                     session.getEpisodeId(),
@@ -216,6 +233,7 @@ public class EpisodeService {
             entity.setUsedInspector(true);
             entity.setUpdatedAt(OffsetDateTime.now());
             threadStateRepository.save(entity);
+            log.info("[INSPECTOR_USED] sessionId={} threadId={}", sessionId, threadId);
         }
     }
 
@@ -318,6 +336,9 @@ public class EpisodeService {
             session.setCompletedAt(OffsetDateTime.now());
             sessionRepository.save(session);
         }
+
+        log.info("[DOSSIER_RELEASED] sessionId={} episode={} attempt={} scorePct={}% ({}/{})",
+                session.getId(), def.slug(), session.getAttemptNumber(), scorePct, correctCount, totalCases);
 
         Integer previousScore = sessionRepository
                 .findPreviousCompletedScore(session.getClientToken(), session.getEpisodeId(), session.getId())

@@ -11,6 +11,25 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * <pre>
+ *         _nnnn_
+ *        dGGGGMMb     ,""""""""""""""""".
+ *       @p~qp~~qMb    |  Código merda! |
+ *       M|@||@) M|   _;...............'
+ *       @,----.JM| -'
+ *      JS^\__/  qKL
+ *     dZP        qKRb
+ *    dZP          qKKb
+ *   fZP            SMMb
+ *   HZM            MMMM
+ *   FqM            MMMM
+ * __| ".        |\dS"qML
+ * |    `.       | `' \Zq
+ *_)      \.___.,|     .'
+ *\____   )MMMMMM|   .'
+ *     `-'       `--' hjm
+ * </pre>
+ *
  * Motor puro de máquina de estados responsável por conduzir as conversas de um episódio.
  *
  * <p>Não depende de Spring nem de banco de dados — recebe a definição imutável do episódio
