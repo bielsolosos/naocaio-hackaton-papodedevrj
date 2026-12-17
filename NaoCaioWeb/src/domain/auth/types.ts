@@ -17,8 +17,6 @@ export interface SendOtpResponse {
   message: string;
   expiresInSeconds: number;
   cooldownSeconds: number;
-  directLogin: boolean;
-  tokens: TokenResponse | null;
 }
 
 export interface AuthConfig {

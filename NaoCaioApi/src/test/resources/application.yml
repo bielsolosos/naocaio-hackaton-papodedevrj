@@ -5,7 +5,6 @@ spring:
 naocaio:
   auth:
     jwt-secret: ${AUTH_JWT_SECRET:naocaio-test-jwt-secret-key-minimo-32-caracteres-2026}
-    demo-emails: ${AUTH_DEMO_EMAILS:avaliador@naocaio.demo}
     otp:
       enabled: true
       delivery-enabled: false

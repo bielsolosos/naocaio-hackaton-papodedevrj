@@ -4,8 +4,10 @@ import {
   fetchCurrentUser,
   logoutAuthSession,
   refreshAuthSession,
-  sendOtpCode,
-  verifyOtpCode,
+  loginAccount,
+  registerAccount,
+  requestPasswordReset,
+  resetPassword,
 } from '../../infra/http/HttpAuthAdapter';
 
 const AUTH_STORAGE_KEY = 'naocaio_auth_v1';
@@ -20,8 +22,10 @@ interface AuthContextValue {
   user: UserProfile | null;
   accessToken: string | null;
   isAuthenticated: boolean;
-  requestOtp: (email: string) => Promise<SendOtpResponse>;
-  confirmOtp: (email: string, code: string) => Promise<UserProfile>;
+  login: (email: string, password: string) => Promise<UserProfile>;
+  register: (email: string, password: string, displayName: string) => Promise<UserProfile>;
+  forgotPassword: (email: string) => Promise<SendOtpResponse>;
+  resetPassword: (email: string, code: string, password: string) => Promise<void>;
   refreshProfile: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -94,17 +98,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return tokens.user;
   }
 
-  async function requestOtp(email: string): Promise<SendOtpResponse> {
-    const response = await sendOtpCode(email);
-    if (response.directLogin && response.tokens) {
-      applyTokens(response.tokens);
-    }
-    return response;
+  async function login(email: string, password: string): Promise<UserProfile> {
+    return applyTokens(await loginAccount(email, password));
   }
 
-  async function confirmOtp(email: string, code: string): Promise<UserProfile> {
-    const tokens = await verifyOtpCode(email, code);
-    return applyTokens(tokens);
+  async function register(email: string, password: string, displayName: string): Promise<UserProfile> {
+    return applyTokens(await registerAccount(email, password, displayName));
   }
 
   async function refreshProfile(): Promise<void> {
@@ -129,8 +128,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user: auth?.user ?? null,
         accessToken: auth?.accessToken ?? null,
         isAuthenticated: Boolean(auth?.accessToken),
-        requestOtp,
-        confirmOtp,
+        login,
+        register,
+        forgotPassword: requestPasswordReset,
+        resetPassword,
         refreshProfile,
         logout,
       }}

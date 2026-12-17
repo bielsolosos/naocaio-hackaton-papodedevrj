@@ -10,7 +10,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Conta de usuário autenticada via OTP por e-mail (ou acesso demo para avaliadores).
+ * Conta de usuário autenticada por e-mail e senha.
  */
 @Getter
 @Document("users")
@@ -20,6 +20,7 @@ public class UserAccount {
     @Id
     private UUID id;
     private String email;
+    private String passwordHash;
     private String displayName;
     private String role;
     private boolean active;
@@ -27,8 +28,13 @@ public class UserAccount {
     private Instant lastLoginAt;
 
     public UserAccount(UUID id, String email, String displayName, String role) {
+        this(id, email, null, displayName, role);
+    }
+
+    public UserAccount(UUID id, String email, String passwordHash, String displayName, String role) {
         this.id = id;
         this.email = email;
+        this.passwordHash = passwordHash;
         this.displayName = displayName;
         this.role = role;
         this.active = true;
@@ -37,5 +43,9 @@ public class UserAccount {
 
     public void markLoggedIn() {
         this.lastLoginAt = Instant.now();
+    }
+
+    public void changePassword(String newHash) {
+        this.passwordHash = newHash;
     }
 }

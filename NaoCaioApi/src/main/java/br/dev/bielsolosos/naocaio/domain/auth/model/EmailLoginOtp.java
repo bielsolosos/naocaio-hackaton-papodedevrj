@@ -10,7 +10,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Código OTP temporário enviado por e-mail para autenticação sem senha.
+ * Código OTP temporário enviado por e-mail para recuperação de senha.
  */
 @Getter
 @Document("email_login_otps")

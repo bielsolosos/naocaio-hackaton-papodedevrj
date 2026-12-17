@@ -34,7 +34,9 @@ naocaio:
     jwt-secret: ${AUTH_JWT_SECRET:naocaio-dev-jwt-secret-key-minimo-32-caracteres-2026}
     access-token-expiration-ms: ${AUTH_ACCESS_TOKEN_EXPIRATION_MS:900000}
     refresh-token-expiration-days: ${AUTH_REFRESH_TOKEN_EXPIRATION_DAYS:7}
-    demo-emails: ${AUTH_DEMO_EMAILS:avaliador@naocaio.demo}
+    master:
+      email: ${AUTH_MASTER_EMAIL:}
+      password: ${AUTH_MASTER_PASSWORD:}
     otp:
       enabled: ${AUTH_OTP_ENABLED:true}
       expiration-minutes: ${AUTH_OTP_EXPIRATION_MINUTES:10}

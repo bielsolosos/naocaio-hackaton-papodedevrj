@@ -35,18 +35,26 @@ export async function fetchAuthConfig(): Promise<AuthConfig> {
   return requestAuthJson<AuthConfig>('/api/auth/config');
 }
 
-export async function sendOtpCode(email: string): Promise<SendOtpResponse> {
-  return requestAuthJson<SendOtpResponse>('/api/auth/otp/send', {
+export async function registerAccount(email: string, password: string, displayName: string): Promise<TokenResponse> {
+  return requestAuthJson<TokenResponse>('/api/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ email, clientToken: getStoredClientToken() }),
+    body: JSON.stringify({ email, password, displayName, clientToken: getStoredClientToken() }),
   });
 }
 
-export async function verifyOtpCode(email: string, code: string): Promise<TokenResponse> {
-  return requestAuthJson<TokenResponse>('/api/auth/otp/verify', {
+export async function loginAccount(email: string, password: string): Promise<TokenResponse> {
+  return requestAuthJson<TokenResponse>('/api/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email, code, clientToken: getStoredClientToken() }),
+    body: JSON.stringify({ email, password, clientToken: getStoredClientToken() }),
   });
+}
+
+export async function requestPasswordReset(email: string): Promise<SendOtpResponse> {
+  return requestAuthJson<SendOtpResponse>('/api/auth/password/forgot', { method: 'POST', body: JSON.stringify({ email }) });
+}
+
+export async function resetPassword(email: string, code: string, newPassword: string): Promise<void> {
+  await requestAuthJson<void>('/api/auth/password/reset', { method: 'POST', body: JSON.stringify({ email, code, newPassword }) });
 }
 
 export async function refreshAuthSession(refreshToken: string): Promise<TokenResponse> {

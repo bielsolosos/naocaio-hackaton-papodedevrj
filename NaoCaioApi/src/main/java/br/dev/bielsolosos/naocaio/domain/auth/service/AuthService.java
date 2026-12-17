@@ -26,7 +26,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Orquestração de autenticação sem senha (OTP por e-mail + acesso demo por variável de ambiente),
+ * Orquestração de autenticação por senha e recuperação por OTP,
  * inspirada no fluxo do Noto e adaptada ao modelo MongoDB do NãoCaio.
  */
 @Slf4j
@@ -53,24 +53,35 @@ public class AuthService {
         );
     }
 
-    public SendOtpResponse sendOtp(SendOtpRequest request) {
+    public TokenResponse register(RegisterRequest request) {
+        String email = normalizeEmail(request.email());
+        if (userRepository.findByEmail(email).isPresent()) throw new BusinessRuleException("Este e-mail já possui uma conta.");
+        String name = request.displayName() == null || request.displayName().isBlank()
+                ? deriveDisplayName(email) : request.displayName().trim();
+        UserAccount user = userRepository.save(new UserAccount(UUID.randomUUID(), email,
+                passwordEncoder.encode(request.password()), name, "USER"));
+        return issueSessionTokens(user, request.clientToken());
+    }
+
+    public TokenResponse login(LoginRequest request) {
+        UserAccount user = userRepository.findByEmail(normalizeEmail(request.email())).filter(UserAccount::isActive)
+                .orElseThrow(() -> new BusinessRuleException("E-mail ou senha inválidos."));
+        if (user.getPasswordHash() == null || !passwordEncoder.matches(request.password(), user.getPasswordHash()))
+            throw new BusinessRuleException("E-mail ou senha inválidos.");
+        return issueSessionTokens(user, request.clientToken());
+    }
+
+    public SendOtpResponse forgotPassword(ForgotPasswordRequest request) {
         if (!authProperties.getOtp().isEnabled()) {
             throw new BusinessRuleException("Autenticação via código por e-mail está desativada no momento.");
         }
 
         String email = normalizeEmail(request.email());
-        UserAccount user = findOrCreateUser(email);
-
-        if (authProperties.isDemoEmail(email)) {
-            TokenResponse tokens = issueSessionTokens(user, request.clientToken());
-            log.info("[AUTH_DEMO_LOGIN] email={} userId={}", email, user.getId());
-            return new SendOtpResponse(
-                    "Acesso demo liberado automaticamente.",
-                    0,
-                    0,
-                    true,
-                    tokens
-            );
+        UserAccount user = userRepository.findByEmail(email).filter(UserAccount::isActive).orElse(null);
+        if (user == null) {
+            return new SendOtpResponse("Se o e-mail estiver cadastrado, você receberá um código de recuperação.",
+                    authProperties.getOtp().getExpirationMinutes() * 60,
+                    authProperties.getOtp().getCooldownSeconds());
         }
 
         int cooldownSeconds = authProperties.getOtp().getCooldownSeconds();
@@ -78,7 +89,8 @@ public class AuthService {
         if (lastOtpOpt.isPresent()) {
             Instant cooldownUntil = lastOtpOpt.get().getCreatedAt().plusSeconds(cooldownSeconds);
             if (cooldownUntil.isAfter(Instant.now())) {
-                throw new BusinessRuleException("Aguarde alguns segundos antes de solicitar um novo código.");
+                return new SendOtpResponse("Se o e-mail estiver cadastrado, você receberá um código de recuperação.",
+                        authProperties.getOtp().getExpirationMinutes() * 60, cooldownSeconds);
             }
         }
 
@@ -100,18 +112,16 @@ public class AuthService {
         otpRepository.save(newOtp);
 
         otpDeliveryChannel.sendOtpCode(email, code, expirationMinutes);
-        log.info("[AUTH_OTP_SENT] email={} provider={}", email, otpDeliveryChannel.providerName());
+        log.info("[AUTH_OTP_SENT] userId={} provider={}", user.getId(), otpDeliveryChannel.providerName());
 
         return new SendOtpResponse(
-                "Código enviado! Confira sua caixa de entrada (ou logs em ambiente local).",
+                "Se o e-mail estiver cadastrado, você receberá um código de recuperação.",
                 expirationMinutes * 60,
-                cooldownSeconds,
-                false,
-                null
+                cooldownSeconds
         );
     }
 
-    public TokenResponse verifyOtp(VerifyOtpRequest request) {
+    public void resetPassword(ResetPasswordRequest request) {
         if (!authProperties.getOtp().isEnabled()) {
             throw new BusinessRuleException("Autenticação via código por e-mail está desativada no momento.");
         }
@@ -131,23 +141,21 @@ public class AuthService {
         }
 
         otp.registerAttempt();
-        if (otp.getAttempts() > authProperties.getOtp().getMaxAttempts()) {
-            otp.markUsed();
-            otpRepository.save(otp);
-            throw new BusinessRuleException("Limite de tentativas excedido. Solicite um novo código.");
-        }
-
         if (!passwordEncoder.matches(request.code().trim(), otp.getCodeHash())) {
+            boolean exhausted = otp.getAttempts() >= authProperties.getOtp().getMaxAttempts();
+            if (exhausted) otp.markUsed();
             otpRepository.save(otp);
-            throw new BusinessRuleException("Código de verificação incorreto.");
+            throw new BusinessRuleException(exhausted
+                    ? "Limite de tentativas excedido. Solicite um novo código."
+                    : "Código de verificação incorreto.");
         }
 
         otp.markUsed();
         otpRepository.save(otp);
 
-        TokenResponse tokens = issueSessionTokens(user, request.clientToken());
-        log.info("[AUTH_OTP_VERIFIED] email={} userId={}", email, user.getId());
-        return tokens;
+        user.changePassword(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
+        log.info("[AUTH_PASSWORD_RESET] userId={}", user.getId());
     }
 
     public TokenResponse refresh(RefreshTokenRequest request) {
@@ -194,17 +202,6 @@ public class AuthService {
                 .toList();
         sessionRepository.saveAll(claimed);
         log.info("[AUTH_CLAIM_SESSIONS] userId={} claimedCount={}", userId, claimed.size());
-    }
-
-    private UserAccount findOrCreateUser(String email) {
-        return userRepository.findByEmail(email)
-                .orElseGet(() -> {
-                    String role = authProperties.isDemoEmail(email) ? "EVALUATOR" : "USER";
-                    String displayName = deriveDisplayName(email);
-                    UserAccount created = new UserAccount(UUID.randomUUID(), email, displayName, role);
-                    log.info("[AUTH_USER_CREATED] email={} role={}", email, role);
-                    return userRepository.save(created);
-                });
     }
 
     private UserProfileResponse toProfile(UserAccount user) {
