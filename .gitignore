@@ -19,3 +19,5 @@ NaoCaioApi/target/
 .vscode/
 .idea/
 *.log
+logs/
+NaoCaioApi/logs/
