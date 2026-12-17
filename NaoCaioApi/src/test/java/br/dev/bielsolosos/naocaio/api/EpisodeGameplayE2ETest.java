@@ -1,6 +1,8 @@
 package br.dev.bielsolosos.naocaio.api;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import br.dev.bielsolosos.naocaio.domain.episode.repository.GameSessionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -23,6 +25,14 @@ class EpisodeGameplayE2ETest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private GameSessionRepository sessions;
+
+    @BeforeEach
+    void clearSessions() {
+        sessions.deleteAll();
+    }
 
     @Test
     void shouldPlayFullGameplayViaHttpEndpoints() throws Exception {

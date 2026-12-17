@@ -183,6 +183,10 @@ export class LocalEpisodeAdapter implements EpisodeRepository {
     }
   }
 
+  async markBankChecked(_sessionId: string): Promise<void> {
+    // O modo local não persiste ações investigativas.
+  }
+
   async lookupPixKey(_sessionId: string, rawKey: string): Promise<PixLookupResult> {
     const cleaned = rawKey.trim().toLowerCase();
     if (cleaned.includes('2198841') || cleaned.includes('0092')) {

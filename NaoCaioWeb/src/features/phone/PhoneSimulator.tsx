@@ -129,6 +129,12 @@ export function PhoneSimulator() {
     setScreen({ kind: 'sms', returnThreadId });
   }
 
+  async function openBank(returnThreadId?: string) {
+    if (!session) return;
+    await repoRef.current.markBankChecked(session.sessionId);
+    setScreen({ kind: 'bank', returnThreadId });
+  }
+
   async function handleReply(choiceId: string) {
     if (!session || !activeThread || isTyping) return;
     setIsTyping(true);
@@ -266,7 +272,7 @@ export function PhoneSimulator() {
 
                 <button
                   type="button"
-                  onClick={() => setScreen({ kind: 'bank' })}
+                  onClick={() => void openBank()}
                   className="flex flex-col items-center gap-1.5 rounded-2xl p-2 hover:bg-white/10"
                 >
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--brand-teal)] shadow-md">
@@ -301,7 +307,7 @@ export function PhoneSimulator() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setScreen({ kind: 'bank' })}
+                    onClick={() => void openBank()}
                     className="rounded-full bg-white/15 p-1.5 hover:bg-white/25"
                     title="Abrir App do Banco/Pix"
                   >
@@ -362,7 +368,7 @@ export function PhoneSimulator() {
               unreadSmsCount={unreadSms}
               onBack={() => setScreen({ kind: 'zap-list' })}
               onOpenSms={() => openSms(activeThread.threadId)}
-              onOpenBank={() => setScreen({ kind: 'bank', returnThreadId: activeThread.threadId })}
+              onOpenBank={() => void openBank(activeThread.threadId)}
               onInspectClue={(id) => void repoRef.current.markInspectorUsed(session.sessionId, id)}
               onReply={(choiceId) => void handleReply(choiceId)}
             />

@@ -2,10 +2,22 @@ package br.dev.bielsolosos.naocaio.domain.episode;
 
 import br.dev.bielsolosos.naocaio.core.exception.BusinessRuleException;
 import br.dev.bielsolosos.naocaio.domain.analytics.service.AnalyticsService;
+import br.dev.bielsolosos.naocaio.domain.episode.repository.GameSessionRepository;
+import br.dev.bielsolosos.naocaio.domain.episode.repository.EpisodeTemplateRepository;
+import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition;
+import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate;
 import br.dev.bielsolosos.naocaio.domain.episode.service.EpisodeService;
+import br.dev.bielsolosos.naocaio.infrastructure.bootstrap.EpisodeSeedInitializer;
+
+import org.springframework.boot.DefaultApplicationArguments;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.dao.OptimisticLockingFailureException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -18,6 +30,32 @@ class EpisodeIntegrationTest {
     @Autowired
     private AnalyticsService analyticsService;
 
+    @Autowired
+    private GameSessionRepository sessions;
+
+    @Autowired
+    private MongoTemplate mongo;
+
+    @Autowired
+    private EpisodeTemplateRepository templates;
+
+    @Autowired
+    private EpisodeSeedInitializer seedInitializer;
+
+    @BeforeEach
+    void clearSessions() {
+        sessions.deleteAll();
+    }
+
+    @Test
+    void shouldSeedAtStartupAndAllowAnotherStartupWithoutChangingPublishedTemplate() throws Exception {
+        // Nenhuma chamada ao catálogo/jogo antes desta leitura: o runner já deve ter rodado.
+        var published = templates.findBySlugAndRevision("sexta-feira-no-zap", 1).orElseThrow();
+        seedInitializer.run(new DefaultApplicationArguments(new String[0]));
+        assertEquals(published.getId(), templates.findBySlugAndRevision("sexta-feira-no-zap", 1)
+                .orElseThrow().getId());
+    }
+
     @Test
     void shouldRunFullEpisodePersistAnalyticsAndMeasureRetryEvolution() {
         String clientToken = "test-client-123";
@@ -27,11 +65,17 @@ class EpisodeIntegrationTest {
         assertEquals(1, s1.attemptNumber());
         assertEquals(3, s1.totalDecisionCount());
         assertEquals(0, s1.resolvedCount());
+        assertEquals(1, sessions.count());
+        var stored = mongo.findOne(new Query(), org.bson.Document.class, "game_sessions");
+        assertNotNull(stored.get("episodeId"));
+        assertNull(stored.get("definition"));
 
         // Anti-spoiler: não pode abrir Dossiê antes de resolver tudo
         assertThrows(BusinessRuleException.class, () -> episodeService.getFinalDossier(s1.sessionId()));
 
         episodeService.openThread(s1.sessionId(), "zap-foto-clonada");
+        episodeService.markInspectorUsed(s1.sessionId(), "zap-foto-clonada");
+        episodeService.markBankChecked(s1.sessionId());
         episodeService.reply(s1.sessionId(), "zap-foto-clonada", "l1-confront");
         episodeService.reply(s1.sessionId(), "zap-foto-clonada", "l2e-block");
 
@@ -50,6 +94,18 @@ class EpisodeIntegrationTest {
         assertEquals(67, dossier1.scorePct());
         assertEquals(2, dossier1.correctCount());
         assertNull(dossier1.previousScorePct());
+        assertEquals(3, sessions.findById(s1.sessionId()).orElseThrow().getOutcomes().size());
+        var events = sessions.findById(s1.sessionId()).orElseThrow().getActions();
+        assertTrue(events.stream().anyMatch(action -> action.getType().equals("REPLY")
+                && action.getChoiceId().equals("f1-trust")));
+        for (String type : java.util.List.of("SESSION_STARTED", "THREAD_OPENED", "INSPECTED",
+                "BANK_CHECKED", "PIX_LOOKUP", "DOSSIER_OPENED")) {
+            assertTrue(events.stream().anyMatch(action -> action.getType().equals(type)), type);
+        }
+        assertFalse(events.toString().contains("2198841-0092")); // chave digitada não é telemetria
+        assertThrows(BusinessRuleException.class, () ->
+                episodeService.reply(s1.sessionId(), "zap-farmacia-legitima", "f1-trust"));
+        assertEquals(3, sessions.findById(s1.sessionId()).orElseThrow().getOutcomes().size());
 
         // Tentativa 2: acerta todas (100%) e compara com 67%
         var s2 = episodeService.startSession("sexta-feira-no-zap", clientToken);
@@ -71,5 +127,50 @@ class EpisodeIntegrationTest {
         assertEquals(6, summary.totalDecisions());
         assertEquals(67, summary.firstAttemptSuccessPercentage());
         assertEquals(100, summary.retrySuccessPercentage());
+        assertEquals(2, sessions.count());
+    }
+
+    @Test
+    void shouldRejectStaleSessionWriteWithoutLosingResult() {
+        var session = episodeService.startSession("sexta-feira-no-zap", "stale-client");
+        var stale = sessions.findById(session.sessionId()).orElseThrow();
+        episodeService.reply(session.sessionId(), "zap-farmacia-legitima", "f1-trust");
+
+        assertThrows(OptimisticLockingFailureException.class, () -> sessions.save(stale.withBankChecked()));
+        var reloaded = sessions.findById(session.sessionId()).orElseThrow();
+        assertEquals(1, reloaded.getOutcomes().size());
+        assertEquals("SAFE_TRUSTED", reloaded.getOutcomes().getFirst().getOutcome());
+        assertFalse(reloaded.isBankChecked());
+    }
+
+    @Test
+    void shouldKeepStartedSessionsOnOriginalTemplateRevision() {
+        var first = episodeService.startSession("sexta-feira-no-zap", "versioned-client");
+        var original = templates.findBySlugAndRevision("sexta-feira-no-zap", 1).orElseThrow();
+        EpisodeDefinition def = original.getDefinition();
+        UUID nextId = UUID.randomUUID();
+        EpisodeDefinition updated = new EpisodeDefinition(nextId, def.slug(), "Sexta-Feira no Zap v2",
+                def.subtitle(), def.threads(), def.initialSms(), def.live2faSms(),
+                def.bankTransactions(), def.pixDirectory());
+        templates.insert(new EpisodeTemplate(nextId, def.slug(), 2, EpisodeTemplate.Status.PUBLISHED,
+                updated.title(), updated.subtitle(), true, updated));
+        try {
+            var second = episodeService.startSession("sexta-feira-no-zap", "versioned-client");
+            assertEquals(1, second.attemptNumber()); // tentativas são por revisão
+            assertEquals(nextId, second.episodeId());
+            assertEquals(original.getId(), episodeService.getSessionState(first.sessionId()).episodeId());
+            assertEquals(original.getTitle(), episodeService.getSessionState(first.sessionId()).episodeTitle());
+            assertEquals(1, episodeService.listEpisodes().size());
+            assertEquals(nextId, episodeService.listEpisodes().getFirst().id());
+
+            episodeService.reply(first.sessionId(), "zap-farmacia-legitima", "f1-trust");
+            episodeService.reply(second.sessionId(), "zap-farmacia-legitima", "f1-trust");
+            var cases = analyticsService.getSummary().cases();
+            assertEquals(2, cases.size());
+            assertTrue(cases.stream().anyMatch(c -> c.episodeId().equals(original.getId()) && c.episodeRevision() == 1));
+            assertTrue(cases.stream().anyMatch(c -> c.episodeId().equals(nextId) && c.episodeRevision() == 2));
+        } finally {
+            templates.deleteById(nextId);
+        }
     }
 }

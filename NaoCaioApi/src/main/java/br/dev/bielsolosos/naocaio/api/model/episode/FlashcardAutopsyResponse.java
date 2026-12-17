@@ -1,6 +1,6 @@
 package br.dev.bielsolosos.naocaio.api.model.episode;
 
-import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeDefinition.OfficialSourceRef;
+import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition.OfficialSourceRef;
 
 import java.util.List;
 

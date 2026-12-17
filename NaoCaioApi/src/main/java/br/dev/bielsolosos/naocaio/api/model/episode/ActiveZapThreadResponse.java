@@ -1,7 +1,7 @@
 package br.dev.bielsolosos.naocaio.api.model.episode;
 
-import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeDefinition.ChatBubbleDto;
-import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeDefinition.ChoiceOptionDto;
+import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition.ChatBubbleDto;
+import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition.ChoiceOptionDto;
 
 import java.util.List;
 

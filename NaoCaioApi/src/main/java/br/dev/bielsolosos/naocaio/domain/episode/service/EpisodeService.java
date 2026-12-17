@@ -3,491 +3,445 @@ package br.dev.bielsolosos.naocaio.domain.episode.service;
 import br.dev.bielsolosos.naocaio.api.model.episode.*;
 import br.dev.bielsolosos.naocaio.core.exception.BusinessRuleException;
 import br.dev.bielsolosos.naocaio.core.exception.ResourceNotFoundException;
-import br.dev.bielsolosos.naocaio.domain.analytics.service.AnalyticsService;
-import br.dev.bielsolosos.naocaio.domain.episode.model.*;
-import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeDefinition.*;
-import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeStateMachine.ThreadStateSnapshot;
-import br.dev.bielsolosos.naocaio.domain.episode.repository.*;
+import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition;
+import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate;
+import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition.*;
+import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeStateMachine;
+import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeStateMachine.ThreadStateSnapshot;
+import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeStateMachine.TransitionOutcome;
+import br.dev.bielsolosos.naocaio.domain.episode.model.GameSession;
+import br.dev.bielsolosos.naocaio.domain.episode.model.GameSession.CaseResult;
+import br.dev.bielsolosos.naocaio.domain.episode.model.GameSession.SessionAction;
+import br.dev.bielsolosos.naocaio.domain.episode.repository.GameSessionRepository;
+import br.dev.bielsolosos.naocaio.domain.episode.repository.EpisodeTemplateRepository.SummaryView;
+import org.slf4j.MDC;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.time.OffsetDateTime;
+import org.springframework.stereotype.Service;
+
+import java.time.Instant;
 import java.util.*;
 
 /**
- * Serviço mais importante da aplicação. O Código é extenso e bem confuso mas tem um sumário e um fluxo desenhado. 
- * A ideia é que cada história da aplicação seja uma árvore de decisão de gráfos. 
- * E quando você monta uma nova história ela vai ser uma nova árvore inteira com vários nós (tanto ascendente quanto decrescente).
- * 
- * O Serviço é responsável por chamar o motor (em model. Pensando onde ireifazer essa classe pq ela é básicamente manipulação de POJOS.)
- * 
- * Orquestrador principal do ciclo de vida de um Episódio jogável no NãoCaio.
+ * Orquestra o episódio jogável sem entregar o gabarito junto com a prova.
  *
- * <p>Conecta a persistência no PostgreSQL ({@link EpisodeRepository}, {@link EpisodeSessionRepository},
- * {@link SessionThreadStateRepository}) à máquina de estados pura ({@link EpisodeStateMachine}) e
- * registra automaticamente cada desfecho anônimo no {@link AnalyticsService}.</p>
+ * <p>
+ * O template versionado fornece as regras; {@link EpisodeStateMachine} valida
+ * cada
+ * escolha; {@link GameSessionRepository} guarda o estado, o histórico de ações e os
+ * resultados em <strong>um documento por partida</strong>. Assim, uma versão
+ * nova do
+ * grafo não troca as respostas no meio da partida de ninguém.
+ * </p>
  *
- * <h3>Fluxo de uma partida do início ao fim</h3>
+ * <h3>Fluxo da partida</h3>
  * <ol>
- *   <li>{@link #startSession} cria a sessão anônima, conta a tentativa ({@code attemptNumber}) e
- *       inicializa cada conversa do episódio em {@code session_thread_states}.</li>
- *   <li>{@link #openThread} abre uma conversa do ZapChat (trocando {@code UNREAD} → {@code IN_PROGRESS})
- *       e devolve o histórico de balões + as opções do nó atual (sem vazar destino).</li>
- *   <li>{@link #reply} aplica a escolha na {@link EpisodeStateMachine}, salva o novo nó/mensagens,
- *       dispara push de SMS 2FA quando aplicável e grava no {@link AnalyticsService} ao encerrar o caso.</li>
- *   <li>{@link #markInspectorUsed}, {@link #markBankChecked} e {@link #lookupPixKey} registram e
- *       atendem as ações investigativas dentro do celular (Lupa + App do Banco/Pix).</li>
- *   <li>{@link #getFinalDossier} libera os Flashcards de Autópsia e o comparativo de evolução
- *       somente após todas as conversas com {@code requiresDecision = true} estarem {@code RESOLVED}.</li>
+ * <li>{@link #startSession} escolhe a versão publicada e inicia as
+ * conversas.</li>
+ * <li>{@link #openThread} e as ações de inspeção registram o que foi
+ * investigado.</li>
+ * <li>{@link #reply} passa pela máquina de estados e grava resposta, próximo nó
+ * e eventual resultado juntos; o SMS 2FA chega como efeito da escolha.</li>
+ * <li>{@link #getFinalDossier} só revela o gabarito depois das decisões
+ * obrigatórias.</li>
  * </ol>
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class EpisodeService {
-
-    private final EpisodeRepository episodeRepository;
-    private final EpisodeSessionRepository sessionRepository;
-    private final SessionThreadStateRepository threadStateRepository;
-    private final AnalyticsService analyticsService;
-
+    private final GameSessionRepository sessionRepository;
+    private final EpisodeCatalogService catalogService;
     private final EpisodeStateMachine stateMachine = new EpisodeStateMachine();
 
     /**
-     * Lista os episódios disponíveis no catálogo (oficiais e comunitários).
+     * Lista apenas a revisão publicada mais recente de cada episódio.
+     * A projeção contém metadados, nunca o grafo com as respostas.
      *
-     * <p>Retorna apenas metadados públicos ({@code id}, {@code slug}, {@code title}, {@code subtitle}),
-     * mantendo a árvore de conversas e respostas oculta.</p>
-     *
-     * @return Lista resumida dos episódios cadastrados.
+     * @return catálogo público, com um item por slug.
      */
     public List<EpisodeSummaryResponse> listEpisodes() {
-        List<EpisodeSummaryResponse> list = new ArrayList<>();
-        episodeRepository.findAll().forEach(ep ->
-                list.add(new EpisodeSummaryResponse(ep.getId(), ep.getSlug(), ep.getTitle(), ep.getSubtitle(), ep.isOfficial()))
-        );
-        return list;
+        List<EpisodeSummaryResponse> episodes = new ArrayList<>();
+        Set<String> listedSlugs = new HashSet<>();
+
+        for (SummaryView publishedEpisode : catalogService.getPublishedEpisodes()) {
+            if (!listedSlugs.add(publishedEpisode.getSlug()))
+                continue;
+
+            episodes.add(new EpisodeSummaryResponse(publishedEpisode.getId(), publishedEpisode.getSlug(),
+                    publishedEpisode.getTitle(), publishedEpisode.getSubtitle(), publishedEpisode.isOfficial()));
+        }
+
+        return episodes;
     }
 
     /**
-     * Inicia uma nova sessão anônima para o episódio informado.
+     * Cria uma partida anônima presa ao ID exato da revisão publicada.
      *
-     * <p>Usa {@code clientToken} (gerado localmente no navegador, sem dado pessoal) apenas para
-     * calcular {@code attemptNumber} e permitir medir evolução entre tentativas. Para cada thread
-     * definida no episódio, delega à {@link EpisodeStateMachine#initializeThread} e persiste
-     * o estado inicial no banco.</p>
+     * <p>
+     * O número da tentativa vale para o mesmo token <em>e a mesma revisão</em>.
+     * Se dois cliques competirem pelo mesmo número, o índice único apita e tentamos
+     * de novo: não é o Mongo lendo pensamentos, é concorrência normal.
+     * </p>
      *
-     * @param slug        Slug do episódio (ex.: {@code "sexta-feira-no-zap"}).
-     * @param clientToken Identificador anônimo do navegador (gera um aleatório se vier vazio).
-     * @return Estado inicial completo do celular (conversas, SMS iniciais e extrato bancário).
+     * @param slug        episódio escolhido no catálogo.
+     * @param clientToken identificador anônimo do navegador; gera um se vier vazio.
+     * @return caixa de entrada inicial, sem vereditos ou caminhos futuros.
      */
-    @Transactional
     public SessionStateResponse startSession(String slug, String clientToken) {
-        String safeToken = (clientToken == null || clientToken.isBlank())
+        EpisodeTemplate episodeTemplate = catalogService.getEpisodeTemplate(slug);
+        EpisodeDefinition episodeDefinition = episodeTemplate.getDefinition();
+
+        String normalizedClientToken = clientToken == null || clientToken.isBlank()
                 ? "anon-" + UUID.randomUUID()
                 : clientToken.trim();
 
-        Episode episode = episodeRepository.findBySlug(slug)
-                .orElseThrow(() -> new ResourceNotFoundException("Episódio não encontrado: " + slug));
-        EpisodeDefinition def = episode.getDefinition();
+        List<ThreadStateSnapshot> initialThreadStates = episodeDefinition.threads().stream()
+                .map(stateMachine::initializeThread)
+                .toList();
 
-        int previousCount = sessionRepository.countByClientTokenAndEpisodeId(safeToken, episode.getId());
+        // O índice único impede duas tentativas simultâneas de receber o mesmo número.
+        for (int retry = 0; retry < 5; retry++) {
+            GameSession session = new GameSession(UUID.randomUUID(), episodeTemplate, normalizedClientToken,
+                    nextAttemptNumber(normalizedClientToken, episodeTemplate.getId()), initialThreadStates);
 
-        EpisodeSession session = sessionRepository.save(new EpisodeSession(
-                episode.getId(), safeToken, previousCount + 1, OffsetDateTime.now()
-        ));
-        UUID sessionId = session.getId();
-        log.info("[SESSION_START] sessionId={} episode={} attempt={}", sessionId, slug, session.getAttemptNumber());
-
-        List<SessionThreadState> states = new ArrayList<>();
-        for (ThreadDefinition threadDef : def.threads()) {
-            ThreadStateSnapshot snapshot = stateMachine.initializeThread(threadDef);
-            SessionThreadState entity = new SessionThreadState(
-                    sessionId,
-                    snapshot.threadId(),
-                    snapshot.currentNodeId(),
-                    snapshot.status(),
-                    snapshot.outcome(),
-                    snapshot.resolvedActionLabel(),
-                    snapshot.usedInspector(),
-                    new SessionThreadState.ChatHistory(snapshot.messages()),
-                    snapshot.smsTriggered(),
-                    OffsetDateTime.now()
-            );
-            states.add(threadStateRepository.save(entity));
+            try {
+                sessionRepository.insert(session);
+                MDC.put("sessionId", session.getId().toString());
+                log.info("[SESSION_START] episode={} attempt={}",
+                        episodeTemplate.getSlug(), session.getAttemptNumber());
+                MDC.remove("sessionId");
+                return buildSessionStateResponse(session);
+            } catch (DuplicateKeyException ex) {
+                log.warn("[SESSION_RETRY] episodeId={} retry={} reason=duplicate_attempt_number",
+                        episodeTemplate.getId(), retry + 1);
+            }
         }
-
-        return buildSessionStateResponse(session, def, states);
+        throw new BusinessRuleException("Não foi possível iniciar a tentativa. Tente novamente.");
     }
 
     /**
-     * Reconstrói a visão atual do celular para uma sessão em andamento (usado ao voltar para
-     * a lista de conversas ou recarregar o estado após uma decisão).
+     * Retoma o celular a partir do documento salvo e do template da revisão
+     * original.
      *
-     * @param sessionId UUID da sessão ativa.
-     * @return Resumo de todas as conversas, SMS acumulados (incluindo 2FA se já disparado) e extrato.
+     * @param sessionId ID da partida.
+     * @return estado atual dos apps, sem expor o grafo inteiro.
      */
     public SessionStateResponse getSessionState(UUID sessionId) {
-        EpisodeSession session = requireSession(sessionId);
-        EpisodeDefinition def = loadDefinition(session.getEpisodeId());
-        List<SessionThreadState> states = threadStateRepository.findBySessionIdOrderByUpdatedAtAsc(sessionId);
-        return buildSessionStateResponse(session, def, states);
+        return buildSessionStateResponse(requireSession(sessionId));
     }
 
     /**
-     * Abre uma conversa do ZapChat para o jogador ler e responder.
+     * Abre a conversa e marca {@code UNREAD -> IN_PROGRESS} só na primeira visita.
+     * Grupos informativos e conversas já abertas não geram escrita repetida.
      *
-     * <p>Na primeira abertura de uma conversa {@code UNREAD}, promove o status para {@code IN_PROGRESS}.
-     * Devolve o histórico de balões e apenas os rótulos das escolhas do nó atual.</p>
-     *
-     * @param sessionId UUID da sessão ativa.
-     * @param threadId  ID da conversa dentro do episódio.
-     * @return Visão ativa da conversa com mensagens e opções disponíveis.
+     * @param sessionId ID da partida.
+     * @param threadId  conversa dentro do template daquela partida.
+     * @return balões e escolhas visíveis, sem destino nem veredito.
      */
-    @Transactional
     public ActiveZapThreadResponse openThread(UUID sessionId, String threadId) {
-        EpisodeSession session = requireSession(sessionId);
-        EpisodeDefinition def = loadDefinition(session.getEpisodeId());
-        ThreadDefinition threadDef = findThreadDef(def, threadId);
-        SessionThreadState entity = requireThreadState(sessionId, threadId);
+        GameSession session = requireSession(sessionId);
 
-        if ("UNREAD".equals(entity.getStatus())) {
-            entity.setStatus("IN_PROGRESS");
-            entity.setUpdatedAt(OffsetDateTime.now());
-            entity = threadStateRepository.save(entity);
-            log.info("[THREAD_OPEN] sessionId={} threadId={} status=IN_PROGRESS", sessionId, threadId);
+        ThreadDefinition threadDefinition = findThreadDefinition(session, threadId);
+        ThreadStateSnapshot currentThreadState = findThreadState(session, threadId);
+
+        if ("UNREAD".equals(currentThreadState.status())) {
+            currentThreadState = currentThreadState.withStatus("IN_PROGRESS");
+
+            saveProgress(session.withProgress(replaceThreadState(session, currentThreadState),
+                    session.getOutcomes(), new SessionAction("THREAD_OPENED", threadId, null, Instant.now())));
+            log.info("[THREAD_OPEN] threadId={} status=IN_PROGRESS", threadId);
         }
-
-        return toActiveThreadResponse(threadDef, toSnapshot(entity));
+        return buildActiveThreadResponse(threadDefinition, currentThreadState);
     }
 
     /**
-     * Processa a escolha do jogador em uma conversa e avança a máquina de estados.
+     * Aplica uma escolha e salva estado, evento e resultado na mesma escrita.
      *
-     * <p>Se a escolha acionar {@code triggerSms2Fa}, retorna o SMS 2FA para o frontend exibir
-     * a notificação push em tempo real. Se a escolha encerrar o caso ({@code newlyResolved}),
-     * grava imediatamente o desfecho anônimo no {@link AnalyticsService}.</p>
+     * <p>
+     * A máquina recusa escolhas inválidas ou repetidas. Quando a conversa termina,
+     * o resultado entra em {@code outcomes}; não existe uma segunda gravação de
+     * analytics que possa ficar para trás. {@code @Version} impede que duas
+     * respostas
+     * simultâneas briguem silenciosamente pelo mesmo documento.
+     * </p>
      *
-     * @param sessionId UUID da sessão ativa.
-     * @param threadId  ID da conversa.
-     * @param choiceId  ID da opção escolhida pelo jogador.
-     * @return Novo estado da conversa + eventual SMS 2FA disparado neste turno.
+     * @param sessionId ID da partida.
+     * @param threadId  conversa que recebe a resposta.
+     * @param choiceId  opção disponível no nó atual.
+     * @return próximo turno e eventual SMS 2FA disparado nesta transição.
      */
-    @Transactional
     public ReplyResponse reply(UUID sessionId, String threadId, String choiceId) {
-        EpisodeSession session = requireSession(sessionId);
-        EpisodeDefinition def = loadDefinition(session.getEpisodeId());
-        ThreadDefinition threadDef = findThreadDef(def, threadId);
-        SessionThreadState entity = requireThreadState(sessionId, threadId);
+        GameSession session = requireSession(sessionId);
 
-        ThreadStateSnapshot current = toSnapshot(entity);
-        EpisodeStateMachine.TransitionOutcome transition =
-                stateMachine.applyReply(threadDef, current, choiceId, def.live2faSms());
+        EpisodeDefinition episodeDefinition = findEpisodeDefinition(session);
+        ThreadDefinition threadDefinition = findThreadDefinition(episodeDefinition, threadId);
+        ThreadStateSnapshot currentThreadState = findThreadState(session, threadId);
 
-        ThreadStateSnapshot next = transition.updatedState();
-        entity.setCurrentNodeId(next.currentNodeId());
-        entity.setStatus(next.status());
-        entity.setOutcome(next.outcome());
-        entity.setResolvedActionLabel(next.resolvedActionLabel());
-        entity.setMessages(new SessionThreadState.ChatHistory(next.messages()));
-        entity.setSmsTriggered(next.smsTriggered());
-        entity.setUpdatedAt(OffsetDateTime.now());
-        threadStateRepository.save(entity);
+        TransitionOutcome transition = stateMachine.applyReply(threadDefinition, currentThreadState, choiceId,
+                episodeDefinition.live2faSms());
 
-        if (transition.incomingSmsPush() != null) {
-            log.info("[SMS_2FA_PUSH] sessionId={} threadId={} sender={}",
-                    sessionId, threadId, transition.incomingSmsPush().sender());
-        }
+        ThreadStateSnapshot updatedThreadState = transition.updatedState();
+        List<CaseResult> updatedOutcomes = new ArrayList<>(session.getOutcomes());
 
         if (transition.newlyResolved()) {
-            log.info("[THREAD_RESOLVED] sessionId={} threadId={} outcome={} usedInspector={}",
-                    sessionId, threadId, next.outcome(), next.usedInspector());
-            analyticsService.recordOutcome(
-                    session.getId(),
-                    session.getEpisodeId(),
-                    threadDef,
-                    next.outcome(),
-                    session.getAttemptNumber(),
-                    next.usedInspector()
-            );
+            updatedOutcomes.add(new CaseResult(threadId,
+                    threadDefinition.caseTitle() != null ? threadDefinition.caseTitle() : threadDefinition.title(),
+                    Boolean.TRUE.equals(threadDefinition.wasScam()), updatedThreadState.outcome(),
+                    EpisodeStateMachine.isSuccessfulOutcome(updatedThreadState.outcome()),
+                    updatedThreadState.usedInspector(),
+                    threadDefinition.triggers() != null ? threadDefinition.triggers() : List.of()));
         }
 
-        return new ReplyResponse(
-                toActiveThreadResponse(threadDef, next),
-                transition.incomingSmsPush()
-        );
+        saveProgress(session.withProgress(replaceThreadState(session, updatedThreadState), updatedOutcomes,
+                new SessionAction("REPLY", threadId, choiceId, Instant.now())));
+
+        if (transition.incomingSmsPush() != null) {
+            log.info("[SMS_2FA_PUSH] threadId={} sender={}",
+                    threadId, transition.incomingSmsPush().sender());
+        }
+        if (transition.newlyResolved()) {
+            log.info("[THREAD_RESOLVED] threadId={} outcome={} usedInspector={}",
+                    threadId, updatedThreadState.outcome(), updatedThreadState.usedInspector());
+        }
+        return new ReplyResponse(buildActiveThreadResponse(threadDefinition, updatedThreadState),
+                transition.incomingSmsPush());
     }
 
     /**
-     * Marca que o jogador abriu a Lupa de Inspeção na conversa (usado para medir comportamento investigativo).
-     *
-     * @param sessionId UUID da sessão ativa.
-     * @param threadId  ID da conversa inspecionada.
+     * Registra a primeira utilização da lupa na conversa para o diagnóstico final.
+     * Chamadas seguintes não multiplicam o mesmo evento como coelhos.
      */
-    @Transactional
     public void markInspectorUsed(UUID sessionId, String threadId) {
-        SessionThreadState entity = requireThreadState(sessionId, threadId);
-        if (!entity.isUsedInspector()) {
-            entity.setUsedInspector(true);
-            entity.setUpdatedAt(OffsetDateTime.now());
-            threadStateRepository.save(entity);
-            log.info("[INSPECTOR_USED] sessionId={} threadId={}", sessionId, threadId);
-        }
+        GameSession session = requireSession(sessionId);
+        ThreadStateSnapshot currentThreadState = findThreadState(session, threadId);
+        if (currentThreadState.usedInspector())
+            return;
+
+        ThreadStateSnapshot updatedThreadState = currentThreadState.withUsedInspector(true);
+        saveProgress(session.withProgress(replaceThreadState(session, updatedThreadState),
+                session.getOutcomes(), new SessionAction("INSPECTED", threadId, null, Instant.now())));
+        log.info("[INSPECTOR_USED] threadId={}", threadId);
     }
 
     /**
-     * Marca que o jogador consultou o App do Banco/Pix durante a sessão.
-     *
-     * @param sessionId UUID da sessão ativa.
+     * Marca a primeira visita ao app bancário; novas visitas não duplicam o
+     * registro.
      */
-    @Transactional
     public void markBankChecked(UUID sessionId) {
-        EpisodeSession session = requireSession(sessionId);
+        GameSession session = requireSession(sessionId);
         if (!session.isBankChecked()) {
-            session.setBankChecked(true);
-            sessionRepository.save(session);
+            saveProgress(session.withBankChecked());
+            log.info("[BANK_CHECKED]");
         }
     }
 
     /**
-     * Simula a consulta de titularidade de uma chave Pix dentro do App do Banco do episódio,
-     * permitindo ao jogador checar se a chave pertence mesmo a quem pediu o dinheiro no ZapChat.
+     * Consulta o diretório Pix fictício do template da partida.
+     * Registra apenas que houve uma consulta: a chave digitada não vai para a
+     * telemetria, porque investigar golpe não é convite para colecionar dados.
      *
-     * @param sessionId UUID da sessão ativa.
-     * @param rawKey    Chave Pix digitada ou colada pelo jogador.
-     * @return Registro fictício do titular ou mensagem orientativa caso não conste no episódio.
+     * @return titular fictício ou orientação quando a chave não estiver no
+     *         episódio.
      */
     public PixDirectoryEntry lookupPixKey(UUID sessionId, String rawKey) {
-        EpisodeSession session = requireSession(sessionId);
-        EpisodeDefinition def = loadDefinition(session.getEpisodeId());
-        String cleaned = rawKey == null ? "" : rawKey.trim().toLowerCase();
+        GameSession session = requireSession(sessionId);
+        EpisodeDefinition episodeDefinition = findEpisodeDefinition(session);
+        saveProgress(session.withProgress(session.getThreads(), session.getOutcomes(),
+                new SessionAction("PIX_LOOKUP", null, null, Instant.now())));
 
-        if (def.pixDirectory() != null) {
-            for (PixDirectoryEntry entry : def.pixDirectory()) {
-                if (cleaned.contains(entry.key().toLowerCase()) || entry.key().toLowerCase().contains(cleaned)) {
-                    return entry;
+        String normalizedKey = rawKey == null ? "" : rawKey.trim().toLowerCase(Locale.ROOT);
+        if (!normalizedKey.isEmpty() && episodeDefinition.pixDirectory() != null) {
+            for (PixDirectoryEntry directoryEntry : episodeDefinition.pixDirectory()) {
+                String directoryKey = directoryEntry.key().toLowerCase(Locale.ROOT);
+                if (normalizedKey.contains(directoryKey) || directoryKey.contains(normalizedKey)) {
+                    log.info("[PIX_LOOKUP] found=true");
+                    return directoryEntry;
                 }
             }
         }
-
-        return new PixDirectoryEntry(
-                rawKey == null ? "" : rawKey.trim(),
-                "Chave não encontrada nos casos ativos",
-                "Simulador Banco Seguro",
-                "Experimente consultar a chave recebida no ZapChat."
-        );
+        log.info("[PIX_LOOKUP] found=false");
+        return new PixDirectoryEntry(rawKey == null ? "" : rawKey.trim(),
+                "Chave não encontrada nos casos ativos", "Simulador Banco Seguro",
+                "Experimente consultar a chave recebida no ZapChat.");
     }
 
     /**
-     * Gera e libera o Dossiê Final (Flashcards de Autópsia + placar + evolução entre tentativas).
+     * Libera autópsia, placar e comparação com a última partida concluída na mesma
+     * revisão.
+     * Não abre enquanto existir conversa obrigatória pendente: spoiler só depois do
+     * jogo.
+     * A primeira consulta conclui a sessão; as seguintes apenas releem o resultado.
      *
-     * <p>Regra anti-spoiler: lança {@link BusinessRuleException} se qualquer conversa com
-     * {@code requiresDecision = true} ainda não estiver {@code RESOLVED}. Na primeira chamada
-     * concluída, marca a sessão como {@code completed = true} com o {@code scorePct} final.</p>
-     *
-     * @param sessionId UUID da sessão ativa.
-     * @return Dossiê completo com 1 flashcard por conversa avaliada e comparativo com tentativa anterior.
+     * @param sessionId ID da partida finalizada.
+     * @return flashcards e diagnóstico da versão efetivamente jogada.
      */
-    @Transactional
     public FinalDossierResponse getFinalDossier(UUID sessionId) {
-        EpisodeSession session = requireSession(sessionId);
-        EpisodeDefinition def = loadDefinition(session.getEpisodeId());
-        List<SessionThreadState> states = threadStateRepository.findBySessionIdOrderByUpdatedAtAsc(sessionId);
+        GameSession session = requireSession(sessionId);
+        EpisodeDefinition episodeDefinition = findEpisodeDefinition(session);
+        List<FlashcardAutopsyResponse> flashcards = new ArrayList<>();
 
-        Map<String, SessionThreadState> stateMap = new HashMap<>();
-        for (var s : states) {
-            stateMap.put(s.getThreadId(), s);
-        }
+        for (ThreadDefinition threadDefinition : episodeDefinition.threads()) {
+            if (!threadDefinition.requiresDecision())
+                continue;
 
-        List<FlashcardAutopsyResponse> cards = new ArrayList<>();
-        for (ThreadDefinition threadDef : def.threads()) {
-            if (!threadDef.requiresDecision()) continue;
-            SessionThreadState state = stateMap.get(threadDef.threadId());
-            if (state == null || !"RESOLVED".equals(state.getStatus())) {
+            ThreadStateSnapshot threadState = findThreadState(session, threadDefinition.threadId());
+            if (!"RESOLVED".equals(threadState.status())) {
                 throw new BusinessRuleException("Resolva todas as conversas antes de abrir o Dossiê Final.");
             }
-            boolean succeeded = EpisodeStateMachine.isSuccessfulOutcome(state.getOutcome());
-            cards.add(new FlashcardAutopsyResponse(
-                    threadDef.threadId(),
-                    threadDef.caseTitle(),
-                    threadDef.avatarId(),
-                    Boolean.TRUE.equals(threadDef.wasScam()),
-                    state.getOutcome(),
-                    succeeded,
-                    threadDef.badgeLabel(),
-                    threadDef.highlightedQuote(),
-                    threadDef.highlightPhrase(),
-                    threadDef.shortTakeaway(),
-                    threadDef.realWorldTip(),
-                    threadDef.triggers(),
-                    threadDef.source()
-            ));
+
+            flashcards.add(new FlashcardAutopsyResponse(threadDefinition.threadId(),
+                    threadDefinition.caseTitle(), threadDefinition.avatarId(),
+                    Boolean.TRUE.equals(threadDefinition.wasScam()), threadState.outcome(),
+                    EpisodeStateMachine.isSuccessfulOutcome(threadState.outcome()), threadDefinition.badgeLabel(),
+                    threadDefinition.highlightedQuote(), threadDefinition.highlightPhrase(),
+                    threadDefinition.shortTakeaway(), threadDefinition.realWorldTip(),
+                    threadDefinition.triggers(), threadDefinition.source()));
         }
 
-        int totalCases = cards.size();
-        int correctCount = (int) cards.stream().filter(FlashcardAutopsyResponse::playerSucceeded).count();
-        int scorePct = totalCases == 0 ? 0 : (int) Math.round((correctCount * 100.0) / totalCases);
+        int correctAnswers = (int) flashcards.stream().filter(FlashcardAutopsyResponse::playerSucceeded).count();
+        int scorePercentage = flashcards.isEmpty() ? 0 : (int) Math.round(correctAnswers * 100.0 / flashcards.size());
 
-        if (!session.isCompleted()) {
-            session.setCompleted(true);
-            session.setScorePct(scorePct);
-            session.setCompletedAt(OffsetDateTime.now());
-            sessionRepository.save(session);
-        }
+        if (!session.isCompleted())
+            saveProgress(session.withCompletion(scorePercentage));
 
-        log.info("[DOSSIER_RELEASED] sessionId={} episode={} attempt={} scorePct={}% ({}/{})",
-                session.getId(), def.slug(), session.getAttemptNumber(), scorePct, correctCount, totalCases);
+        log.info("[DOSSIER_RELEASED] episode={} attempt={} scorePct={}% ({}/{})",
+                episodeDefinition.slug(), session.getAttemptNumber(), scorePercentage,
+                correctAnswers, flashcards.size());
 
-        Integer previousScore = sessionRepository
-                .findPreviousCompletedScore(session.getClientToken(), session.getEpisodeId(), session.getId())
-                .orElse(null);
+        Integer previousScore = findPreviousScore(session);
 
-        String shieldLevel = scorePct == 100
-                ? "Olhar Blindado"
-                : scorePct >= 66 ? "Quase lá — Atenção Afiada" : "Sinal de Alerta — Vale Rejogar!";
+        String shieldLevel = scorePercentage == 100 ? "Olhar Blindado" : scorePercentage >= 66 ? "Quase lá — Atenção Afiada" : "Sinal de Alerta — Vale Rejogar!";
 
-        String shieldMessage = scorePct == 100
+        String shieldMessage = scorePercentage == 100
                 ? "Você percebeu os sinais de golpe, protegeu seu 2FA e reconheceu a mensagem legítima!"
                 : "Passe pelos flashcards para ver exatamente onde o golpista tentou te apressar — e tente de novo para testar outros caminhos.";
-
-        return new FinalDossierResponse(
-                session.getId(),
-                def.title(),
-                session.getAttemptNumber(),
-                previousScore,
-                scorePct,
-                correctCount,
-                totalCases,
-                shieldLevel,
-                shieldMessage,
-                cards
-        );
+                
+        return new FinalDossierResponse(session.getId(), episodeDefinition.title(), session.getAttemptNumber(),
+                previousScore, scorePercentage, correctAnswers, flashcards.size(), shieldLevel, shieldMessage,
+                flashcards);
     }
 
     /**
-     * Monta o snapshot consolidado do celular (threads com preview do último balão, contagem de
-     * decisões pendentes, SMS acumulados caso o 2FA tenha disparado e transações bancárias).
+     * Constrói a visão segura do celular, juntando snapshot e template sem revelar
+     * respostas.
      */
-    private SessionStateResponse buildSessionStateResponse(
-            EpisodeSession session,
-            EpisodeDefinition def,
-            List<SessionThreadState> states
-    ) {
-        Map<String, SessionThreadState> stateMap = new HashMap<>();
-        for (var s : states) {
-            stateMap.put(s.getThreadId(), s);
-        }
-
+    private SessionStateResponse buildSessionStateResponse(GameSession session) {
+        EpisodeDefinition episodeDefinition = findEpisodeDefinition(session);
         List<ZapThreadSummaryResponse> threadSummaries = new ArrayList<>();
-        int resolvedCount = 0;
-        int totalDecisionCount = 0;
-        boolean sms2faTriggered = false;
+        int resolvedDecisions = 0;
+        int totalDecisions = 0;
+        boolean smsTriggered = false;
 
-        for (ThreadDefinition threadDef : def.threads()) {
-            SessionThreadState entity = stateMap.get(threadDef.threadId());
-            if (entity == null) continue;
-            if (entity.isSmsTriggered()) {
-                sms2faTriggered = true;
+        for (ThreadDefinition threadDefinition : episodeDefinition.threads()) {
+            ThreadStateSnapshot threadState = findThreadState(session, threadDefinition.threadId());
+            smsTriggered |= threadState.smsTriggered();
+            if (threadDefinition.requiresDecision()) {
+                totalDecisions++;
+                if ("RESOLVED".equals(threadState.status()))
+                    resolvedDecisions++;
             }
-            if (threadDef.requiresDecision()) {
-                totalDecisionCount++;
-                if ("RESOLVED".equals(entity.getStatus())) {
-                    resolvedCount++;
-                }
-            }
-            List<ChatBubbleDto> msgs = entity.messageItems();
-            ChatBubbleDto last = msgs.isEmpty() ? null : msgs.get(msgs.size() - 1);
-            threadSummaries.add(new ZapThreadSummaryResponse(
-                    threadDef.threadId(),
-                    threadDef.title(),
-                    threadDef.subtitle(),
-                    threadDef.avatarId(),
-                    threadDef.isGroup(),
-                    threadDef.requiresDecision(),
-                    last != null ? last.text() : "",
-                    last != null ? last.timestamp() : "14:24",
-                    entity.getStatus(),
-                    entity.getResolvedActionLabel()
-            ));
+
+            ChatBubbleDto lastMessage = threadState.messages().isEmpty()
+                    ? null
+                    : threadState.messages().get(threadState.messages().size() - 1);
+            threadSummaries.add(new ZapThreadSummaryResponse(threadDefinition.threadId(), threadDefinition.title(),
+                    threadDefinition.subtitle(), threadDefinition.avatarId(), threadDefinition.isGroup(),
+                    threadDefinition.requiresDecision(), lastMessage != null ? lastMessage.text() : "",
+                    lastMessage != null ? lastMessage.timestamp() : "14:24", threadState.status(),
+                    threadState.resolvedActionLabel()));
         }
 
         List<SmsMessageDto> smsMessages = new ArrayList<>();
-        if (sms2faTriggered && def.live2faSms() != null) {
-            smsMessages.add(def.live2faSms());
-        }
-        if (def.initialSms() != null) {
-            smsMessages.addAll(def.initialSms());
-        }
+        if (smsTriggered && episodeDefinition.live2faSms() != null)
+            smsMessages.add(episodeDefinition.live2faSms());
+        if (episodeDefinition.initialSms() != null)
+            smsMessages.addAll(episodeDefinition.initialSms());
 
-        int unreadSms = (int) smsMessages.stream().filter(SmsMessageDto::unread).count();
-
-        return new SessionStateResponse(
-                session.getId(),
-                session.getEpisodeId(),
-                def.title(),
-                def.subtitle(),
-                session.getAttemptNumber(),
-                resolvedCount,
-                totalDecisionCount,
-                threadSummaries,
-                smsMessages,
-                unreadSms,
-                def.bankTransactions() != null ? def.bankTransactions() : List.of()
-        );
+        return new SessionStateResponse(session.getId(), episodeDefinition.id(), episodeDefinition.title(),
+                episodeDefinition.subtitle(), session.getAttemptNumber(), resolvedDecisions, totalDecisions,
+                threadSummaries, smsMessages,
+                (int) smsMessages.stream().filter(SmsMessageDto::unread).count(),
+                episodeDefinition.bankTransactions() != null ? episodeDefinition.bankTransactions() : List.of());
     }
 
-    /** Converte o snapshot interno de uma thread para o DTO de visualização ativa no ZapChat. */
-    private ActiveZapThreadResponse toActiveThreadResponse(ThreadDefinition def, ThreadStateSnapshot state) {
-        return new ActiveZapThreadResponse(
-                def.threadId(),
-                def.title(),
-                def.subtitle(),
-                def.avatarId(),
-                def.isGroup(),
-                def.requiresDecision(),
-                state.messages(),
-                stateMachine.availableChoices(def, state),
-                "RESOLVED".equals(state.status()),
-                state.resolvedActionLabel()
-        );
+    /** Entrega somente escolhas visíveis; o destino continua no servidor. */
+    private ActiveZapThreadResponse buildActiveThreadResponse(ThreadDefinition threadDefinition,
+            ThreadStateSnapshot threadState) {
+        return new ActiveZapThreadResponse(threadDefinition.threadId(), threadDefinition.title(),
+                threadDefinition.subtitle(), threadDefinition.avatarId(), threadDefinition.isGroup(),
+                threadDefinition.requiresDecision(), threadState.messages(),
+                stateMachine.availableChoices(threadDefinition, threadState),
+                "RESOLVED".equals(threadState.status()), threadState.resolvedActionLabel());
     }
 
-    private EpisodeSession requireSession(UUID sessionId) {
-        return sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada: " + sessionId));
+    private ThreadDefinition findThreadDefinition(GameSession session, String threadId) {
+        return findThreadDefinition(findEpisodeDefinition(session), threadId);
     }
 
-    private SessionThreadState requireThreadState(UUID sessionId, String threadId) {
-        return threadStateRepository.findBySessionIdAndThreadId(sessionId, threadId)
-                .orElseThrow(() -> new ResourceNotFoundException("Conversa não encontrada na sessão: " + threadId));
-    }
-
-    private EpisodeDefinition loadDefinition(UUID episodeId) {
-        return episodeRepository.findById(episodeId)
-                .orElseThrow(() -> new ResourceNotFoundException("Episódio não encontrado: " + episodeId))
-                .getDefinition();
-    }
-
-    private ThreadDefinition findThreadDef(EpisodeDefinition def, String threadId) {
-        return def.threads().stream()
-                .filter(t -> t.threadId().equals(threadId))
+    private ThreadDefinition findThreadDefinition(EpisodeDefinition episodeDefinition, String threadId) {
+        return episodeDefinition.threads().stream()
+                .filter(threadDefinition -> threadDefinition.threadId().equals(threadId))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Thread não encontrada: " + threadId));
     }
 
-    /** Adapta a entidade persistida {@link SessionThreadState} para o snapshot usado pela máquina de estados. */
-    private ThreadStateSnapshot toSnapshot(SessionThreadState entity) {
-        return new ThreadStateSnapshot(
-                entity.getThreadId(),
-                entity.getCurrentNodeId(),
-                entity.getStatus(),
-                entity.getOutcome(),
-                entity.getResolvedActionLabel(),
-                entity.isUsedInspector(),
-                entity.messageItems(),
-                entity.isSmsTriggered()
-        );
+    private ThreadStateSnapshot findThreadState(GameSession session, String threadId) {
+        return session.getThreads().stream()
+                .filter(threadState -> threadState.threadId().equals(threadId))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Conversa não encontrada na sessão: " + threadId));
+    }
+
+    private List<ThreadStateSnapshot> replaceThreadState(GameSession session, ThreadStateSnapshot updatedThreadState) {
+        return session.getThreads().stream()
+                .map(threadState -> threadState.threadId().equals(updatedThreadState.threadId())
+                        ? updatedThreadState
+                        : threadState)
+                .toList();
+    }
+
+    /**
+     * Busca a versão original, não a mais recente publicada enquanto alguém jogava.
+     */
+    private EpisodeDefinition findEpisodeDefinition(GameSession session) {
+        return catalogService.getEpisodeTemplate(session.getEpisodeId()).getDefinition();
+    }
+
+    /** Documento completo só é necessário quando alguém está jogando. */
+    private GameSession requireSession(UUID sessionId) {
+        return sessionRepository.findById(sessionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada: " + sessionId));
+    }
+
+    /** Projeção leve; o índice único resolve disputas entre partidas simultâneas. */
+    private int nextAttemptNumber(String clientToken, UUID episodeId) {
+        return sessionRepository
+                .findFirstByClientTokenAndEpisodeIdOrderByAttemptNumberDesc(clientToken, episodeId)
+                .map(previousAttempt -> previousAttempt.getAttemptNumber() + 1)
+                .orElse(1);
+    }
+
+    /** Placar da tentativa concluída anterior nesta mesma revisão. */
+    private Integer findPreviousScore(GameSession session) {
+        return sessionRepository
+                .findFirstByClientTokenAndEpisodeIdAndCompletedTrueAndAttemptNumberLessThanOrderByAttemptNumberDesc(
+                        session.getClientToken(), session.getEpisodeId(), session.getAttemptNumber())
+                .map(GameSessionRepository.ScoreView::getScorePct)
+                .orElse(null);
+    }
+
+    /** O @Version recusa quem tenta sobrescrever a decisão de outra aba. */
+    private void saveProgress(GameSession updatedSession) {
+        try {
+            sessionRepository.save(updatedSession);
+        } catch (OptimisticLockingFailureException ex) {
+            log.warn("[SESSION_CONFLICT] version={}", updatedSession.getVersion());
+            throw new BusinessRuleException("A sessão mudou. Atualize a partida e tente novamente.");
+        }
     }
 }

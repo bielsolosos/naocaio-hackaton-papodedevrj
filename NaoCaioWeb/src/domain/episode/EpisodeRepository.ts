@@ -27,6 +27,7 @@ export interface EpisodeRepository {
   openZapThread(sessionId: string, threadId: string): Promise<ActiveZapThread>;
   replyToThread(sessionId: string, threadId: string, choiceId: string): Promise<ReplyResult>;
   markInspectorUsed(sessionId: string, threadId: string): Promise<void>;
+  markBankChecked(sessionId: string): Promise<void>;
   lookupPixKey(sessionId: string, rawKey: string): Promise<PixLookupResult>;
   getFinalDossier(sessionId: string): Promise<FinalDossier>;
 }

@@ -67,6 +67,11 @@ export class HttpEpisodeAdapter implements EpisodeRepository {
     });
   }
 
+  async markBankChecked(sessionId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/api/sessions/${sessionId}/bank/check`, { method: 'POST' });
+    if (!res.ok) throw new Error(`Erro ao registrar consulta ao banco (${res.status})`);
+  }
+
   async lookupPixKey(sessionId: string, rawKey: string): Promise<PixLookupResult> {
     const q = encodeURIComponent(rawKey);
     return requestJson<PixLookupResult>(`/api/sessions/${sessionId}/bank/pix?key=${q}`);

@@ -1,7 +1,7 @@
-package br.dev.bielsolosos.naocaio.domain.episode.model;
+package br.dev.bielsolosos.naocaio.domain.episode.gameplay;
 
 import br.dev.bielsolosos.naocaio.core.exception.BusinessRuleException;
-import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeDefinition.*;
+import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition.*;
 
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -72,7 +72,49 @@ public class EpisodeStateMachine {
             boolean usedInspector,
             List<ChatBubbleDto> messages,
             boolean smsTriggered
-    ) {}
+    ) {
+        /** Novo snapshot com o nó atual trocado; o resto continua igual. */
+        public ThreadStateSnapshot withCurrentNodeId(String newCurrentNodeId) {
+            return new ThreadStateSnapshot(threadId, newCurrentNodeId, status, outcome, resolvedActionLabel,
+                    usedInspector, messages, smsTriggered);
+        }
+
+        /** Novo snapshot com o status trocado; o resto continua igual. */
+        public ThreadStateSnapshot withStatus(String newStatus) {
+            return new ThreadStateSnapshot(threadId, currentNodeId, newStatus, outcome, resolvedActionLabel,
+                    usedInspector, messages, smsTriggered);
+        }
+
+        /** Novo snapshot com o desfecho trocado; o resto continua igual. */
+        public ThreadStateSnapshot withOutcome(String newOutcome) {
+            return new ThreadStateSnapshot(threadId, currentNodeId, status, newOutcome, resolvedActionLabel,
+                    usedInspector, messages, smsTriggered);
+        }
+
+        /** Novo snapshot com o rótulo da decisão trocado; o resto continua igual. */
+        public ThreadStateSnapshot withResolvedActionLabel(String newResolvedActionLabel) {
+            return new ThreadStateSnapshot(threadId, currentNodeId, status, outcome, newResolvedActionLabel,
+                    usedInspector, messages, smsTriggered);
+        }
+
+        /** Novo snapshot com a marca da Lupa trocada; o resto continua igual. */
+        public ThreadStateSnapshot withUsedInspector(boolean newUsedInspector) {
+            return new ThreadStateSnapshot(threadId, currentNodeId, status, outcome, resolvedActionLabel,
+                    newUsedInspector, messages, smsTriggered);
+        }
+
+        /** Novo snapshot com o histórico de mensagens trocado; o resto continua igual. */
+        public ThreadStateSnapshot withMessages(List<ChatBubbleDto> newMessages) {
+            return new ThreadStateSnapshot(threadId, currentNodeId, status, outcome, resolvedActionLabel,
+                    usedInspector, newMessages, smsTriggered);
+        }
+
+        /** Novo snapshot com a marca de SMS 2FA trocada; o resto continua igual. */
+        public ThreadStateSnapshot withSmsTriggered(boolean newSmsTriggered) {
+            return new ThreadStateSnapshot(threadId, currentNodeId, status, outcome, resolvedActionLabel,
+                    usedInspector, messages, newSmsTriggered);
+        }
+    }
 
     /**
      * Resultado de uma transição após o jogador escolher uma resposta.
@@ -168,16 +210,13 @@ public class EpisodeStateMachine {
         }
 
         if (choice.outcome() != null && !choice.outcome().isBlank()) {
-            ThreadStateSnapshot next = new ThreadStateSnapshot(
-                    def.threadId(),
-                    state.currentNodeId(),
-                    "RESOLVED",
-                    choice.outcome(),
-                    choice.resolvedLabel() != null ? choice.resolvedLabel() : "Decisão registrada",
-                    state.usedInspector(),
-                    updatedMessages,
-                    smsTriggered
-            );
+            ThreadStateSnapshot next = state
+                    .withStatus("RESOLVED")
+                    .withOutcome(choice.outcome())
+                    .withResolvedActionLabel(
+                            choice.resolvedLabel() != null ? choice.resolvedLabel() : "Decisão registrada")
+                    .withMessages(updatedMessages)
+                    .withSmsTriggered(smsTriggered);
             return new TransitionOutcome(next, pushSms, true);
         }
 
@@ -196,16 +235,11 @@ public class EpisodeStateMachine {
                 nextNode.inspectable()
         ));
 
-        ThreadStateSnapshot next = new ThreadStateSnapshot(
-                def.threadId(),
-                nextNode.nodeId(),
-                "IN_PROGRESS",
-                null,
-                null,
-                state.usedInspector(),
-                updatedMessages,
-                smsTriggered
-        );
+        ThreadStateSnapshot next = state
+                .withCurrentNodeId(nextNode.nodeId())
+                .withStatus("IN_PROGRESS")
+                .withMessages(updatedMessages)
+                .withSmsTriggered(smsTriggered);
         return new TransitionOutcome(next, pushSms, false);
     }
 

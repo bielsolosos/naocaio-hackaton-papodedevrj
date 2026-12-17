@@ -1,7 +1,7 @@
 package br.dev.bielsolosos.naocaio.api.controller;
 
 import br.dev.bielsolosos.naocaio.api.model.episode.*;
-import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeDefinition.PixDirectoryEntry;
+import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition.PixDirectoryEntry;
 import br.dev.bielsolosos.naocaio.domain.episode.service.EpisodeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;

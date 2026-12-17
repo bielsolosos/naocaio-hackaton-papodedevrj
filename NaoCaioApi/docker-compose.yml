@@ -1,17 +1,14 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: naocaio-postgres
-    environment:
-      POSTGRES_DB: ${DB_NAME:-naocaio}
-      POSTGRES_USER: ${DB_USER:-naocaio}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-naocaio}
+  mongo:
+    image: mongo:8.0
+    container_name: naocaio-mongo-experiment
     ports:
-      - "${DB_PORT:-5432}:5432"
-    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "work_mem=2MB", "-c", "max_connections=20"]
+      - "127.0.0.1:${MONGO_DB_PORT:-27019}:27017"
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25", "--bind_ip_all"]
     volumes:
-      - naocaio_pgdata:/var/lib/postgresql/data
+      - naocaio_mongo_eval:/data/db
+    mem_limit: 768m
     restart: unless-stopped
 
 volumes:
-  naocaio_pgdata:
+  naocaio_mongo_eval:

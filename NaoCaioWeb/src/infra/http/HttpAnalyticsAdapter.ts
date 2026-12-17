@@ -23,6 +23,8 @@ export async function fetchCommunityAnalytics(): Promise<{
         retrySuccessPercentage: 89,
         cases: [
           {
+            episodeId: '11111111-1111-4111-8111-111111111111',
+            episodeRevision: 1,
             threadId: 'zap-foto-clonada',
             caseTitle: 'Foto Clonada do Primo Lucas',
             wasScam: true,
@@ -30,6 +32,8 @@ export async function fetchCommunityAnalytics(): Promise<{
             successRatePercentage: 64,
           },
           {
+            episodeId: '11111111-1111-4111-8111-111111111111',
+            episodeRevision: 1,
             threadId: 'zap-golpe-2fa',
             caseTitle: 'Golpe do Código 2FA por SMS',
             wasScam: true,
@@ -37,6 +41,8 @@ export async function fetchCommunityAnalytics(): Promise<{
             successRatePercentage: 57,
           },
           {
+            episodeId: '11111111-1111-4111-8111-111111111111',
+            episodeRevision: 1,
             threadId: 'zap-farmacia-legitima',
             caseTitle: 'Aviso Legítimo da Farmácia',
             wasScam: false,
