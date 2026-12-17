@@ -48,6 +48,7 @@ public class CommunityStatsRepository {
         Criteria retrySuccess = new Criteria().andOperator(retry, success);
 
         Aggregation pipeline = newAggregation(
+                match(Criteria.where("practiceDraft").ne(true)),
                 unwind("outcomes"),
                 group(Fields.from(Fields.field("episodeId", "episodeId"),
                                 Fields.field("threadId", "outcomes.threadId")))
@@ -68,6 +69,25 @@ public class CommunityStatsRepository {
         );
 
         return mongo.aggregate(pipeline, GameSession.class, CaseStatistics.class).getMappedResults();
+    }
+
+    /**
+     * Agrega total de partidas e taxa média de acerto por slug de episódio publicado,
+     * ignorando sessões de treino de rascunho ({@code practiceDraft=true}).
+     */
+    public List<EpisodePlayStatistics> aggregateByEpisodeSlug() {
+        Aggregation pipeline = newAggregation(
+                match(Criteria.where("practiceDraft").ne(true)),
+                group("episodeSlug")
+                        .count().as("totalPlays")
+                        .sum(ConditionalOperators.when(Criteria.where("completed").is(true)).then(1).otherwise(0))
+                        .as("completedPlays")
+                        .avg("scorePct").as("averageScorePct"),
+                project("totalPlays", "completedPlays", "averageScorePct")
+                        .and("_id").as("slug")
+        );
+
+        return mongo.aggregate(pipeline, GameSession.class, EpisodePlayStatistics.class).getMappedResults();
     }
 
     /** Conta apenas documentos que satisfazem a condição ({@code $cond: 1/0}). */
@@ -93,5 +113,14 @@ public class CommunityStatsRepository {
         private long firstSuccess;
         private long retry;
         private long retrySuccess;
+    }
+
+    @Getter
+    @NoArgsConstructor
+    public static class EpisodePlayStatistics {
+        private String slug;
+        private long totalPlays;
+        private long completedPlays;
+        private Double averageScorePct;
     }
 }

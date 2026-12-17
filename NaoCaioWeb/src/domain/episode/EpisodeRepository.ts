@@ -22,7 +22,7 @@ export interface SessionSnapshot {
 }
 
 export interface EpisodeRepository {
-  startSession(episodeSlug?: string): Promise<SessionSnapshot>;
+  startSession(episodeSlug?: string, draftId?: string): Promise<SessionSnapshot>;
   getSessionState(sessionId: string): Promise<SessionSnapshot>;
   openZapThread(sessionId: string, threadId: string): Promise<ActiveZapThread>;
   replyToThread(sessionId: string, threadId: string, choiceId: string): Promise<ReplyResult>;

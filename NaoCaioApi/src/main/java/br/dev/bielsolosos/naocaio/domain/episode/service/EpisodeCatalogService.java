@@ -29,8 +29,10 @@ public class EpisodeCatalogService {
                 .orElseThrow(() -> new ResourceNotFoundException("Episódio não encontrado: " + id));
     }
 
-    /** Metadados das revisões publicadas, ordenados para selecionar a mais nova por slug. */
+    /** Metadados das revisões publicadas e públicas (exclui UNLISTED e PRIVATE do catálogo). */
     public Iterable<EpisodeTemplateRepository.SummaryView> getPublishedEpisodes() {
-        return repository.findByStatusOrderBySlugAscRevisionDesc(EpisodeTemplate.Status.PUBLISHED);
+        return repository.findByStatusOrderBySlugAscRevisionDesc(EpisodeTemplate.Status.PUBLISHED).stream()
+                .filter(v -> v.getVisibility() == null || v.getVisibility() == EpisodeTemplate.Visibility.PUBLIC)
+                .toList();
     }
 }

@@ -29,6 +29,7 @@ public class GameSession {
     private String clientToken;
     private UUID userId;
     private int attemptNumber;
+    private boolean practiceDraft;
     private boolean bankChecked;
     private boolean completed;
     private Integer scorePct;
@@ -48,6 +49,11 @@ public class GameSession {
 
     public GameSession(UUID id, EpisodeTemplate episode, String clientToken, UUID userId, int attemptNumber,
                        List<ThreadStateSnapshot> threads) {
+        this(id, episode, clientToken, userId, attemptNumber, false, threads);
+    }
+
+    public GameSession(UUID id, EpisodeTemplate episode, String clientToken, UUID userId, int attemptNumber,
+                       boolean practiceDraft, List<ThreadStateSnapshot> threads) {
         this.id = id;
         this.episodeId = episode.getId();
         this.episodeSlug = episode.getSlug();
@@ -55,6 +61,7 @@ public class GameSession {
         this.clientToken = clientToken;
         this.userId = userId;
         this.attemptNumber = attemptNumber;
+        this.practiceDraft = practiceDraft;
         this.createdAt = Instant.now();
         this.threads = List.copyOf(threads);
         this.outcomes = List.of();
@@ -69,6 +76,7 @@ public class GameSession {
         this.clientToken = previous.clientToken;
         this.userId = previous.userId;
         this.attemptNumber = previous.attemptNumber;
+        this.practiceDraft = previous.practiceDraft;
         this.bankChecked = previous.bankChecked;
         this.completed = previous.completed;
         this.scorePct = previous.scorePct;

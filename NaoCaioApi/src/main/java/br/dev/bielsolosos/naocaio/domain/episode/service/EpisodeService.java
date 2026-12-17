@@ -3,6 +3,10 @@ package br.dev.bielsolosos.naocaio.domain.episode.service;
 import br.dev.bielsolosos.naocaio.api.model.episode.*;
 import br.dev.bielsolosos.naocaio.core.exception.BusinessRuleException;
 import br.dev.bielsolosos.naocaio.core.exception.ResourceNotFoundException;
+import br.dev.bielsolosos.naocaio.domain.analytics.repository.CommunityStatsRepository;
+import br.dev.bielsolosos.naocaio.domain.analytics.repository.CommunityStatsRepository.EpisodePlayStatistics;
+import br.dev.bielsolosos.naocaio.domain.auth.model.UserAccount;
+import br.dev.bielsolosos.naocaio.domain.auth.repository.UserAccountRepository;
 import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition;
 import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate;
 import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition.*;
@@ -12,11 +16,14 @@ import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeStateMachine.Tr
 import br.dev.bielsolosos.naocaio.domain.episode.model.GameSession;
 import br.dev.bielsolosos.naocaio.domain.episode.model.GameSession.CaseResult;
 import br.dev.bielsolosos.naocaio.domain.episode.model.GameSession.SessionAction;
+import br.dev.bielsolosos.naocaio.domain.episode.repository.EpisodeTemplateRepository;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.GameSessionRepository;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.EpisodeTemplateRepository.SummaryView;
 import org.slf4j.MDC;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -55,6 +62,9 @@ import java.util.*;
 public class EpisodeService {
     private final GameSessionRepository sessionRepository;
     private final EpisodeCatalogService catalogService;
+    private final EpisodeTemplateRepository templateRepository;
+    private final CommunityStatsRepository communityStatsRepository;
+    private final UserAccountRepository userAccountRepository;
     private final EpisodeStateMachine stateMachine = new EpisodeStateMachine();
 
     /**
@@ -79,20 +89,83 @@ public class EpisodeService {
     }
 
     /**
-     * Cria uma partida anônima presa ao ID exato da revisão publicada.
-     *
-     * <p>
-     * O número da tentativa vale para o mesmo token <em>e a mesma revisão</em>.
-     * Se dois cliques competirem pelo mesmo número, o índice único apita e tentamos
-     * de novo: não é o Mongo lendo pensamentos, é concorrência normal.
-     * </p>
-     *
-     * @param slug        episódio escolhido no catálogo.
-     * @param clientToken identificador anônimo do navegador; gera um se vier vazio.
-     * @return caixa de entrada inicial, sem vereditos ou caminhos futuros.
+     * Feed / Leaderboard público dos episódios publicados, combinando autoria e métricas reais de jogadas.
      */
+    public List<CommunityEpisodeFeedItemResponse> listCommunityFeed() {
+        Map<String, EpisodePlayStatistics> statsBySlug = new HashMap<>();
+        for (EpisodePlayStatistics stat : communityStatsRepository.aggregateByEpisodeSlug()) {
+            statsBySlug.put(stat.getSlug(), stat);
+        }
+
+        List<CommunityEpisodeFeedItemResponse> items = new ArrayList<>();
+        Set<String> seenSlugs = new HashSet<>();
+        for (SummaryView published : catalogService.getPublishedEpisodes()) {
+            if (!seenSlugs.add(published.getSlug())) {
+                continue;
+            }
+            EpisodePlayStatistics stat = statsBySlug.get(published.getSlug());
+            long totalPlays = stat != null ? stat.getTotalPlays() : 0L;
+            long completedPlays = stat != null ? stat.getCompletedPlays() : 0L;
+            int avgScore = stat != null && stat.getAverageScorePct() != null
+                    ? (int) Math.round(stat.getAverageScorePct())
+                    : 0;
+            String author = published.isOfficial()
+                    ? "Equipe NãoCaio"
+                    : (published.getAuthorDisplayName() != null ? published.getAuthorDisplayName() : "Comunidade");
+
+            items.add(new CommunityEpisodeFeedItemResponse(
+                    published.getId(),
+                    published.getSlug(),
+                    published.getTitle(),
+                    published.getSubtitle(),
+                    published.isOfficial(),
+                    author,
+                    totalPlays,
+                    completedPlays,
+                    avgScore
+            ));
+        }
+
+        items.sort(Comparator.comparingLong(CommunityEpisodeFeedItemResponse::totalPlays).reversed()
+                .thenComparing(CommunityEpisodeFeedItemResponse::official).reversed());
+        return items;
+    }
+
     public SessionStateResponse startSession(String slug, String clientToken) {
-        EpisodeTemplate episodeTemplate = catalogService.getEpisodeTemplate(slug);
+        return startSession(slug, clientToken, null, null);
+    }
+
+    public SessionStateResponse startSession(String slug, String clientToken, String authenticatedEmail) {
+        return startSession(slug, clientToken, null, authenticatedEmail);
+    }
+
+    public SessionStateResponse startSession(String slug, String clientToken, UUID draftId, String authenticatedEmail) {
+        UUID userId = resolveAuthenticatedUserId(authenticatedEmail);
+        boolean practiceDraft = draftId != null;
+
+        EpisodeTemplate episodeTemplate;
+        if (practiceDraft) {
+            if (userId == null) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "Faça login para testar seus rascunhos no simulador.");
+            }
+            episodeTemplate = templateRepository.findById(draftId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Rascunho não encontrado."));
+            if (!userId.equals(episodeTemplate.getAuthorUserId())) {
+                throw new BusinessRuleException("Você só pode testar seus próprios rascunhos.");
+            }
+        } else {
+            episodeTemplate = catalogService.getEpisodeTemplate(slug);
+            if (!episodeTemplate.isOfficial() && userId == null) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "Faça login para jogar episódios criados pela comunidade.");
+            }
+            if (episodeTemplate.getEffectiveVisibility() == EpisodeTemplate.Visibility.PRIVATE
+                    && (userId == null || !userId.equals(episodeTemplate.getAuthorUserId()))) {
+                throw new BusinessRuleException("Este episódio é privado e só pode ser jogado pelo autor.");
+            }
+        }
+
         EpisodeDefinition episodeDefinition = episodeTemplate.getDefinition();
 
         String normalizedClientToken = clientToken == null || clientToken.isBlank()
@@ -106,13 +179,14 @@ public class EpisodeService {
         // O índice único impede duas tentativas simultâneas de receber o mesmo número.
         for (int retry = 0; retry < 5; retry++) {
             GameSession session = new GameSession(UUID.randomUUID(), episodeTemplate, normalizedClientToken,
-                    nextAttemptNumber(normalizedClientToken, episodeTemplate.getId()), initialThreadStates);
+                    userId, nextAttemptNumber(normalizedClientToken, episodeTemplate.getId()),
+                    practiceDraft, initialThreadStates);
 
             try {
                 sessionRepository.insert(session);
                 MDC.put("sessionId", session.getId().toString());
-                log.info("[SESSION_START] episode={} attempt={}",
-                        episodeTemplate.getSlug(), session.getAttemptNumber());
+                log.info("[SESSION_START] episode={} attempt={} userId={} draft={}",
+                        episodeTemplate.getSlug(), session.getAttemptNumber(), userId, practiceDraft);
                 MDC.remove("sessionId");
                 return buildSessionStateResponse(session);
             } catch (DuplicateKeyException ex) {
@@ -121,6 +195,15 @@ public class EpisodeService {
             }
         }
         throw new BusinessRuleException("Não foi possível iniciar a tentativa. Tente novamente.");
+    }
+
+    private UUID resolveAuthenticatedUserId(String authenticatedEmail) {
+        if (authenticatedEmail == null || authenticatedEmail.isBlank()) {
+            return null;
+        }
+        return userAccountRepository.findByEmail(authenticatedEmail.trim().toLowerCase())
+                .map(UserAccount::getId)
+                .orElse(null);
     }
 
     /**

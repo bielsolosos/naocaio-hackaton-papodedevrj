@@ -22,6 +22,8 @@ public interface EpisodeTemplateRepository extends MongoRepository<EpisodeTempla
         String getTitle();
         String getSubtitle();
         boolean isOfficial();
+        String getAuthorDisplayName();
+        EpisodeTemplate.Visibility getVisibility();
     }
 
     /** Usada pelo seed para não reinserir a revisão inicial a cada restart. */
@@ -32,4 +34,10 @@ public interface EpisodeTemplateRepository extends MongoRepository<EpisodeTempla
 
     /** Listagem leve, já ordenada para selecionar a primeira revisão de cada slug. */
     List<SummaryView> findByStatusOrderBySlugAscRevisionDesc(EpisodeTemplate.Status status);
+
+    Optional<EpisodeTemplate> findFirstBySlugOrderByRevisionDesc(String slug);
+
+    List<EpisodeTemplate> findBySlugAndIdNot(String slug, UUID id);
+
+    List<EpisodeTemplate> findByAuthorUserIdOrderByRevisionDesc(UUID authorUserId);
 }

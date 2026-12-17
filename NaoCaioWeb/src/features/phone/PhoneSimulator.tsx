@@ -3,14 +3,21 @@ import {
   BellRing,
   FileSearch,
   Landmark,
+  Lock,
   MessageCircle,
   MessageSquareText,
 } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { EpisodeRepository, SessionSnapshot } from '../../domain/episode/EpisodeRepository';
 import type { ActiveZapThread, FinalDossier, SmsMessage } from '../../domain/episode/types';
-import { httpEpisodeRepository } from '../../infra/http/HttpEpisodeAdapter';
+import {
+  fetchEpisodeCatalog,
+  httpEpisodeRepository,
+  type EpisodeCatalogItem,
+} from '../../infra/http/HttpEpisodeAdapter';
 import { localEpisodeRepository } from '../../infra/mock/LocalEpisodeAdapter';
 import { Avatar } from '../../shared/Avatar';
+import { useAuth } from '../../shared/auth/AuthContext';
 import { BankAppView } from './BankAppView';
 import { DossierFlashcards } from './DossierFlashcards';
 import { PhoneFrame } from './PhoneFrame';
@@ -26,18 +33,23 @@ type PhoneScreen =
 
 const ACTIVE_SESSION_KEY = 'naocaio_active_session_v1';
 
-function readSavedSessionId(): string | null {
+function readSavedSession(): { sessionId: string; episodeSlug: string } | null {
   try {
-    return sessionStorage.getItem(ACTIVE_SESSION_KEY);
+    const raw = sessionStorage.getItem(ACTIVE_SESSION_KEY);
+    if (!raw) return null;
+    if (raw.startsWith('{')) {
+      return JSON.parse(raw) as { sessionId: string; episodeSlug: string };
+    }
+    return { sessionId: raw, episodeSlug: 'sexta-feira-no-zap' };
   } catch {
     return null;
   }
 }
 
-function saveSessionId(sessionId: string | null): void {
+function saveSessionMeta(sessionId: string | null, episodeSlug?: string): void {
   try {
-    if (sessionId) {
-      sessionStorage.setItem(ACTIVE_SESSION_KEY, sessionId);
+    if (sessionId && episodeSlug) {
+      sessionStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify({ sessionId, episodeSlug }));
     } else {
       sessionStorage.removeItem(ACTIVE_SESSION_KEY);
     }
@@ -47,7 +59,14 @@ function saveSessionId(sessionId: string | null): void {
 }
 
 export function PhoneSimulator() {
+  const { isAuthenticated } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedSlug = searchParams.get('episode') || 'sexta-feira-no-zap';
+  const requestedDraftId = searchParams.get('draftId') || undefined;
+
   const repoRef = useRef<EpisodeRepository>(httpEpisodeRepository);
+  const [catalog, setCatalog] = useState<EpisodeCatalogItem[]>([]);
+  const [authRequiredMsg, setAuthRequiredMsg] = useState<string | null>(null);
   const [backendMode, setBackendMode] = useState<'api' | 'local'>('api');
   const [session, setSession] = useState<SessionSnapshot | null>(null);
   const [screen, setScreen] = useState<PhoneScreen>({ kind: 'zap-list' });
@@ -57,41 +76,83 @@ export function PhoneSimulator() {
   const [smsReadLocally, setSmsReadLocally] = useState(false);
   const [dossier, setDossier] = useState<FinalDossier | null>(null);
 
-  const bootSession = useCallback(async (forceNew = false) => {
-    try {
-      const savedId = forceNew ? null : readSavedSessionId();
-      let snap: SessionSnapshot;
-      if (savedId) {
-        try {
-          snap = await httpEpisodeRepository.getSessionState(savedId);
-        } catch {
-          saveSessionId(null);
-          snap = await httpEpisodeRepository.startSession('sexta-feira-no-zap');
-        }
-      } else {
-        snap = await httpEpisodeRepository.startSession('sexta-feira-no-zap');
-      }
-      saveSessionId(snap.sessionId);
-      repoRef.current = httpEpisodeRepository;
-      setBackendMode('api');
-      setSession(snap);
-    } catch {
-      saveSessionId(null);
-      const snap = await localEpisodeRepository.startSession('sexta-feira-no-zap');
-      repoRef.current = localEpisodeRepository;
-      setBackendMode('local');
-      setSession(snap);
-    }
-    setSmsReadLocally(false);
-    setSmsPush(null);
-    setActiveThread(null);
-    setDossier(null);
-    setScreen({ kind: 'zap-list' });
+  useEffect(() => {
+    fetchEpisodeCatalog().then(setCatalog);
   }, []);
+
+  const bootSession = useCallback(
+    async (forceNew = false, targetSlug = requestedSlug, targetDraftId = requestedDraftId) => {
+      setAuthRequiredMsg(null);
+      const sessionKey = targetDraftId ? `draft:${targetDraftId}` : targetSlug;
+      try {
+        const saved = forceNew ? null : readSavedSession();
+        let snap: SessionSnapshot;
+        if (saved && saved.episodeSlug === sessionKey) {
+          try {
+            snap = await httpEpisodeRepository.getSessionState(saved.sessionId);
+          } catch {
+            saveSessionMeta(null);
+            snap = await httpEpisodeRepository.startSession(targetSlug, targetDraftId);
+          }
+        } else {
+          saveSessionMeta(null);
+          snap = await httpEpisodeRepository.startSession(targetSlug, targetDraftId);
+        }
+        saveSessionMeta(snap.sessionId, sessionKey);
+        repoRef.current = httpEpisodeRepository;
+        setBackendMode('api');
+        setSession(snap);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (msg.includes('(401)')) {
+          setAuthRequiredMsg('Este episódio da comunidade exige login para jogar.');
+          return;
+        }
+        saveSessionMeta(null);
+        const snap = await localEpisodeRepository.startSession('sexta-feira-no-zap');
+        repoRef.current = localEpisodeRepository;
+        setBackendMode('local');
+        setSession(snap);
+      }
+      setSmsReadLocally(false);
+      setSmsPush(null);
+      setActiveThread(null);
+      setDossier(null);
+      setScreen({ kind: 'zap-list' });
+    },
+    [requestedSlug, requestedDraftId],
+  );
 
   useEffect(() => {
     void bootSession();
   }, [bootSession]);
+
+  if (authRequiredMsg) {
+    return (
+      <div className="mx-auto max-w-md rounded-3xl border border-[var(--border-subtle)] bg-white p-6 text-center shadow-sm">
+        <Lock className="mx-auto h-8 w-8 text-[var(--brand-teal)]" />
+        <h2 className="font-display mt-3 text-xl font-extrabold text-[var(--ink-primary)]">
+          Episódio da Comunidade
+        </h2>
+        <p className="mt-2 text-sm text-[var(--ink-secondary)]">{authRequiredMsg}</p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+          <Link
+            to="/entrar"
+            className="rounded-xl bg-[var(--brand-teal)] px-4 py-2.5 text-sm font-bold text-white"
+          >
+            Entrar sem senha
+          </Link>
+          <button
+            type="button"
+            onClick={() => setSearchParams({ episode: 'sexta-feira-no-zap' })}
+            className="rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-bold text-[var(--ink-primary)]"
+          >
+            Voltar para Demo Oficial
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (dossier) {
     return <DossierFlashcards dossier={dossier} onReplay={() => void bootSession(true)} />;
@@ -182,6 +243,41 @@ export function PhoneSimulator() {
           </span>
         </div>
         <p className="mt-1 text-sm text-[var(--ink-secondary)]">{session.episodeSubtitle}</p>
+
+        {requestedDraftId && (
+          <p className="mt-2 inline-block rounded-full bg-[var(--brand-teal-soft)] px-3 py-1 text-[11px] font-bold text-[var(--brand-teal)]">
+            Modo Treino de Rascunho — não entra nas estatísticas globais
+          </p>
+        )}
+
+        {catalog.length > 1 && (
+          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+            {catalog.map((item) => {
+              const active = item.slug === requestedSlug;
+              const locked = !item.official && !isAuthenticated;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSearchParams({ episode: item.slug })}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition ${
+                    active
+                      ? 'bg-[var(--brand-teal)] text-white'
+                      : 'border border-[var(--border-subtle)] bg-white text-[var(--ink-secondary)] hover:border-[var(--brand-teal)]'
+                  }`}
+                >
+                  {locked && <Lock className="h-3 w-3" />}
+                  <span>{item.title}</span>
+                  {!item.official && (
+                    <span className="rounded bg-black/10 px-1.5 py-0.5 text-[10px]">
+                      Comunidade
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {allResolved && (

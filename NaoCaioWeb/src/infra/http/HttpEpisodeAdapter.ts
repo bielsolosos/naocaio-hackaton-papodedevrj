@@ -7,7 +7,26 @@ import type {
 } from '../../domain/episode/types';
 
 const CLIENT_TOKEN_KEY = 'naocaio_client_token_v1';
+const AUTH_STORAGE_KEY = 'naocaio_auth_v1';
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
+
+export interface EpisodeCatalogItem {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  official: boolean;
+}
+
+function getStoredAccessToken(): string | null {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    return (JSON.parse(raw) as { accessToken?: string }).accessToken ?? null;
+  } catch {
+    return null;
+  }
+}
 
 function getOrCreateClientToken(): string {
   try {
@@ -22,8 +41,13 @@ function getOrCreateClientToken(): string {
 }
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getStoredAccessToken();
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init?.headers ?? {}),
+    },
     ...init,
   });
   if (!res.ok) {
@@ -32,11 +56,63 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+export async function fetchEpisodeCatalog(): Promise<EpisodeCatalogItem[]> {
+  try {
+    return await requestJson<EpisodeCatalogItem[]>('/api/episodes');
+  } catch {
+    return [
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        slug: 'sexta-feira-no-zap',
+        title: 'Sexta-Feira no Zap',
+        subtitle: 'Episódio oficial de demonstração',
+        official: true,
+      },
+    ];
+  }
+}
+
+export interface CommunityEpisodeFeedItem {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  official: boolean;
+  authorDisplayName: string;
+  totalPlays: number;
+  completedPlays: number;
+  averageScorePercentage: number;
+}
+
+export async function fetchCommunityFeed(): Promise<CommunityEpisodeFeedItem[]> {
+  try {
+    return await requestJson<CommunityEpisodeFeedItem[]>('/api/episodes/community');
+  } catch {
+    return [
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        slug: 'sexta-feira-no-zap',
+        title: 'Sexta-Feira no Zap',
+        subtitle: 'Episódio oficial de demonstração',
+        official: true,
+        authorDisplayName: 'Equipe NãoCaio',
+        totalPlays: 0,
+        completedPlays: 0,
+        averageScorePercentage: 0,
+      },
+    ];
+  }
+}
+
 export class HttpEpisodeAdapter implements EpisodeRepository {
-  async startSession(episodeSlug = 'sexta-feira-no-zap'): Promise<SessionSnapshot> {
+  async startSession(episodeSlug = 'sexta-feira-no-zap', draftId?: string): Promise<SessionSnapshot> {
     return requestJson<SessionSnapshot>('/api/sessions', {
       method: 'POST',
-      body: JSON.stringify({ episodeSlug, clientToken: getOrCreateClientToken() }),
+      body: JSON.stringify({
+        episodeSlug,
+        draftId: draftId ?? null,
+        clientToken: getOrCreateClientToken(),
+      }),
     });
   }
 

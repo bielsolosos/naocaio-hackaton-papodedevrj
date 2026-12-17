@@ -1,19 +1,31 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BarChart3, RefreshCw, ShieldCheck, TrendingUp } from 'lucide-react';
+import { BarChart3, Lock, Play, RefreshCw, ShieldCheck, TrendingUp, Trophy } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { CommunityAnalyticsSummary } from '../../domain/analytics/types';
 import { fetchCommunityAnalytics } from '../../infra/http/HttpAnalyticsAdapter';
+import {
+  fetchCommunityFeed,
+  type CommunityEpisodeFeedItem,
+} from '../../infra/http/HttpEpisodeAdapter';
+import { useAuth } from '../../shared/auth/AuthContext';
 
 export function CommunityStatsView() {
+  const { isAuthenticated } = useAuth();
   const [summary, setSummary] = useState<CommunityAnalyticsSummary | null>(null);
+  const [feed, setFeed] = useState<CommunityEpisodeFeedItem[]>([]);
   const [source, setSource] = useState<'api' | 'mock'>('api');
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetchCommunityAnalytics();
+      const [res, feedItems] = await Promise.all([
+        fetchCommunityAnalytics(),
+        fetchCommunityFeed(),
+      ]);
       setSummary(res.data);
       setSource(res.source);
+      setFeed(feedItems);
     } finally {
       setLoading(false);
     }
@@ -157,6 +169,72 @@ export function CommunityStatsView() {
             ))}
           </div>
         )}
+      </section>
+
+      {/* Feed & Leaderboard da Comunidade */}
+      <section className="rounded-3xl border border-[var(--border-subtle)] bg-white p-6 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Trophy className="h-5 w-5 text-[var(--brand-teal)]" />
+            <h3 className="font-display text-lg font-extrabold text-[var(--ink-primary)]">
+              Feed & Leaderboard da Comunidade
+            </h3>
+          </div>
+          <Link
+            to="/builder"
+            className="text-xs font-bold text-[var(--brand-teal)] hover:underline"
+          >
+            + Criar novo cenário no Builder
+          </Link>
+        </div>
+
+        <div className="mt-4 space-y-3">
+          {feed.map((ep, idx) => {
+            const locked = !ep.official && !isAuthenticated;
+            return (
+              <div
+                key={ep.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                    <span className="rounded-full bg-[var(--ink-primary)] px-2 py-0.5 text-white">
+                      #{idx + 1}
+                    </span>
+                    <span className="text-[var(--brand-teal)]">
+                      {ep.official ? 'Oficial' : 'Comunidade'} · por {ep.authorDisplayName}
+                    </span>
+                  </div>
+                  <p className="font-display mt-1 text-base font-bold text-[var(--ink-primary)]">
+                    {ep.title}
+                  </p>
+                  <p className="text-xs text-[var(--ink-secondary)]">{ep.subtitle}</p>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="text-right text-xs">
+                    <p className="font-bold text-[var(--ink-primary)]">{ep.totalPlays} jogadas</p>
+                    <p className="text-[11px] text-[var(--ink-secondary)]">
+                      média {ep.averageScorePercentage}%
+                    </p>
+                  </div>
+
+                  <Link
+                    to={
+                      locked
+                        ? '/entrar'
+                        : `/simulador?episode=${encodeURIComponent(ep.slug)}`
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--brand-teal)] px-3.5 py-2 text-xs font-bold text-white hover:opacity-95"
+                  >
+                    {locked ? <Lock className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                    <span>{locked ? 'Entrar para jogar' : 'Jogar'}</span>
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </section>
     </div>
   );

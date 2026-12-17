@@ -4,6 +4,8 @@ import br.dev.bielsolosos.naocaio.api.model.episode.*;
 import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition.PixDirectoryEntry;
 import br.dev.bielsolosos.naocaio.domain.episode.service.EpisodeService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,13 +23,23 @@ public class EpisodeController {
         return episodeService.listEpisodes();
     }
 
+    @GetMapping("/episodes/community")
+    public List<CommunityEpisodeFeedItemResponse> listCommunityFeed() {
+        return episodeService.listCommunityFeed();
+    }
+
     @PostMapping("/sessions")
-    public SessionStateResponse startSession(@RequestBody(required = false) StartSessionRequest request) {
+    public SessionStateResponse startSession(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @RequestBody(required = false) StartSessionRequest request
+    ) {
         String slug = (request != null && request.episodeSlug() != null && !request.episodeSlug().isBlank())
                 ? request.episodeSlug()
                 : "sexta-feira-no-zap";
         String token = request != null ? request.clientToken() : null;
-        return episodeService.startSession(slug, token);
+        UUID draftId = request != null ? request.draftId() : null;
+        String email = userDetails != null ? userDetails.getUsername() : null;
+        return episodeService.startSession(slug, token, draftId, email);
     }
 
     @GetMapping("/sessions/{sessionId}")
