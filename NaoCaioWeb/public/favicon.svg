@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="naocaio-logo-title">
+  <title id="naocaio-logo-title">NãoCaio — Duplo Check sob Suspeita</title>
+  <!-- Primeiro check: confiança e verificação (45° exato no braço esquerdo) -->
+  <path
+    d="M 28 134 L 80 186 L 166 64"
+    fill="none"
+    stroke="#0F766E"
+    stroke-width="28"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Segundo check transformado em exclamação de suspeita -->
+  <path
+    d="M 224 64 L 164 149"
+    fill="none"
+    stroke="#D9483B"
+    stroke-width="28"
+    stroke-linecap="round"
+  />
+  <circle cx="138" cy="186" r="15" fill="#D9483B" />
+</svg>

@@ -1,9 +1,10 @@
-# Blueprint do Projeto — Hackathon de Natal Papo de Dev RJ 2026
+# Blueprint do Projeto — **NãoCaio** (Hackathon de Natal Papo de Dev RJ 2026)
 
-> **Status:** Rascunho consolidado em 17/12/2026 para refinamento via `/grill-me` e início da implementação.  
+> **Status:** Nome, identidade visual e pitch definidos em 17/12/2026. Próximo passo: protótipo vertical validável do celular.  
 > **Tema oficial:** Segurança Pública  
 > **Prazo final de entrega:** 21/12/2026, às 18h (horário de Brasília) — envio único por e-mail (`papodedevrj@gmail.com`) com freeze total da versão até 25/12/2026.  
-> **Nome do projeto:** *A definir no `/grill-me`* (sugestões iniciais: *Dojo Anti-Golpe*, *PontoCego*, *EscudoZap*, *FalsoSinal*, *Blindado*).
+> **Nome do projeto:** **NãoCaio** (`naocaio`)  
+> **Conceito do Logo:** **Duplo Check sob Suspeita** (duplo check clássico de mensagem onde o segundo traço se transforma em sinal de atenção/verificação — funciona em `16px` e 1 cor).
 
 ---
 
@@ -150,10 +151,21 @@ frontend/src/
 
 ---
 
-## 7. Pontos para Fechar no `/grill-me` de Amanhã
+## 7. Identidade Visual & Pitch Definidos (17/12)
 
-1. **Nome oficial e identidade visual** do projeto.
-2. **Roteiro exato dos 5 cenários iniciais** (quantos turnos, quais pistas na lupa e quais fontes oficiais entram na bibliografia de cada um).
-3. **Fontes RSS exatas** para o Radar de Golpes em Alta (e como o gerador determinístico vs. IA opcional estrutura o rascunho).
-4. **Detalhes do Scenario Builder** (nível de liberdade na edição de bifurcações vs. simplicidade para usuários não técnicos).
-5. **Estratégia de deploy na VPS HostGator** (domínio/subdomínio, HTTPS com Caddy/Nginx, systemd vs. Docker).
+- **Tom de voz:** *"O amigo atento e calmo sentado do seu lado olhando o celular"* — zero culpa ao errar, zero jargão técnico sem explicação.
+- **Paleta Editorial Cívica:**
+  - Fundo base: `#F8F7F4` | Cards: `#FFFFFF` | Texto principal: `#141824` (contraste AAA)
+  - Marca / Proteção: `#0F766E` (verde-petróleo cívico)
+  - Alerta / Red Flag (Autópsia): `#D9483B` + `#FEF2F2`
+  - Lupa / Investigação: `#D97706` + `#FFFBEB`
+  - Modo 60+ (Alto Contraste): `#FFFFFF` / `#000000` / bordas `2px` / fonte base `20px`
+- **Tipografia:** `Plus Jakarta Sans` (títulos) + `Inter` (UI/chat) + `JetBrains Mono` (URLs na lupa, Radar e JSON no Builder).
+- **Pitch (1min30):** `0:00–0:15` Dor real (estelionato digital) → `0:15–0:45` Demo ao vivo do celular (3 apps, dúvida real com mensagem legítima, Lupa e Autópsia) → `0:45–1:05` Loop vivo (Radar de golpes em alta → Builder sem programar → < 150 MB RAM) → `1:05–1:30` Modo 60+, Cartão de Bolso e Painel Anônimo (evolução 1ª vs. 2ª tentativa).
+
+## 8. Próximos Passos (Protótipo → Backend → Deploy)
+
+1. **Protótipo Validável (Vertical Slice):** criar repo `naocaio/`, gerar o logo SVG **Duplo Check** + tokens CSS e subir o protótipo interativo do celular (3 apps + 2 cenários jogáveis com efeito "digitando...", Lupa e Autópsia) já usando o contrato de API (`src/api/types.ts`) pra jogar, testar e refinar a experiência antes de fechar o backend.
+2. **Backend Java 21 (`Spring Boot + Spring Data JDBC + SQLite`):** substituir o mock pelo motor real (máquina de estados anti-spoiler, validador de grafos com JUnit, Radar RSS com cache/fallback, telemetria anônima).
+3. **Radar + Scenario Builder + Painel da Comunidade + Cartão de Bolso.**
+4. **Deploy na VPS HostGator (HTTPS) + Documentação oficial + Pitch.**
