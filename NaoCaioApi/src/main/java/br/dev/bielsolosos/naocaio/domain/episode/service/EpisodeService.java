@@ -14,6 +14,7 @@ import br.dev.bielsolosos.naocaio.domain.episode.model.GameSession.CaseResult;
 import br.dev.bielsolosos.naocaio.domain.episode.model.GameSession.SessionAction;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.GameSessionRepository;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.EpisodeTemplateRepository.SummaryView;
+import org.slf4j.MDC;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import lombok.RequiredArgsConstructor;
@@ -109,8 +110,10 @@ public class EpisodeService {
 
             try {
                 sessionRepository.insert(session);
-                log.info("[SESSION_START] sessionId={} episode={} attempt={}",
-                        session.getId(), episodeTemplate.getSlug(), session.getAttemptNumber());
+                MDC.put("sessionId", session.getId().toString());
+                log.info("[SESSION_START] episode={} attempt={}",
+                        episodeTemplate.getSlug(), session.getAttemptNumber());
+                MDC.remove("sessionId");
                 return buildSessionStateResponse(session);
             } catch (DuplicateKeyException ex) {
                 log.warn("[SESSION_RETRY] episodeId={} retry={} reason=duplicate_attempt_number",
@@ -150,7 +153,7 @@ public class EpisodeService {
 
             saveProgress(session.withProgress(replaceThreadState(session, currentThreadState),
                     session.getOutcomes(), new SessionAction("THREAD_OPENED", threadId, null, Instant.now())));
-            log.info("[THREAD_OPEN] sessionId={} threadId={} status=IN_PROGRESS", sessionId, threadId);
+            log.info("[THREAD_OPEN] threadId={} status=IN_PROGRESS", threadId);
         }
         return buildActiveThreadResponse(threadDefinition, currentThreadState);
     }
@@ -197,12 +200,12 @@ public class EpisodeService {
                 new SessionAction("REPLY", threadId, choiceId, Instant.now())));
 
         if (transition.incomingSmsPush() != null) {
-            log.info("[SMS_2FA_PUSH] sessionId={} threadId={} sender={}",
-                    sessionId, threadId, transition.incomingSmsPush().sender());
+            log.info("[SMS_2FA_PUSH] threadId={} sender={}",
+                    threadId, transition.incomingSmsPush().sender());
         }
         if (transition.newlyResolved()) {
-            log.info("[THREAD_RESOLVED] sessionId={} threadId={} outcome={} usedInspector={}",
-                    sessionId, threadId, updatedThreadState.outcome(), updatedThreadState.usedInspector());
+            log.info("[THREAD_RESOLVED] threadId={} outcome={} usedInspector={}",
+                    threadId, updatedThreadState.outcome(), updatedThreadState.usedInspector());
         }
         return new ReplyResponse(buildActiveThreadResponse(threadDefinition, updatedThreadState),
                 transition.incomingSmsPush());
@@ -221,7 +224,7 @@ public class EpisodeService {
         ThreadStateSnapshot updatedThreadState = currentThreadState.withUsedInspector(true);
         saveProgress(session.withProgress(replaceThreadState(session, updatedThreadState),
                 session.getOutcomes(), new SessionAction("INSPECTED", threadId, null, Instant.now())));
-        log.info("[INSPECTOR_USED] sessionId={} threadId={}", sessionId, threadId);
+        log.info("[INSPECTOR_USED] threadId={}", threadId);
     }
 
     /**
@@ -232,7 +235,7 @@ public class EpisodeService {
         GameSession session = requireSession(sessionId);
         if (!session.isBankChecked()) {
             saveProgress(session.withBankChecked());
-            log.info("[BANK_CHECKED] sessionId={}", sessionId);
+            log.info("[BANK_CHECKED]");
         }
     }
 
@@ -255,12 +258,12 @@ public class EpisodeService {
             for (PixDirectoryEntry directoryEntry : episodeDefinition.pixDirectory()) {
                 String directoryKey = directoryEntry.key().toLowerCase(Locale.ROOT);
                 if (normalizedKey.contains(directoryKey) || directoryKey.contains(normalizedKey)) {
-                    log.info("[PIX_LOOKUP] sessionId={} found=true", sessionId);
+                    log.info("[PIX_LOOKUP] found=true");
                     return directoryEntry;
                 }
             }
         }
-        log.info("[PIX_LOOKUP] sessionId={} found=false", sessionId);
+        log.info("[PIX_LOOKUP] found=false");
         return new PixDirectoryEntry(rawKey == null ? "" : rawKey.trim(),
                 "Chave não encontrada nos casos ativos", "Simulador Banco Seguro",
                 "Experimente consultar a chave recebida no ZapChat.");
@@ -305,8 +308,8 @@ public class EpisodeService {
         if (!session.isCompleted())
             saveProgress(session.withCompletion(scorePercentage));
 
-        log.info("[DOSSIER_RELEASED] sessionId={} episode={} attempt={} scorePct={}% ({}/{})",
-                session.getId(), episodeDefinition.slug(), session.getAttemptNumber(), scorePercentage,
+        log.info("[DOSSIER_RELEASED] episode={} attempt={} scorePct={}% ({}/{})",
+                episodeDefinition.slug(), session.getAttemptNumber(), scorePercentage,
                 correctAnswers, flashcards.size());
 
         Integer previousScore = findPreviousScore(session);
@@ -437,8 +440,7 @@ public class EpisodeService {
         try {
             sessionRepository.save(updatedSession);
         } catch (OptimisticLockingFailureException ex) {
-            log.warn("[SESSION_CONFLICT] sessionId={} version={}",
-                    updatedSession.getId(), updatedSession.getVersion());
+            log.warn("[SESSION_CONFLICT] version={}", updatedSession.getVersion());
             throw new BusinessRuleException("A sessão mudou. Atualize a partida e tente novamente.");
         }
     }

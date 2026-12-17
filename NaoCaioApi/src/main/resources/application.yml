@@ -16,6 +16,10 @@ server:
       min-spare: 2
     accept-count: 50
 
+logging:
+  pattern:
+    level: "%5p [sessionId=%X{sessionId:-}]"
+
 naocaio:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,https://hacakton-coisadedevrj.bielsolosos.dev.br}
