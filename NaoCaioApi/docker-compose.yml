@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: naocaio-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-naocaio}
+      POSTGRES_USER: ${DB_USER:-naocaio}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-naocaio}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "work_mem=2MB", "-c", "max_connections=20"]
+    volumes:
+      - naocaio_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  naocaio_pgdata:

@@ -8,21 +8,25 @@ import type {
   ZapThreadSummary,
 } from './types';
 
-/**
- * Domain port for Episode execution.
- * Currently fulfilled by LocalEpisodeAdapter; later swapped for HttpEpisodeAdapter (NaoCaioApi Java).
- */
+export interface SessionSnapshot {
+  sessionId: string;
+  episodeTitle: string;
+  episodeSubtitle: string;
+  attemptNumber: number;
+  resolvedCount: number;
+  totalDecisionCount: number;
+  threads: ZapThreadSummary[];
+  smsMessages: SmsMessage[];
+  unreadSmsCount: number;
+  bankTransactions: BankTransaction[];
+}
+
 export interface EpisodeRepository {
-  getZapThreads(): ZapThreadSummary[];
-  getPendingDecisionCount(): { resolved: number; total: number };
-  openZapThread(threadId: string): ActiveZapThread;
-  replyToThread(threadId: string, choiceId: string): ReplyResult;
-  markInspectorUsed(threadId: string): void;
-  getSmsMessages(): SmsMessage[];
-  getUnreadSmsCount(): number;
-  markAllSmsRead(): void;
-  getBankTransactions(): BankTransaction[];
-  lookupPixKey(rawKey: string): PixLookupResult;
-  getFinalDossier(): FinalDossier;
-  resetEpisode(): void;
+  startSession(episodeSlug?: string): Promise<SessionSnapshot>;
+  getSessionState(sessionId: string): Promise<SessionSnapshot>;
+  openZapThread(sessionId: string, threadId: string): Promise<ActiveZapThread>;
+  replyToThread(sessionId: string, threadId: string, choiceId: string): Promise<ReplyResult>;
+  markInspectorUsed(sessionId: string, threadId: string): Promise<void>;
+  lookupPixKey(sessionId: string, rawKey: string): Promise<PixLookupResult>;
+  getFinalDossier(sessionId: string): Promise<FinalDossier>;
 }

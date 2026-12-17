@@ -1,7 +1,6 @@
-import type { EpisodeRepository } from '../../domain/episode/EpisodeRepository';
+import type { EpisodeRepository, SessionSnapshot } from '../../domain/episode/EpisodeRepository';
 import type {
   ActiveZapThread,
-  BankTransaction,
   CaseOutcome,
   ChatBubble,
   FinalDossier,
@@ -53,12 +52,8 @@ export class LocalEpisodeAdapter implements EpisodeRepository {
   private smsInbox: SmsMessage[] = [];
   private cachedDossier: FinalDossier | null = null;
 
-  constructor() {
-    this.resetEpisode();
-  }
-
-  resetEpisode(): void {
-    this.sessionId = `sess-${Math.random().toString(36).slice(2, 10)}`;
+  async startSession(_episodeSlug = 'sexta-feira-no-zap'): Promise<SessionSnapshot> {
+    this.sessionId = `local-${Math.random().toString(36).slice(2, 10)}`;
     this.states = new Map();
     this.smsInbox = INITIAL_SMS_MESSAGES.map((m) => ({ ...m }));
     this.cachedDossier = null;
@@ -88,10 +83,12 @@ export class LocalEpisodeAdapter implements EpisodeRepository {
         });
       }
     }
+
+    return this.getSessionState(this.sessionId);
   }
 
-  getZapThreads(): ZapThreadSummary[] {
-    return ZAP_THREADS_SEED.map((seed) => {
+  async getSessionState(sessionId: string): Promise<SessionSnapshot> {
+    const threads: ZapThreadSummary[] = ZAP_THREADS_SEED.map((seed) => {
       const state = this.states.get(seed.threadId)!;
       const last = state.messages[state.messages.length - 1];
       return {
@@ -107,17 +104,23 @@ export class LocalEpisodeAdapter implements EpisodeRepository {
         resolvedActionLabel: state.resolvedActionLabel,
       };
     });
-  }
 
-  getPendingDecisionCount(): { resolved: number; total: number } {
-    const decisionThreads = this.getZapThreads().filter((t) => t.requiresDecision);
+    const decisionThreads = threads.filter((t) => t.requiresDecision);
     return {
-      resolved: decisionThreads.filter((t) => t.status === 'RESOLVED').length,
-      total: decisionThreads.length,
+      sessionId,
+      episodeTitle: 'Sexta-Feira no Zap',
+      episodeSubtitle: 'Nem tudo é golpe. Cruze pistas antes de responder.',
+      attemptNumber: 1,
+      resolvedCount: decisionThreads.filter((t) => t.status === 'RESOLVED').length,
+      totalDecisionCount: decisionThreads.length,
+      threads,
+      smsMessages: this.smsInbox.map((m) => ({ ...m })),
+      unreadSmsCount: this.smsInbox.filter((m) => m.unread).length,
+      bankTransactions: BANK_TRANSACTIONS_SEED,
     };
   }
 
-  openZapThread(threadId: string): ActiveZapThread {
+  async openZapThread(_sessionId: string, threadId: string): Promise<ActiveZapThread> {
     const seed = ZAP_THREADS_SEED.find((t) => t.threadId === threadId)!;
     const state = this.states.get(threadId)!;
     if (state.status === 'UNREAD') {
@@ -126,7 +129,7 @@ export class LocalEpisodeAdapter implements EpisodeRepository {
     return this.toActiveThread(seed, state);
   }
 
-  replyToThread(threadId: string, choiceId: string): ReplyResult {
+  async replyToThread(_sessionId: string, threadId: string, choiceId: string): Promise<ReplyResult> {
     const seed = ZAP_THREADS_SEED.find((t) => t.threadId === threadId)!;
     const state = this.states.get(threadId)!;
     if (!seed.requiresDecision || !state.currentNodeId || state.status === 'RESOLVED') {
@@ -173,30 +176,14 @@ export class LocalEpisodeAdapter implements EpisodeRepository {
     return { thread: this.toActiveThread(seed, state), incomingSmsPush };
   }
 
-  markInspectorUsed(threadId: string): void {
+  async markInspectorUsed(_sessionId: string, threadId: string): Promise<void> {
     const state = this.states.get(threadId);
     if (state) {
       state.usedInspector = true;
     }
   }
 
-  getSmsMessages(): SmsMessage[] {
-    return this.smsInbox.map((m) => ({ ...m }));
-  }
-
-  getUnreadSmsCount(): number {
-    return this.smsInbox.filter((m) => m.unread).length;
-  }
-
-  markAllSmsRead(): void {
-    this.smsInbox = this.smsInbox.map((m) => ({ ...m, unread: false }));
-  }
-
-  getBankTransactions(): BankTransaction[] {
-    return BANK_TRANSACTIONS_SEED;
-  }
-
-  lookupPixKey(rawKey: string): PixLookupResult {
+  async lookupPixKey(_sessionId: string, rawKey: string): Promise<PixLookupResult> {
     const cleaned = rawKey.trim().toLowerCase();
     if (cleaned.includes('2198841') || cleaned.includes('0092')) {
       return {
@@ -214,7 +201,7 @@ export class LocalEpisodeAdapter implements EpisodeRepository {
     };
   }
 
-  getFinalDossier(): FinalDossier {
+  async getFinalDossier(): Promise<FinalDossier> {
     if (this.cachedDossier) return this.cachedDossier;
 
     const decisionSeeds = ZAP_THREADS_SEED.filter((s) => s.requiresDecision);

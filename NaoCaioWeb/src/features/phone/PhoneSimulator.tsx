@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BellRing,
   FileSearch,
@@ -6,8 +6,9 @@ import {
   MessageCircle,
   MessageSquareText,
 } from 'lucide-react';
-import type { EpisodeRepository } from '../../domain/episode/EpisodeRepository';
+import type { EpisodeRepository, SessionSnapshot } from '../../domain/episode/EpisodeRepository';
 import type { ActiveZapThread, FinalDossier, SmsMessage } from '../../domain/episode/types';
+import { httpEpisodeRepository } from '../../infra/http/HttpEpisodeAdapter';
 import { localEpisodeRepository } from '../../infra/mock/LocalEpisodeAdapter';
 import { Avatar } from '../../shared/Avatar';
 import { BankAppView } from './BankAppView';
@@ -23,88 +24,129 @@ type PhoneScreen =
   | { kind: 'sms'; returnThreadId?: string }
   | { kind: 'bank'; returnThreadId?: string };
 
-interface PhoneSimulatorProps {
-  repository?: EpisodeRepository;
-}
-
-export function PhoneSimulator({ repository = localEpisodeRepository }: PhoneSimulatorProps) {
+export function PhoneSimulator() {
+  const repoRef = useRef<EpisodeRepository>(httpEpisodeRepository);
+  const [backendMode, setBackendMode] = useState<'api' | 'local'>('api');
+  const [session, setSession] = useState<SessionSnapshot | null>(null);
   const [screen, setScreen] = useState<PhoneScreen>({ kind: 'zap-list' });
   const [activeThread, setActiveThread] = useState<ActiveZapThread | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const [smsPush, setSmsPush] = useState<SmsMessage | null>(null);
+  const [smsReadLocally, setSmsReadLocally] = useState(false);
   const [dossier, setDossier] = useState<FinalDossier | null>(null);
-  const [, setTick] = useState(0);
 
-  const refresh = () => setTick((t) => t + 1);
+  const bootSession = useCallback(async () => {
+    try {
+      const snap = await httpEpisodeRepository.startSession('sexta-feira-no-zap');
+      repoRef.current = httpEpisodeRepository;
+      setBackendMode('api');
+      setSession(snap);
+    } catch {
+      const snap = await localEpisodeRepository.startSession('sexta-feira-no-zap');
+      repoRef.current = localEpisodeRepository;
+      setBackendMode('local');
+      setSession(snap);
+    }
+    setSmsReadLocally(false);
+    setSmsPush(null);
+    setActiveThread(null);
+    setDossier(null);
+    setScreen({ kind: 'zap-list' });
+  }, []);
 
-  const threads = repository.getZapThreads();
-  const { resolved, total } = repository.getPendingDecisionCount();
-  const allResolved = resolved === total;
-  const pendingZap = total - resolved;
-  const unreadSms = repository.getUnreadSmsCount();
+  useEffect(() => {
+    void bootSession();
+  }, [bootSession]);
 
-  function openThread(threadId: string) {
-    setActiveThread(repository.openZapThread(threadId));
+  if (dossier) {
+    return <DossierFlashcards dossier={dossier} onReplay={() => void bootSession()} />;
+  }
+
+  if (!session) {
+    return (
+      <div className="mx-auto max-w-md py-16 text-center text-sm text-[var(--ink-secondary)]">
+        Carregando episódio...
+      </div>
+    );
+  }
+
+  const allResolved =
+    session.totalDecisionCount > 0 && session.resolvedCount === session.totalDecisionCount;
+  const pendingZap = session.totalDecisionCount - session.resolvedCount;
+  const unreadSms = smsReadLocally ? 0 : session.unreadSmsCount;
+
+  async function refreshSession(sessionId: string) {
+    const snap = await repoRef.current.getSessionState(sessionId);
+    setSession(snap);
+  }
+
+  async function openThread(threadId: string) {
+    if (!session) return;
+    const thread = await repoRef.current.openZapThread(session.sessionId, threadId);
+    setActiveThread(thread);
     setScreen({ kind: 'zap-chat', threadId });
-    refresh();
+    await refreshSession(session.sessionId);
   }
 
   function openSms(returnThreadId?: string) {
     setSmsPush(null);
-    repository.markAllSmsRead();
+    setSmsReadLocally(true);
     setScreen({ kind: 'sms', returnThreadId });
-    refresh();
   }
 
-  function handleReply(choiceId: string) {
-    if (!activeThread || isTyping) return;
+  async function handleReply(choiceId: string) {
+    if (!session || !activeThread || isTyping) return;
     setIsTyping(true);
-    const currentId = activeThread.threadId;
-    window.setTimeout(() => {
-      const result = repository.replyToThread(currentId, choiceId);
+    const currentSessionId = session.sessionId;
+    const currentThreadId = activeThread.threadId;
+
+    window.setTimeout(async () => {
+      const result = await repoRef.current.replyToThread(
+        currentSessionId,
+        currentThreadId,
+        choiceId,
+      );
       setActiveThread(result.thread);
       setIsTyping(false);
       if (result.incomingSmsPush) {
         setSmsPush(result.incomingSmsPush);
+        setSmsReadLocally(false);
       }
-      refresh();
-    }, 600);
+      await refreshSession(currentSessionId);
+    }, 550);
   }
 
-  function handleOpenDossier() {
-    setDossier(repository.getFinalDossier());
-  }
-
-  function handleReplay() {
-    repository.resetEpisode();
-    setDossier(null);
-    setActiveThread(null);
-    setSmsPush(null);
-    setScreen({ kind: 'zap-list' });
-    refresh();
-  }
-
-  if (dossier) {
-    return <DossierFlashcards dossier={dossier} onReplay={handleReplay} />;
+  async function handleOpenDossier() {
+    if (!session) return;
+    const loaded = await repoRef.current.getFinalDossier(session.sessionId);
+    setDossier(loaded);
   }
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col items-center gap-5">
-      {/* Compact episode header */}
       <div className="w-full text-center">
-        <p className="text-xs font-bold uppercase tracking-wider text-[var(--brand-teal)]">
-          Episódio 1 · Sexta-Feira no Zap ({resolved}/{total} decisões)
-        </p>
-        <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-          Nem tudo é golpe. Cruze pistas no <strong>Grupo da Família</strong>, no{' '}
-          <strong>SMS (2FA)</strong> e no <strong>Banco/Pix</strong> antes de responder.
-        </p>
+        <div className="inline-flex items-center gap-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--brand-teal)]">
+            Episódio 1 · {session.episodeTitle} ({session.resolvedCount}/{session.totalDecisionCount}{' '}
+            decisões)
+          </p>
+          <span
+            className={`font-mono-code rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+              backendMode === 'api'
+                ? 'bg-[var(--brand-teal-soft)] text-[var(--brand-teal)]'
+                : 'bg-slate-200 text-slate-700'
+            }`}
+          >
+            {backendMode === 'api' ? 'Java API' : 'Demo Local'}
+          </span>
+        </div>
+        <p className="mt-1 text-sm text-[var(--ink-secondary)]">{session.episodeSubtitle}</p>
       </div>
 
       {allResolved && (
         <button
           type="button"
-          onClick={handleOpenDossier}
+          onClick={() => void handleOpenDossier()}
           className="inline-flex items-center gap-2 rounded-2xl bg-[var(--alert-coral)] px-5 py-3 text-sm font-bold text-white shadow-md transition hover:opacity-95"
         >
           <FileSearch className="h-4 w-4" />
@@ -112,7 +154,6 @@ export function PhoneSimulator({ repository = localEpisodeRepository }: PhoneSim
         </button>
       )}
 
-      {/* Smartphone Frame with Live Push Banner */}
       <div className="relative w-full max-w-[390px]">
         {smsPush && (
           <button
@@ -147,7 +188,7 @@ export function PhoneSimulator({ repository = localEpisodeRepository }: PhoneSim
                 {allResolved && (
                   <button
                     type="button"
-                    onClick={handleOpenDossier}
+                    onClick={() => void handleOpenDossier()}
                     className="mt-5 w-full rounded-2xl bg-[var(--alert-coral)] p-3 text-xs font-bold text-white shadow-lg"
                   >
                     Abrir Flashcards Finais
@@ -235,11 +276,11 @@ export function PhoneSimulator({ repository = localEpisodeRepository }: PhoneSim
               </div>
 
               <div className="flex-1 divide-y divide-[var(--border-subtle)] overflow-y-auto">
-                {threads.map((t) => (
+                {session.threads.map((t) => (
                   <button
                     key={t.threadId}
                     type="button"
-                    onClick={() => openThread(t.threadId)}
+                    onClick={() => void openThread(t.threadId)}
                     className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition hover:bg-[var(--bg-canvas)]"
                   >
                     <Avatar id={t.avatarId} size={44} />
@@ -287,17 +328,17 @@ export function PhoneSimulator({ repository = localEpisodeRepository }: PhoneSim
               onBack={() => setScreen({ kind: 'zap-list' })}
               onOpenSms={() => openSms(activeThread.threadId)}
               onOpenBank={() => setScreen({ kind: 'bank', returnThreadId: activeThread.threadId })}
-              onInspectClue={(id) => repository.markInspectorUsed(id)}
-              onReply={handleReply}
+              onInspectClue={(id) => void repoRef.current.markInspectorUsed(session.sessionId, id)}
+              onReply={(choiceId) => void handleReply(choiceId)}
             />
           )}
 
           {screen.kind === 'sms' && (
             <SmsAppView
-              messages={repository.getSmsMessages()}
+              messages={session.smsMessages}
               onBack={() =>
                 screen.returnThreadId
-                  ? openThread(screen.returnThreadId)
+                  ? void openThread(screen.returnThreadId)
                   : setScreen({ kind: 'zap-list' })
               }
             />
@@ -305,10 +346,11 @@ export function PhoneSimulator({ repository = localEpisodeRepository }: PhoneSim
 
           {screen.kind === 'bank' && (
             <BankAppView
-              repository={repository}
+              transactions={session.bankTransactions}
+              onLookupPix={(key) => repoRef.current.lookupPixKey(session.sessionId, key)}
               onBack={() =>
                 screen.returnThreadId
-                  ? openThread(screen.returnThreadId)
+                  ? void openThread(screen.returnThreadId)
                   : setScreen({ kind: 'zap-list' })
               }
             />

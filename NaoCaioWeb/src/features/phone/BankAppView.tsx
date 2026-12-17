@@ -1,23 +1,29 @@
 import { useState } from 'react';
 import { AlertTriangle, ArrowLeft, Landmark, Search, ShieldCheck } from 'lucide-react';
-import type { EpisodeRepository } from '../../domain/episode/EpisodeRepository';
-import type { PixLookupResult } from '../../domain/episode/types';
+import type { BankTransaction, PixLookupResult } from '../../domain/episode/types';
 
 interface BankAppViewProps {
-  repository: EpisodeRepository;
+  transactions: BankTransaction[];
+  onLookupPix: (key: string) => Promise<PixLookupResult>;
   onBack: () => void;
 }
 
-export function BankAppView({ repository, onBack }: BankAppViewProps) {
+export function BankAppView({ transactions, onLookupPix, onBack }: BankAppViewProps) {
   const [pixInput, setPixInput] = useState('');
   const [lookupResult, setLookupResult] = useState<PixLookupResult | null>(null);
-  const transactions = repository.getBankTransactions();
+  const [loading, setLoading] = useState(false);
 
-  function handleLookup(keyToCheck?: string) {
+  async function handleLookup(keyToCheck?: string) {
     const query = keyToCheck ?? pixInput;
-    if (!query.trim()) return;
+    if (!query.trim() || loading) return;
     setPixInput(query);
-    setLookupResult(repository.lookupPixKey(query));
+    setLoading(true);
+    try {
+      const result = await onLookupPix(query);
+      setLookupResult(result);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -60,10 +66,11 @@ export function BankAppView({ repository, onBack }: BankAppViewProps) {
             />
             <button
               type="button"
+              disabled={loading}
               onClick={() => handleLookup()}
-              className="rounded-lg bg-[var(--brand-teal)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-teal-dark)]"
+              className="rounded-lg bg-[var(--brand-teal)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-teal-dark)] disabled:opacity-60"
             >
-              Checar
+              {loading ? '...' : 'Checar'}
             </button>
           </div>
           <button
