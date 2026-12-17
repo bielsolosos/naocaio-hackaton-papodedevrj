@@ -27,6 +27,7 @@ public class GameSession {
     private String episodeSlug;
     private int episodeRevision;
     private String clientToken;
+    private UUID userId;
     private int attemptNumber;
     private boolean bankChecked;
     private boolean completed;
@@ -42,11 +43,17 @@ public class GameSession {
 
     public GameSession(UUID id, EpisodeTemplate episode, String clientToken, int attemptNumber,
                        List<ThreadStateSnapshot> threads) {
+        this(id, episode, clientToken, null, attemptNumber, threads);
+    }
+
+    public GameSession(UUID id, EpisodeTemplate episode, String clientToken, UUID userId, int attemptNumber,
+                       List<ThreadStateSnapshot> threads) {
         this.id = id;
         this.episodeId = episode.getId();
         this.episodeSlug = episode.getSlug();
         this.episodeRevision = episode.getRevision();
         this.clientToken = clientToken;
+        this.userId = userId;
         this.attemptNumber = attemptNumber;
         this.createdAt = Instant.now();
         this.threads = List.copyOf(threads);
@@ -60,6 +67,7 @@ public class GameSession {
         this.episodeSlug = previous.episodeSlug;
         this.episodeRevision = previous.episodeRevision;
         this.clientToken = previous.clientToken;
+        this.userId = previous.userId;
         this.attemptNumber = previous.attemptNumber;
         this.bankChecked = previous.bankChecked;
         this.completed = previous.completed;
@@ -94,6 +102,12 @@ public class GameSession {
         next.scorePct = score;
         next.completedAt = Instant.now();
         next.actions = append(new SessionAction("DOSSIER_OPENED", null, null, next.completedAt));
+        return next;
+    }
+
+    public GameSession withUserId(UUID userId) {
+        GameSession next = new GameSession(this);
+        next.userId = userId;
         return next;
     }
 

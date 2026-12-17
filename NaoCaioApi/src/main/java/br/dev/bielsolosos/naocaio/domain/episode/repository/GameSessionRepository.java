@@ -3,8 +3,9 @@ package br.dev.bielsolosos.naocaio.domain.episode.repository;
 import br.dev.bielsolosos.naocaio.domain.episode.model.GameSession;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
-import java.util.UUID;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * CRUD de uma partida por documento. {@code @Version} no {@link GameSession}
@@ -31,4 +32,11 @@ public interface GameSessionRepository extends MongoRepository<GameSession, UUID
     /** Última tentativa concluída anterior à sessão atual, sem misturar versões. */
     Optional<ScoreView> findFirstByClientTokenAndEpisodeIdAndCompletedTrueAndAttemptNumberLessThanOrderByAttemptNumberDesc(
             String clientToken, UUID episodeId, int attemptNumber);
+
+    /** Sessões anônimas de um navegador para vincular à conta após login. */
+    List<GameSession> findByClientTokenAndUserIdIsNull(String clientToken);
+
+    long countByUserId(UUID userId);
+
+    long countByUserIdAndCompletedTrue(UUID userId);
 }

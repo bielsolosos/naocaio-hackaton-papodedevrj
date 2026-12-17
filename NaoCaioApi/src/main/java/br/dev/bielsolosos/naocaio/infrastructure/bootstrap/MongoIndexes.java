@@ -1,5 +1,8 @@
 package br.dev.bielsolosos.naocaio.infrastructure.bootstrap;
 
+import br.dev.bielsolosos.naocaio.domain.auth.model.EmailLoginOtp;
+import br.dev.bielsolosos.naocaio.domain.auth.model.RefreshToken;
+import br.dev.bielsolosos.naocaio.domain.auth.model.UserAccount;
 import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate;
 import br.dev.bielsolosos.naocaio.domain.episode.model.GameSession;
 import lombok.RequiredArgsConstructor;
@@ -28,5 +31,17 @@ public class MongoIndexes {
                 .on("episodeId", Sort.Direction.ASC)
                 .on("attemptNumber", Sort.Direction.ASC)
                 .unique());
+        mongo.indexOps(GameSession.class).createIndex(new Index()
+                .on("userId", Sort.Direction.ASC));
+        mongo.indexOps(UserAccount.class).createIndex(new Index()
+                .on("email", Sort.Direction.ASC)
+                .unique());
+        mongo.indexOps(RefreshToken.class).createIndex(new Index()
+                .on("token", Sort.Direction.ASC)
+                .unique());
+        mongo.indexOps(EmailLoginOtp.class).createIndex(new Index()
+                .on("userId", Sort.Direction.ASC)
+                .on("used", Sort.Direction.ASC)
+                .on("createdAt", Sort.Direction.DESC));
     }
 }

@@ -6,12 +6,15 @@ import {
   ChevronRight,
   Copy,
   ExternalLink,
+  LogIn,
   RotateCcw,
   Share2,
   Shield,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { FinalDossier } from '../../domain/episode/types';
 import { Avatar } from '../../shared/Avatar';
+import { useAuth } from '../../shared/auth/AuthContext';
 
 interface DossierFlashcardsProps {
   dossier: FinalDossier;
@@ -19,6 +22,7 @@ interface DossierFlashcardsProps {
 }
 
 export function DossierFlashcards({ dossier, onReplay }: DossierFlashcardsProps) {
+  const { isAuthenticated } = useAuth();
   // index 0..cards.length-1 = flashcards; cards.length = final summary card
   const [step, setStep] = useState(0);
   const [showTip, setShowTip] = useState(false);
@@ -195,6 +199,26 @@ export function DossierFlashcards({ dossier, onReplay }: DossierFlashcardsProps)
               <span>Jogar de novo</span>
             </button>
           </div>
+
+          {!isAuthenticated && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-xs">
+              <div>
+                <p className="font-bold text-[var(--ink-primary)]">
+                  Salve seu histórico e crie novos cenários
+                </p>
+                <p className="text-[var(--ink-secondary)]">
+                  Entre sem senha usando apenas um e-mail (ou conta demo).
+                </p>
+              </div>
+              <Link
+                to="/entrar"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--ink-primary)] px-3.5 py-2 text-xs font-bold text-white hover:opacity-95"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>Salvar evolução</span>
+              </Link>
+            </div>
+          )}
         </div>
       )}
 
