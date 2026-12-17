@@ -19,6 +19,13 @@ server:
 logging:
   pattern:
     level: "%5p [sessionId=%X{sessionId:-}]"
+  file:
+    name: ${LOG_FILE:./logs/nac-api.log}
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7
+      total-size-cap: 50MB
 
 naocaio:
   cors:
