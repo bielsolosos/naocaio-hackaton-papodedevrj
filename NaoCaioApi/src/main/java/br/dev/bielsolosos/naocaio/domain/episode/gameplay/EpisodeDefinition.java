@@ -1,4 +1,4 @@
-package br.dev.bielsolosos.naocaio.domain.episode.model;
+package br.dev.bielsolosos.naocaio.domain.episode.gameplay;
 
 import java.util.List;
 import java.util.Map;
@@ -6,15 +6,15 @@ import java.util.UUID;
 
 /**
  * Representa a definição completa e imutável de um Episódio jogável no NãoCaio,
- * desserializada a partir da coluna {@code episodes.definition_json} no PostgreSQL
- * (ou dos arquivos de seed em {@code resources/seed/*.json}).
+ * carregada dos arquivos de seed em {@code resources/seed/*.json} e guardada
+ * na coleção de templates MongoDB, referenciada pelas sessões.
  *
  * <h3>Por que este POJO/Record é profundamente aninhado?</h3>
  * <ul>
  *   <li><b>Contrato único (Seed = Builder = Radar):</b> tanto os episódios oficiais quanto
  *       os criados pelo Episode Builder ou rascunhados pelo Radar compartilham exatamente
  *       a mesma árvore JSON.</li>
- *   <li><b>Persistência orientada a documento no PostgreSQL:</b> cada episódio é um grafo
+ *   <li><b>Persistência orientada a documento:</b> cada episódio é um grafo
  *       autocontido de conversas, nós, escolhas, SMS e dados bancários fictícios. Guardar
  *       essa árvore em {@code definition_json} evita explodir o banco em dezenas de tabelas
  *       e joins, mantendo o carregamento de sessão em 1 única leitura.</li>

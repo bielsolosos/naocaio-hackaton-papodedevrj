@@ -129,13 +129,13 @@ export function CommunityStatsView() {
           <div className="mt-4 space-y-4">
             {summary.cases.map((item) => (
               <div
-                key={item.threadId}
+                key={`${item.episodeId}-${item.threadId}`}
                 className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--ink-secondary)]">
-                      {item.wasScam ? 'Golpe Simulado' : 'Mensagem Legítima'} ·{' '}
+                      {item.wasScam ? 'Golpe Simulado' : 'Mensagem Legítima'} · v{item.episodeRevision} ·{' '}
                       {item.totalDecisions} decisão(ões)
                     </span>
                     <p className="font-display text-base font-bold text-[var(--ink-primary)]">

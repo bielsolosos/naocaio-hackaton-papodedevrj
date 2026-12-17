@@ -1,4 +1,6 @@
 export interface CaseAnalyticsItem {
+  episodeId: string;
+  episodeRevision: number;
   threadId: string;
   caseTitle: string;
   wasScam: boolean;

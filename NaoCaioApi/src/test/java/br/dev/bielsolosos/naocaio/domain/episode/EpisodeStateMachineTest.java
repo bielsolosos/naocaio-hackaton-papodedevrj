@@ -1,8 +1,8 @@
 package br.dev.bielsolosos.naocaio.domain.episode;
 
 import br.dev.bielsolosos.naocaio.core.exception.BusinessRuleException;
-import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeDefinition;
-import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeStateMachine;
+import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition;
+import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeStateMachine;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.ObjectMapper;
