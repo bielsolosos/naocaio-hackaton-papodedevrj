@@ -12,7 +12,7 @@
 	<artifactId>nac</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>nac</name>
-		<description>Nac - experimento de sessão MongoDB em documento único</description>
+		<description>Não Caio - Sistema simulador de golpes</description>
 
 	<properties>
 		<java.version>21</java.version>

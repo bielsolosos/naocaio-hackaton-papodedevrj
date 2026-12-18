@@ -50,26 +50,34 @@ public class AdminService {
     public AdminUserResponse updateUserRole(UUID actorId, String actorEmail, UUID targetUserId, UserRole newRole) {
         UserAccount target = users.findById(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+
         if (actorId.equals(target.getId()) && newRole != UserRole.MASTER) {
             throw new BusinessRuleException("Você não pode remover sua própria permissão MASTER.");
         }
+
         target.changeRole(newRole);
         users.save(target);
+
         eventPublisher.publishEvent(new AppActivityEvent("IAM_ROLE_CHANGED",
                 target.getEmail() + " -> " + target.getEffectiveRole() + " (por " + actorEmail + ")"));
+
         return AdminMapper.toUserResponse(target);
     }
 
     public AdminUserResponse updateUserStatus(UUID actorId, UUID targetUserId, boolean active) {
         UserAccount target = users.findById(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+
         if (actorId.equals(target.getId()) && !active) {
             throw new BusinessRuleException("Você não pode desativar sua própria conta MASTER.");
         }
+
         target.setActive(active);
         users.save(target);
+        
         eventPublisher.publishEvent(new AppActivityEvent("IAM_STATUS_CHANGED",
                 target.getEmail() + " active=" + target.isActive()));
+
         return AdminMapper.toUserResponse(target);
     }
 
@@ -78,13 +86,15 @@ public class AdminService {
     }
 
     public AdminAppConfigResponse updateConfig(String actorEmail, UpdateAppConfigRequest request) {
+
         AppConfig saved = configService.updateGlobal(
                 request.discordWebhookUrl(),
                 request.discordNotificationsEnabled(),
-                request.emailInvitesEnabled()
-        );
+                request.emailInvitesEnabled());
+
         eventPublisher.publishEvent(new AppActivityEvent("APP_CONFIG_UPDATED",
                 "Configuração atualizada por " + actorEmail));
+
         return AdminMapper.toConfigResponse(saved);
     }
 
@@ -98,27 +108,37 @@ public class AdminService {
     public AdminEpisodeResponse promoteEpisode(UUID episodeId) {
         EpisodeTemplate template = templates.findById(episodeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Episódio não encontrado."));
+
         if (template.getStatus() != EpisodeTemplate.Status.PUBLISHED
                 || template.getEffectiveVisibility() != EpisodeTemplate.Visibility.PUBLIC
                 || template.isOfficial()) {
+
             throw new BusinessRuleException("Somente episódios públicos publicados da comunidade podem ser promovidos.");
         }
+
         template.markOfficial();
+
         EpisodeTemplate saved = templates.save(template);
+
         eventPublisher.publishEvent(new AppActivityEvent("EPISODE_PROMOTED",
                 saved.getTitle() + " (" + saved.getSlug() + ")"));
+
         return AdminMapper.toEpisodeResponse(saved);
     }
 
     public AdminInviteResultResponse inviteUsersForEpisode(UUID episodeId) {
         EpisodeTemplate template = templates.findById(episodeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Episódio não encontrado."));
+
         if (template.getStatus() != EpisodeTemplate.Status.PUBLISHED) {
             throw new BusinessRuleException("Publique o episódio antes de enviar convites.");
         }
+
         int queued = inviteService.inviteActiveUsers(template);
+
         eventPublisher.publishEvent(new AppActivityEvent("EPISODE_INVITE_SENT",
                 template.getTitle() + " (" + queued + " usuários elegíveis)"));
+                
         return new AdminInviteResultResponse(template.getSlug(), queued);
     }
 }

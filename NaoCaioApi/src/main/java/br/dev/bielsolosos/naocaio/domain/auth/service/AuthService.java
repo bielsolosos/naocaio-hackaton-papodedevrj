@@ -60,31 +60,40 @@ public class AuthService {
 
     public TokenResponse register(RegisterRequest request) {
         String email = normalizeEmail(request.email());
+
         if (userRepository.findByEmail(email).isPresent()) throw new BusinessRuleException("Este e-mail já possui uma conta.");
+
         String name = request.displayName() == null || request.displayName().isBlank()
-                ? deriveDisplayName(email) : request.displayName().trim();
+                ? deriveDisplayName(email)
+                : request.displayName().trim();
+
         UserAccount user = userRepository.save(new UserAccount(UUID.randomUUID(), email,
                 passwordEncoder.encode(request.password()), name, UserRole.USER));
 
         eventPublisher.publishEvent(new AppActivityEvent("USER_REGISTERED", "Novo cadastro: " + name + " (" + email + ")"));
+
         return issueSessionTokens(user, request.clientToken());
     }
 
     public TokenResponse login(LoginRequest request) {
         UserAccount user = userRepository.findByEmail(normalizeEmail(request.email())).filter(UserAccount::isActive)
                 .orElseThrow(() -> new BusinessRuleException("E-mail ou senha inválidos."));
+
         if (user.getPasswordHash() == null || !passwordEncoder.matches(request.password(), user.getPasswordHash()))
             throw new BusinessRuleException("E-mail ou senha inválidos.");
+
         return issueSessionTokens(user, request.clientToken());
     }
 
     public SendOtpResponse forgotPassword(ForgotPasswordRequest request) {
+
         if (!authProperties.getOtp().isEnabled()) {
             throw new BusinessRuleException("Autenticação via código por e-mail está desativada no momento.");
         }
 
         String email = normalizeEmail(request.email());
         UserAccount user = userRepository.findByEmail(email).filter(UserAccount::isActive).orElse(null);
+
         if (user == null) {
             return new SendOtpResponse("Se o e-mail estiver cadastrado, você receberá um código de recuperação.",
                     authProperties.getOtp().getExpirationMinutes() * 60,
@@ -92,7 +101,9 @@ public class AuthService {
         }
 
         int cooldownSeconds = authProperties.getOtp().getCooldownSeconds();
+
         Optional<EmailLoginOtp> lastOtpOpt = otpRepository.findTopByUserIdAndUsedFalseOrderByCreatedAtDesc(user.getId());
+        
         if (lastOtpOpt.isPresent()) {
             Instant cooldownUntil = lastOtpOpt.get().getCreatedAt().plusSeconds(cooldownSeconds);
             if (cooldownUntil.isAfter(Instant.now())) {
