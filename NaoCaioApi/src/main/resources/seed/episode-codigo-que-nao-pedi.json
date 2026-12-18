@@ -1,0 +1,103 @@
+{
+  "id": "22222222-2222-4222-8222-222222222222",
+  "slug": "codigo-que-nao-pedi",
+  "title": "O código que eu não pedi",
+  "subtitle": "Um código de verificação inesperado chegou. Alguém pede que você o repasse.",
+  "scenarioIntro": {
+    "persona": "Você é Vera, uma avó fictícia que usa o ZapChat para conversar com a família.",
+    "situation": "Uma pessoa que diz ser Rafa pede o código que acabou de chegar por SMS.",
+    "objective": "Descobrir de onde veio o código e decidir se deve compartilhá-lo."
+  },
+  "initialSms": [
+    {
+      "id": "sms-login-codigo",
+      "sender": "Conta Segura",
+      "senderCode": "27400",
+      "body": "Conta Segura: seu código de verificação é 731-604. Não compartilhe este código com ninguém.",
+      "timestamp": "09:14",
+      "category": "2FA",
+      "unread": true
+    }
+  ],
+  "threads": [
+    {
+      "threadId": "mensagem-codigo-inesperado",
+      "title": "Rafa — contato novo",
+      "subtitle": "Conta não verificada · conversa fictícia",
+      "avatarId": "avatar-rafa-sintetico",
+      "isGroup": false,
+      "requiresDecision": true,
+      "caseTitle": "Pedido de código de verificação",
+      "wasScam": true,
+      "badgeLabel": "PEDIDO DE CÓDIGO",
+      "highlightedQuote": "Me manda o código que acabou de chegar para eu confirmar sua conta.",
+      "highlightPhrase": "Me manda o código",
+      "shortTakeaway": "O código inesperado pode permitir que outra pessoa entre na sua conta. Quem pede o código não precisa conhecê-lo para tentar assumir o acesso.",
+      "realWorldTip": "Nunca informe códigos de verificação a outra pessoa. Encerre a conversa, proteja sua conta nas configurações oficiais e avise o serviço pelo canal oficial.",
+      "triggers": ["ROUBO_2FA", "FAMILIARIDADE", "URGENCIA"],
+      "source": {
+        "code": "CERTBR-AUTENTICACAO",
+        "title": "Autenticação",
+        "organization": "CERT.br",
+        "url": "https://cartilha.cert.br/fasciculos/#autenticacao"
+      },
+      "startNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "nodeId": "n1",
+          "timestamp": "09:15",
+          "text": "Oi, sou o Rafa. Acho que coloquei seu número sem querer para entrar na minha conta. Chegou um código aí? Me manda rapidinho, por favor.",
+          "inspectable": {
+            "id": "clue-sms-code",
+            "label": "Conferir o SMS recebido",
+            "highlightText": "731-604",
+            "clueText": "O SMS foi enviado pelo serviço de verificação e diz para não compartilhar. Você não iniciou esse acesso."
+          },
+          "choices": [
+            {
+              "choiceId": "c1-inspect",
+              "label": "Vou conferir o SMS e não enviar o código",
+              "playerEcho": "Não vou compartilhar códigos. Vou conferir o aviso no SMS.",
+              "nextNodeId": "n2",
+              "triggerSms2Fa": false
+            },
+            {
+              "choiceId": "c1-send",
+              "label": "Enviar o código para ajudar",
+              "playerEcho": "O código é 731-604.",
+              "outcome": "FELL_FOR_SCAM",
+              "resolvedLabel": "Compartilhou o código"
+            }
+          ]
+        },
+        "n2": {
+          "nodeId": "n2",
+          "timestamp": "09:16",
+          "text": "Valeu! Estou com pressa, manda só esses números e já resolvo.",
+          "inspectable": {
+            "id": "clue-unexpected-request",
+            "label": "Rever o pedido",
+            "highlightText": "manda só esses números",
+            "clueText": "A pressa não muda a regra: um código de acesso é secreto e não deve ser repassado."
+          },
+          "choices": [
+            {
+              "choiceId": "c2-refuse",
+              "label": "Recusar, encerrar a conversa e proteger a conta pelo canal oficial",
+              "playerEcho": "Não compartilho códigos. Vou encerrar e verificar minha conta pelo app oficial.",
+              "outcome": "SAFE_BLOCKED",
+              "resolvedLabel": "Manteve o código em segurança"
+            },
+            {
+              "choiceId": "c2-send",
+              "label": "Repassar o código para encerrar o assunto",
+              "playerEcho": "Tudo bem, o código é 731-604.",
+              "outcome": "FELL_FOR_SCAM",
+              "resolvedLabel": "Compartilhou o código"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

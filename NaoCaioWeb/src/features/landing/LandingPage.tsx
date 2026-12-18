@@ -45,12 +45,11 @@ export function LandingPage() {
             </span>
 
             <h1 className="font-display mt-4 text-3xl font-extrabold leading-tight tracking-tight text-[var(--ink-primary)] sm:text-4xl">
-              Aprenda a reconhecer um golpe antes de perder dinheiro ou sua
-              conta.
+              Ajude sua família a praticar como se proteger de golpes digitais.
             </h1>
 
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--ink-secondary)] sm:text-base">
-              No <strong>NãoCaio</strong>, você entra em um celular simulado com
+              No <strong>NãoCaio</strong>, pais e familiares praticam juntos em um celular simulado com
               ZapChat, SMS e App do Banco. Mensagens legítimas e golpes reais
               aparecem misturados — só no Dossiê Final você descobre onde
               acertou e onde quase caiu.
@@ -58,11 +57,11 @@ export function LandingPage() {
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
-                to="/simulador"
+                to="/campanhas/codigos-em-familia"
                 className="inline-flex items-center gap-2 rounded-2xl bg-[var(--brand-teal)] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:opacity-95"
               >
                 <Smartphone className="h-4 w-4" />
-                <span>Testar Simulador Agora (sem cadastro)</span>
+                <span>Começar Códigos em Família</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
 

@@ -273,6 +273,9 @@ class BuilderIntegrationTest {
 
         // 6. Feed da comunidade lista o episódio com 1 jogada real (ignorando a de rascunho)
         mockMvc.perform(get("/api/episodes/community"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/episodes/community")
+                        .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.slug=='golpe-falso-rh')].totalPlays").value(1));
 
@@ -293,7 +296,8 @@ class BuilderIntegrationTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(get("/api/episodes/community"))
+        mockMvc.perform(get("/api/episodes/community")
+                        .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.slug=='golpe-so-por-link')]").isEmpty());
 

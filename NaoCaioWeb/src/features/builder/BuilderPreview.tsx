@@ -460,6 +460,9 @@ export function BuilderPreview() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <Link to="/builder/campanhas" className="rounded-xl border border-[var(--brand-teal)] px-3 py-2 text-xs font-bold text-[var(--brand-teal)] hover:bg-[var(--brand-teal-soft)]">
+              Criar campanha com episódios oficiais
+            </Link>
             <button
               type="button"
               onClick={() => {

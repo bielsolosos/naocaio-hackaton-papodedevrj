@@ -3,18 +3,18 @@ import type { Page, Route } from '@playwright/test';
 
 const catalog = [
   {
-    id: 'official-1',
-    slug: 'sexta-feira-no-zap',
-    title: 'Sexta-Feira no Zap',
-    subtitle: 'Cruze pistas no ZapChat, SMS e Banco/Pix.',
-    official: true,
-  },
-  {
     id: 'community-1',
     slug: 'golpe-da-encomenda',
     title: 'Golpe da encomenda',
     subtitle: 'Uma cobrança falsa tenta apressar você.',
     official: false,
+  },
+  {
+    id: 'official-1',
+    slug: 'sexta-feira-no-zap',
+    title: 'Sexta-Feira no Zap',
+    subtitle: 'Cruze pistas no ZapChat, SMS e Banco/Pix.',
+    official: true,
   },
 ];
 
@@ -207,11 +207,20 @@ test('só inicia após confirmação e trava o episódio durante o treino', asyn
 
   await expect(page.getByRole('heading', { name: 'Escolha seu treino' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Começar treino/ })).toBeVisible();
+  const episodeCards = page.locator('[data-episode-card="true"]');
+  await expect(episodeCards.nth(0)).toContainText('Oficial · sem cadastro');
+  const lockedEpisodeCard = page.locator('article[aria-disabled="true"]');
+  await expect(lockedEpisodeCard).toContainText('Bloqueado · requer conta');
+  await expect(lockedEpisodeCard).toContainText('indisponível até você entrar na sua conta');
+  await expect(lockedEpisodeCard.getByRole('link', { name: 'Entrar para desbloquear' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Golpe da encomenda/ })).toHaveCount(0);
   expect(startRequestCount()).toBe(0);
 
   await page.getByRole('button', { name: /Sexta-Feira no Zap/ }).click();
   await page.getByRole('button', { name: /Começar treino/ }).click();
 
+  await expect(page.getByRole('button', { name: 'Abrir celular e começar' })).toBeVisible();
+  await page.getByRole('button', { name: 'Abrir celular e começar' }).click();
   await expect(page.getByText('Sexta-Feira no Zap', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: /Sair e escolher outro treino/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Golpe da encomenda/ })).toHaveCount(0);
@@ -243,10 +252,10 @@ test('episódio comunitário exige autenticação antes de iniciar', async ({ pa
   await page.goto('/simulador?episode=golpe-da-encomenda');
 
   await expect(page.getByRole('heading', { name: 'Escolha seu treino' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Entrar para jogar este cenário/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Entrar para liberar este episódio/ })).toBeVisible();
   expect(startRequestCount()).toBe(0);
 
-  await page.getByRole('link', { name: /Entrar para jogar este cenário/ }).click();
+  await page.getByRole('link', { name: /Entrar para liberar este episódio/ }).click();
   await expect(page).toHaveURL(/\/entrar$/);
 });
 
@@ -256,6 +265,8 @@ test('percorre conversa, SMS, consulta Pix, bloqueio seguro e Dossiê', async ({
 
   await page.getByRole('button', { name: /Sexta-Feira no Zap/ }).click();
   await page.getByRole('button', { name: /Começar treino/ }).click();
+  await expect(page.getByRole('button', { name: 'Abrir celular e começar' })).toBeVisible();
+  await page.getByRole('button', { name: 'Abrir celular e começar' }).click();
   await page.getByRole('button', { name: /Número desconhecido/ }).click();
 
   await page.getByRole('button', { name: 'Inspecionar o pedido de código' }).click();
@@ -277,6 +288,7 @@ test('percorre conversa, SMS, consulta Pix, bloqueio seguro e Dossiê', async ({
   await expect(page.getByText(/Bloqueou o contato sem compartilhar o código/)).toBeVisible();
   await page.getByRole('button', { name: /Abrir Flashcards da Autópsia/ }).click();
   await expect(page.getByRole('heading', { name: /100% — Escudo de Ouro/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Voltar para escolher uma campanha' })).toHaveAttribute('href', '/campanhas');
 });
 
 test('permite tentar enviar a resposta novamente após uma falha da API', async ({ page }) => {
@@ -325,7 +337,7 @@ test('retorna ao cenário comunitário solicitado depois do login', async ({ pag
   });
 
   await page.goto('/simulador?episode=golpe-da-encomenda');
-  await page.getByRole('link', { name: /Entrar para jogar este cenário/ }).click();
+  await page.getByRole('link', { name: /Entrar para liberar este episódio/ }).click();
   await page.getByLabel('E-mail').fill('player@example.com');
   await page.getByLabel('Senha').fill('senha-segura-123');
   await page.locator('form').getByRole('button', { name: 'Entrar' }).click();

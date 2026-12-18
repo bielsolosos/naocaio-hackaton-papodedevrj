@@ -1,7 +1,9 @@
 package br.dev.bielsolosos.naocaio.api.controller;
 
 import br.dev.bielsolosos.naocaio.api.model.episode.*;
+import br.dev.bielsolosos.naocaio.core.security.annotation.RequireRoles;
 import br.dev.bielsolosos.naocaio.core.security.model.AuthenticatedUser;
+import br.dev.bielsolosos.naocaio.domain.auth.model.UserRole;
 import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition.PixDirectoryEntry;
 import br.dev.bielsolosos.naocaio.domain.episode.service.EpisodeService;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ public class EpisodeController {
     }
 
     @GetMapping("/episodes/community")
+    @RequireRoles({UserRole.USER, UserRole.CREATOR, UserRole.MASTER})
     public List<CommunityEpisodeFeedItemResponse> listCommunityFeed() {
         return episodeService.listCommunityFeed();
     }

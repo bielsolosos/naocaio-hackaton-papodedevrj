@@ -59,6 +59,7 @@ class EpisodeServiceAccessTest {
 
         var state = service.startSession("sexta-feira-no-zap", "anonymous-client", null, null);
         assertThat(state.totalDecisionCount()).isEqualTo(3);
+        assertThat(state.scenarioIntro()).isEqualTo(definition.scenarioIntro());
 
         EpisodeTemplate community = template(EpisodeTemplate.Visibility.PUBLIC, false, UUID.randomUUID());
         when(catalog.getEpisodeTemplate("community-scenario")).thenReturn(community);

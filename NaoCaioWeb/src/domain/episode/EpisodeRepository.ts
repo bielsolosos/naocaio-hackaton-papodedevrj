@@ -12,6 +12,7 @@ export interface SessionSnapshot {
   sessionId: string;
   episodeTitle: string;
   episodeSubtitle: string;
+  scenarioIntro?: ScenarioIntro;
   attemptNumber: number;
   resolvedCount: number;
   totalDecisionCount: number;
@@ -19,6 +20,12 @@ export interface SessionSnapshot {
   smsMessages: SmsMessage[];
   unreadSmsCount: number;
   bankTransactions: BankTransaction[];
+}
+
+export interface ScenarioIntro {
+  persona: string;
+  situation: string;
+  objective: string;
 }
 
 export interface EpisodeRepository {

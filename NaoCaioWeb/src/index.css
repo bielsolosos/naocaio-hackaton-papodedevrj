@@ -100,3 +100,4 @@ main > * {
     scroll-behavior: auto;
   }
 }
+.campaign-share-disabled section:first-of-type button { display: none; }

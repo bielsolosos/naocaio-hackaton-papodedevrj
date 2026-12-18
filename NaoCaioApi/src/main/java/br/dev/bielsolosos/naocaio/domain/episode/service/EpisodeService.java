@@ -443,7 +443,12 @@ public class EpisodeService {
                 episodeDefinition.subtitle(), session.getAttemptNumber(), resolvedDecisions, totalDecisions,
                 threadSummaries, smsMessages,
                 (int) smsMessages.stream().filter(SmsMessageDto::unread).count(),
-                episodeDefinition.bankTransactions() != null ? episodeDefinition.bankTransactions() : List.of());
+                episodeDefinition.bankTransactions() != null ? episodeDefinition.bankTransactions() : List.of(),
+                episodeDefinition.scenarioIntro() != null ? episodeDefinition.scenarioIntro()
+                        : new EpisodeDefinition.ScenarioIntro(
+                                "Você está usando um celular simulado no NãoCaio.",
+                                episodeDefinition.subtitle(),
+                                "Observe as conversas e as pistas antes de decidir como responder."));
     }
 
     /** Entrega somente escolhas visíveis; o destino continua no servidor. */

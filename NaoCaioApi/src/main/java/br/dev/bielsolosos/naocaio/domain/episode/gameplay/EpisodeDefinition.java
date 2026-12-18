@@ -32,6 +32,7 @@ import java.util.UUID;
  * @param live2faSms       SMS de código 2FA disparado em tempo real quando uma escolha ativa {@code triggerSms2Fa}.
  * @param bankTransactions Lançamentos fictícios exibidos no extrato do App do Banco/Pix simulado.
  * @param pixDirectory     Diretório de chaves Pix consultáveis no App do Banco para desmascarar laranjas.
+ * @param scenarioIntro    Contexto sem spoilers exibido antes de abrir o celular simulado.
  */
 public record EpisodeDefinition(
         UUID id,
@@ -42,8 +43,20 @@ public record EpisodeDefinition(
         List<SmsMessageDto> initialSms,
         SmsMessageDto live2faSms,
         List<BankTransactionDto> bankTransactions,
-        List<PixDirectoryEntry> pixDirectory
+        List<PixDirectoryEntry> pixDirectory,
+        ScenarioIntro scenarioIntro
 ) {
+
+    /** Compatibilidade com definições e testes que ainda não informam a introdução. */
+    public EpisodeDefinition(UUID id, String slug, String title, String subtitle,
+                             List<ThreadDefinition> threads, List<SmsMessageDto> initialSms,
+                             SmsMessageDto live2faSms, List<BankTransactionDto> bankTransactions,
+                             List<PixDirectoryEntry> pixDirectory) {
+        this(id, slug, title, subtitle, threads, initialSms, live2faSms, bankTransactions, pixDirectory, null);
+    }
+
+    /** Contexto narrativo curto, sem revelar o veredito do episódio. */
+    public record ScenarioIntro(String persona, String situation, String objective) {}
 
     /**
      * Define uma conversa dentro do ZapChat simulado.

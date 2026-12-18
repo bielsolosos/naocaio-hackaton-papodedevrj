@@ -43,5 +43,16 @@ public class EpisodeSeedInitializer implements ApplicationRunner {
         } else {
             log.info("[SEED_SKIPPED] slug={} revision=1 já existe", episode.slug());
         }
+
+        String codigoJson = new ClassPathResource("seed/episode-codigo-que-nao-pedi.json")
+                .getContentAsString(StandardCharsets.UTF_8);
+        EpisodeDefinition codigo = objectMapper.readValue(codigoJson, EpisodeDefinition.class);
+        if (repository.findBySlugAndRevision(codigo.slug(), 1).isEmpty()) {
+            repository.insert(new EpisodeTemplate(codigo.id(), codigo.slug(), 1,
+                    EpisodeTemplate.Status.PUBLISHED, codigo.title(), codigo.subtitle(), true, codigo));
+            log.info("[SEED_LOADED] slug={} revision=1", codigo.slug());
+        } else {
+            log.info("[SEED_SKIPPED] slug={} revision=1 já existe", codigo.slug());
+        }
     }
 }

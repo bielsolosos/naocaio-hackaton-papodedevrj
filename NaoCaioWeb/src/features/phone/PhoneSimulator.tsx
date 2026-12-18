@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   BellRing,
   FileSearch,
   Lock,
@@ -16,6 +17,10 @@ import {
   type EpisodeCatalogItem,
 } from '../../infra/http/HttpEpisodeAdapter';
 import { localEpisodeRepository } from '../../infra/mock/LocalEpisodeAdapter';
+import { fetchCampaign } from '../../infra/http/HttpCampaignAdapter';
+import type { Campaign } from '../../domain/campaign/types';
+import { SimulatorCatalogSkeleton } from '../../shared/LoadingSkeleton';
+import { EpisodeBriefing } from './EpisodeBriefing';
 import { useAuth } from '../../shared/auth/AuthContext';
 import { BankAppView } from './BankAppView';
 import { DossierFlashcards } from './DossierFlashcards';
@@ -65,6 +70,7 @@ export function PhoneSimulator() {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedSlug = searchParams.get('episode') || 'sexta-feira-no-zap';
   const requestedDraftId = searchParams.get('draftId') || undefined;
+  const campaignSlug = searchParams.get('campaign') || undefined;
 
   const repoRef = useRef<EpisodeRepository>(httpEpisodeRepository);
   const initialBootRef = useRef(false);
@@ -80,12 +86,33 @@ export function PhoneSimulator() {
   const [bootError, setBootError] = useState<string | null>(null);
   const [backendMode, setBackendMode] = useState<'api' | 'local'>('api');
   const [session, setSession] = useState<SessionSnapshot | null>(null);
+  const [sessionLoading, setSessionLoading] = useState(false);
+  const [showEpisodeIntro, setShowEpisodeIntro] = useState(false);
   const [screen, setScreen] = useState<PhoneScreen>({ kind: 'zap-list' });
   const [activeThread, setActiveThread] = useState<ActiveZapThread | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const [smsPush, setSmsPush] = useState<SmsMessage | null>(null);
   const [smsReadLocally, setSmsReadLocally] = useState(false);
   const [dossier, setDossier] = useState<FinalDossier | null>(null);
+  const [campaign, setCampaign] = useState<Campaign | null>(null);
+  const [campaignLoading, setCampaignLoading] = useState(Boolean(campaignSlug));
+
+  useEffect(() => {
+    if (!campaignSlug) {
+      setCampaign(null);
+      setCampaignLoading(false);
+      return;
+    }
+    let active = true;
+    setCampaign(null);
+    setCampaignLoading(true);
+    void fetchCampaign(campaignSlug).then((item) => {
+      if (!active) return;
+      setCampaign(item);
+      setCampaignLoading(false);
+    });
+    return () => { active = false; };
+  }, [campaignSlug]);
 
   useEffect(() => {
     if (!confirmExit) return;
@@ -132,9 +159,23 @@ export function PhoneSimulator() {
 
   const bootSession = useCallback(
     async (forceNew = false, targetSlug = requestedSlug, targetDraftId = requestedDraftId) => {
+      setSessionLoading(true);
       setAuthRequiredMsg(null);
       setBootError(null);
       const sessionKey = targetDraftId ? `draft:${targetDraftId}` : targetSlug;
+      const installSession = (snapshot: SessionSnapshot) => {
+        saveSessionMeta(snapshot.sessionId, sessionKey);
+        repoRef.current = httpEpisodeRepository;
+        setBackendMode('api');
+        setSession(snapshot);
+        let introSeen = false;
+        try {
+          introSeen = sessionStorage.getItem(`naocaio_intro_seen_${snapshot.sessionId}`) === 'true';
+        } catch {
+          // The introduction can still be dismissed when session storage is unavailable.
+        }
+        setShowEpisodeIntro(!introSeen);
+      };
       try {
         const saved = forceNew ? null : readSavedSession();
         let snap: SessionSnapshot;
@@ -149,10 +190,7 @@ export function PhoneSimulator() {
           saveSessionMeta(null);
           snap = await httpEpisodeRepository.startSession(targetSlug, targetDraftId);
         }
-        saveSessionMeta(snap.sessionId, sessionKey);
-        repoRef.current = httpEpisodeRepository;
-        setBackendMode('api');
-        setSession(snap);
+         installSession(snap);
       } catch (err) {
         const msg = err instanceof Error ? err.message : '';
         if (err instanceof ApiError && err.status === 401) {
@@ -168,6 +206,15 @@ export function PhoneSimulator() {
         repoRef.current = localEpisodeRepository;
         setBackendMode('local');
         setSession(snap);
+        let introSeen = false;
+        try {
+          introSeen = sessionStorage.getItem(`naocaio_intro_seen_${snap.sessionId}`) === 'true';
+        } catch {
+          // The introduction can still be dismissed when session storage is unavailable.
+        }
+        setShowEpisodeIntro(!introSeen);
+      } finally {
+        setSessionLoading(false);
       }
       setSmsReadLocally(false);
       setSmsPush(null);
@@ -180,18 +227,55 @@ export function PhoneSimulator() {
 
   useEffect(() => {
     if (!catalogLoaded || initialBootRef.current) return;
+    if (campaignSlug && !campaign) return;
     initialBootRef.current = true;
 
     const saved = readSavedSession();
     if (requestedDraftId) {
       void bootSession(true, requestedSlug, requestedDraftId);
+    } else if (campaignSlug && campaign?.episodeSlugs.includes(requestedSlug)) {
+      void bootSession(true, requestedSlug);
     } else if (saved?.episodeSlug === requestedSlug) {
       void bootSession();
     } else if (requestedSlug !== 'sexta-feira-no-zap' && !catalog.some((item) => item.slug === requestedSlug)) {
       // Deep links to unlisted episodes are intentionally absent from the public catalog.
       void bootSession(true, requestedSlug);
     }
-  }, [bootSession, catalog, catalogLoaded, requestedDraftId, requestedSlug]);
+  }, [bootSession, campaign, campaignSlug, catalog, catalogLoaded, requestedDraftId, requestedSlug]);
+
+  const markCampaignEpisodeComplete = useCallback(() => {
+    if (!campaign) return;
+    try {
+      const key = `naocaio_campaign_progress_${campaign.slug}`;
+      const previous = JSON.parse(localStorage.getItem(key) || '[]') as string[];
+      if (!previous.includes(requestedSlug)) localStorage.setItem(key, JSON.stringify([...previous, requestedSlug]));
+    } catch {
+      // Campaign progress is a convenience; gameplay remains complete without browser storage.
+    }
+  }, [campaign, requestedSlug]);
+
+  const currentCampaignEpisodeIndex = campaign?.episodeSlugs.indexOf(requestedSlug) ?? -1;
+  const nextCampaignEpisodeSlug = currentCampaignEpisodeIndex >= 0
+    ? campaign?.episodeSlugs[currentCampaignEpisodeIndex + 1]
+    : undefined;
+  const continueCampaign = useCallback(() => {
+    if (!campaign || !nextCampaignEpisodeSlug) return;
+    setDossier(null);
+    setSelectedSlug(nextCampaignEpisodeSlug);
+    setSearchParams({ episode: nextCampaignEpisodeSlug, campaign: campaign.slug });
+    void bootSession(true, nextCampaignEpisodeSlug);
+  }, [bootSession, campaign, nextCampaignEpisodeSlug, setSearchParams]);
+
+  function enterEpisode() {
+    if (session) {
+      try {
+        sessionStorage.setItem(`naocaio_intro_seen_${session.sessionId}`, 'true');
+      } catch {
+        // The current view can proceed even when session storage is unavailable.
+      }
+    }
+    setShowEpisodeIntro(false);
+  }
 
   if (authRequiredMsg) {
     return (
@@ -233,24 +317,56 @@ export function PhoneSimulator() {
     );
   }
 
+  if (sessionLoading) {
+    return <SimulatorCatalogSkeleton />;
+  }
+
   if (dossier) {
-    return <DossierFlashcards dossier={dossier} onReplay={() => void bootSession(true)} onChooseEpisode={returnToSelection} />;
+    return <DossierFlashcards dossier={dossier} onReplay={() => void bootSession(true)} campaignUrl={campaign ? `/campanhas/${campaign.slug}` : undefined} campaignByInvite={campaign?.visibility === 'UNLISTED'} nextEpisodeUrl={nextCampaignEpisodeSlug && campaign ? `/simulador?episode=${encodeURIComponent(nextCampaignEpisodeSlug)}&campaign=${encodeURIComponent(campaign.slug)}` : undefined} onContinueCampaign={continueCampaign} onCampaignComplete={markCampaignEpisodeComplete} />;
+  }
+
+  if (session && showEpisodeIntro) {
+    return (
+      <EpisodeBriefing
+        title={session.episodeTitle}
+        intro={session.scenarioIntro ?? {
+          persona: 'Você está usando um celular simulado no NãoCaio.',
+          situation: session.episodeSubtitle,
+          objective: 'Observe as conversas e as pistas antes de decidir como responder.',
+        }}
+        onEnter={enterEpisode}
+      />
+    );
   }
 
   if (!session) {
-    if (!catalogLoaded) {
+    if (campaignLoading || !catalogLoaded) {
+      return <SimulatorCatalogSkeleton />;
+    }
+
+    if (campaignSlug && !campaign) {
       return (
-        <div className="mx-auto max-w-md py-16 text-center text-sm text-[var(--ink-secondary)]">
-          Preparando seus treinos...
+        <div className="mx-auto max-w-md rounded-3xl border border-[var(--border-subtle)] bg-white p-6 text-center shadow-sm">
+          <h1 className="font-display text-xl font-extrabold text-[var(--ink-primary)]">Campanha não encontrada</h1>
+          <p className="mt-2 text-sm text-[var(--ink-secondary)]">Não conseguimos carregar esta campanha. Volte à lista para escolher outro percurso.</p>
+          <Link to="/campanhas" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--brand-teal)] px-4 py-2.5 text-sm font-bold text-white"><ArrowLeft className="h-4 w-4"/>Voltar às campanhas</Link>
         </div>
       );
     }
 
+    if (campaignSlug && campaign?.episodeSlugs.includes(requestedSlug)) {
+      return <SimulatorCatalogSkeleton />;
+    }
+
     const selectedEpisode = catalog.find((item) => item.slug === selectedSlug);
     const selectedEpisodeIsLocked = Boolean(selectedEpisode && !selectedEpisode.official && !isAuthenticated);
+    const orderedCatalog = [...catalog].sort((a, b) => Number(b.official) - Number(a.official));
 
     return (
       <div className="mx-auto max-w-3xl space-y-5">
+        <Link to="/campanhas" className="inline-flex items-center gap-2 rounded-xl px-2 py-2 text-sm font-bold text-[var(--brand-teal)] hover:bg-[var(--brand-teal-soft)]">
+          <ArrowLeft className="h-4 w-4" />Voltar às campanhas
+        </Link>
         <section className="rounded-3xl border border-[var(--border-subtle)] bg-white p-6 shadow-sm sm:p-8">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-teal-soft)] px-3 py-1 text-xs font-bold text-[var(--brand-teal)]">
             <Smartphone className="h-3.5 w-3.5" />Treino sem cadastro
@@ -259,31 +375,60 @@ export function PhoneSimulator() {
           <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
             Você vai investigar uma conversa e receber um Dossiê com dicas práticas. Depois de começar, o episódio fica travado até você concluir ou sair do treino.
           </p>
+          <p className="mt-3 rounded-2xl border border-[var(--brand-teal)]/20 bg-[var(--brand-teal-soft)]/40 p-3 text-sm leading-relaxed text-[var(--ink-primary)]">
+            <strong>Comece pelos oficiais:</strong> eles são gratuitos e não exigem cadastro. Episódios da comunidade pedem uma conta para jogar.
+          </p>
 
           {catalog.length === 0 ? (
             <p className="mt-5 rounded-2xl bg-[var(--bg-canvas)] p-4 text-sm text-[var(--ink-secondary)]">Nenhum treino está disponível no momento.</p>
           ) : (
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {catalog.map((episode) => {
+              {orderedCatalog.map((episode) => {
                 const active = episode.slug === selectedSlug;
                 const locked = !episode.official && !isAuthenticated;
+                const cardContent = (
+                  <>
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${episode.official ? 'bg-[var(--brand-teal-soft)] text-[var(--brand-teal)]' : 'bg-[var(--bg-canvas)] text-[var(--ink-secondary)]'}`}>
+                      {episode.official ? 'Oficial · sem cadastro' : 'Comunidade · disponível'}
+                    </span>
+                    <span className="mt-2 block font-display text-base font-extrabold text-[var(--ink-primary)]">{episode.title}</span>
+                    <span className="mt-1 block text-xs leading-relaxed text-[var(--ink-secondary)]">{episode.subtitle}</span>
+                  </>
+                );
+
+                if (locked) {
+                  return (
+                    <article key={episode.id} aria-disabled="true" className="rounded-2xl border border-slate-300 bg-slate-100 p-4 text-slate-700">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700">
+                        <Lock className="h-3 w-3" />Bloqueado · requer conta
+                      </span>
+                      <span className="mt-2 block font-display text-base font-extrabold text-slate-700">{episode.title}</span>
+                      <span className="mt-1 block text-xs leading-relaxed text-slate-600">{episode.subtitle}</span>
+                      <p className="mt-2 text-xs leading-relaxed text-slate-600">Este episódio da Comunidade fica indisponível até você entrar na sua conta.</p>
+                      <Link
+                        to="/entrar"
+                        state={{ from: `${location.pathname}?episode=${encodeURIComponent(episode.slug)}` }}
+                        className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-400 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200"
+                      >
+                        <Lock className="h-3.5 w-3.5" />Entrar para desbloquear
+                      </Link>
+                    </article>
+                  );
+                }
+
                 return (
                   <button
                     key={episode.id}
                     type="button"
                     aria-pressed={active}
+                    data-episode-card="true"
                     onClick={() => {
                       setSelectedSlug(episode.slug);
                       setSearchParams({ episode: episode.slug });
                     }}
                     className={`rounded-2xl border p-4 text-left transition ${active ? 'border-[var(--brand-teal)] bg-[var(--brand-teal-soft)]/40 ring-1 ring-[var(--brand-teal)]' : 'border-[var(--border-subtle)] bg-white hover:border-[var(--brand-teal)]'}`}
                   >
-                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${episode.official ? 'bg-[var(--brand-teal-soft)] text-[var(--brand-teal)]' : 'bg-[var(--bg-canvas)] text-[var(--ink-secondary)]'}`}>
-                      {locked && <Lock className="h-3 w-3" />}
-                      {episode.official ? 'Oficial' : 'Comunidade'}
-                    </span>
-                    <span className="mt-2 block font-display text-base font-extrabold text-[var(--ink-primary)]">{episode.title}</span>
-                    <span className="mt-1 block text-xs leading-relaxed text-[var(--ink-secondary)]">{episode.subtitle}</span>
+                    {cardContent}
                   </button>
                 );
               })}
@@ -296,7 +441,7 @@ export function PhoneSimulator() {
               state={{ from: `${location.pathname}?episode=${encodeURIComponent(selectedSlug)}` }}
               className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--ink-primary)] px-5 py-3 text-sm font-bold text-white sm:w-auto"
             >
-              <Lock className="h-4 w-4" />Entrar para jogar este cenário
+              <Lock className="h-4 w-4" />Entrar para liberar este episódio
             </Link>
           ) : (
             <button
@@ -408,9 +553,14 @@ export function PhoneSimulator() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col items-center gap-5">
       <div className="w-full text-center">
+        {campaign && (
+          <p className="mb-3 text-xs font-semibold text-[var(--ink-secondary)]">
+            {campaign.title} · etapa {currentCampaignEpisodeIndex + 1} de {campaign.episodeSlugs.length}
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-center gap-2">
           <p className="text-xs font-bold uppercase tracking-wider text-[var(--brand-teal)]">
-            Episódio 1 · {session.episodeTitle} ({session.resolvedCount}/{session.totalDecisionCount}{' '}
+            {campaign && currentCampaignEpisodeIndex >= 0 ? `Episódio ${currentCampaignEpisodeIndex + 1}` : 'Episódio'} · {session.episodeTitle} ({session.resolvedCount}/{session.totalDecisionCount}{' '}
             decisões)
           </p>
           <span

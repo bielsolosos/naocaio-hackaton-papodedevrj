@@ -110,6 +110,11 @@ export class LocalEpisodeAdapter implements EpisodeRepository {
       sessionId,
       episodeTitle: 'Sexta-Feira no Zap',
       episodeSubtitle: 'Nem tudo é golpe. Cruze pistas antes de responder.',
+      scenarioIntro: {
+        persona: 'Você faz parte da família Silva e está usando o celular numa sexta-feira comum.',
+        situation: 'Chegam mensagens de familiares, serviços e pessoas que você ainda não confirmou.',
+        objective: 'Cruzar pistas entre ZapChat, SMS e Banco/Pix antes de responder.',
+      },
       attemptNumber: 1,
       resolvedCount: decisionThreads.filter((t) => t.status === 'RESOLVED').length,
       totalDecisionCount: decisionThreads.length,

@@ -8,11 +8,15 @@ import {
   type CommunityEpisodeFeedItem,
 } from '../../infra/http/HttpEpisodeAdapter';
 import { useAuth } from '../../shared/auth/AuthContext';
+import { fetchCampaigns } from '../../infra/http/HttpCampaignAdapter';
+import type { Campaign } from '../../domain/campaign/types';
+import { CommunityPageSkeleton } from '../../shared/LoadingSkeleton';
 
 export function CommunityStatsView() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [summary, setSummary] = useState<CommunityAnalyticsSummary | null>(null);
   const [feed, setFeed] = useState<CommunityEpisodeFeedItem[]>([]);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [source, setSource] = useState<'api' | 'mock'>('api');
   const [loading, setLoading] = useState(true);
 
@@ -26,6 +30,7 @@ export function CommunityStatsView() {
       setSummary(res.data);
       setSource(res.source);
       setFeed(feedItems);
+      setCampaigns(await fetchCampaigns());
     } finally {
       setLoading(false);
     }
@@ -36,11 +41,7 @@ export function CommunityStatsView() {
   }, [load]);
 
   if (loading && !summary) {
-    return (
-      <div className="mx-auto max-w-4xl py-16 text-center text-sm text-[var(--ink-secondary)]">
-        Carregando estatísticas anônimas...
-      </div>
-    );
+    return <CommunityPageSkeleton />;
   }
 
   if (!summary) return null;
@@ -171,6 +172,11 @@ export function CommunityStatsView() {
         )}
       </section>
 
+      <section className="rounded-3xl border border-[var(--border-subtle)] bg-white p-6 shadow-xs">
+        <div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-[var(--brand-teal)]"/><h3 className="font-display text-lg font-extrabold text-[var(--ink-primary)]">Campanhas para praticar em família</h3></div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">{campaigns.map((campaign) => <Link key={campaign.slug} to={`/campanhas/${campaign.slug}`} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 transition hover:border-[var(--brand-teal)]"><p className="font-display font-bold">{campaign.title}</p><p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">{campaign.description}</p><span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[var(--brand-teal)]">Ver percurso <Play className="h-3 w-3"/></span></Link>)}</div>
+      </section>
+
       {/* Feed & Leaderboard da Comunidade */}
       <section className="rounded-3xl border border-[var(--border-subtle)] bg-white p-6 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -180,12 +186,14 @@ export function CommunityStatsView() {
               Feed & Leaderboard da Comunidade
             </h3>
           </div>
-          <Link
-            to="/builder"
-            className="text-xs font-bold text-[var(--brand-teal)] hover:underline"
-          >
-            + Criar novo cenário no Builder
-          </Link>
+          {(user?.role === 'CREATOR' || user?.role === 'MASTER') && (
+            <Link
+              to="/builder"
+              className="text-xs font-bold text-[var(--brand-teal)] hover:underline"
+            >
+              + Criar novo cenário no Builder
+            </Link>
+          )}
         </div>
 
         <div className="mt-4 space-y-3">

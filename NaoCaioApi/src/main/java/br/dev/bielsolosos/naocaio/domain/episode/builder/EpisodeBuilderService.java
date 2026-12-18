@@ -206,7 +206,8 @@ public class EpisodeBuilderService {
                 definition.initialSms() != null ? definition.initialSms() : List.of(),
                 definition.live2faSms(),
                 definition.bankTransactions() != null ? definition.bankTransactions() : List.of(),
-                definition.pixDirectory() != null ? definition.pixDirectory() : List.of()
+                definition.pixDirectory() != null ? definition.pixDirectory() : List.of(),
+                definition.scenarioIntro()
         );
     }
 

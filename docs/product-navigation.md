@@ -4,16 +4,16 @@
 
 **Treine a reconhecer golpes digitais em uma conversa curta, sem precisar criar conta.** A jornada principal é:
 
-1. A pessoa escolhe **Treinar** e começa imediatamente um episódio oficial.
+1. A pessoa abre **Campanhas**, escolhe um percurso e começa um episódio oficial sem cadastro.
 2. Ela investiga pistas em ZapChat, SMS e Banco/Pix e decide como responder.
 3. O Dossiê explica os sinais, sem culpar quem errou, e sugere uma ação segura.
-4. Depois do treino, pode rejogar, explorar a Comunidade ou criar uma conta para guardar progresso e criar cenários.
+4. Depois do treino, pode rejogar ou criar uma conta para participar da Comunidade; criadores autorizados também podem montar cenários e campanhas.
 
 ## Navegação
 
-- **Treinar:** simulador e episódios disponíveis.
-- **Comunidade:** cenários públicos e resultados agregados.
-- **Criar:** Builder de episódios, disponível para contas `USER` e `MASTER`.
+- **Campanhas:** percursos públicos ou por convite; episódios oficiais podem ser jogados sem cadastro.
+- **Comunidade:** feed comunitário e resultados agregados, acessíveis a qualquer pessoa logada (`USER`, `CREATOR` ou `MASTER`). O item permanece visível para visitantes, com convite para entrar.
+- **Criar:** Builder de episódios e campanhas, visível apenas para `CREATOR` e `MASTER`.
 - **Conta:** editar apelido e senha; trocar senha encerra as outras sessões.
 - **Curadoria:** área exclusiva para `MASTER`, para revisar cenários públicos e promover os que entram no catálogo oficial.
 
@@ -21,9 +21,10 @@
 
 | Quem | Pode fazer |
 | --- | --- |
-| Pessoa sem conta | Jogar episódios oficiais, ler o Dossiê e consultar conteúdo público. |
-| `USER` | Tudo do acesso público, além de salvar evolução e criar cenários. |
-| `MASTER` | Tudo de `USER`, além de acessar Curadoria e promover cenários públicos da Comunidade a oficiais. |
+| Pessoa sem conta | Jogar episódios oficiais, ler o Dossiê e consultar campanhas públicas. Para abrir Comunidade, precisa entrar. |
+| `USER` | Tudo do acesso público, além de participar da Comunidade e guardar campanhas recebidas por convite. |
+| `CREATOR` | Tudo de `USER`, além de criar episódios e campanhas. |
+| `MASTER` | Tudo de `CREATOR`, além de acessar Curadoria e promover cenários públicos da Comunidade a oficiais. |
 
 Os cenários começam como **rascunhos privados**. Ao publicar, a pessoa escolhe explicitamente:
 
@@ -31,7 +32,7 @@ Os cenários começam como **rascunhos privados**. Ao publicar, a pessoa escolhe
 - **Por link:** não aparece no catálogo; exige login para jogar.
 - **Comunidade:** aparece publicamente na Comunidade; exige login para jogar.
 
-Somente cenários com visibilidade Comunidade são listados para todos. Promoção a oficial é uma ação separada, reservada ao papel MASTER.
+Somente cenários com visibilidade Comunidade aparecem no feed para contas logadas. Promoção a oficial é uma ação separada, reservada ao papel MASTER. As métricas anônimas resumidas da landing continuam públicas; o feed de episódios comunitários requer login.
 
 ## Testes do fluxo no navegador
 
