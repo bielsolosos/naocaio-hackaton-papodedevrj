@@ -7,6 +7,7 @@ import br.dev.bielsolosos.naocaio.domain.auth.delivery.OtpDeliveryChannel;
 import br.dev.bielsolosos.naocaio.domain.auth.model.EmailLoginOtp;
 import br.dev.bielsolosos.naocaio.domain.auth.model.RefreshToken;
 import br.dev.bielsolosos.naocaio.domain.auth.model.UserAccount;
+import br.dev.bielsolosos.naocaio.domain.auth.model.UserRole;
 import br.dev.bielsolosos.naocaio.domain.auth.repository.EmailLoginOtpRepository;
 import br.dev.bielsolosos.naocaio.domain.auth.repository.UserAccountRepository;
 import br.dev.bielsolosos.naocaio.domain.auth.service.AuthService;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -44,6 +46,7 @@ class AuthServiceTest {
     @Mock RefreshTokenService refreshTokens;
     @Mock OtpDeliveryChannel delivery;
     @Mock SecurityUtils security;
+    @Mock ApplicationEventPublisher eventPublisher;
 
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
     private AuthProperties properties;
@@ -57,7 +60,7 @@ class AuthServiceTest {
         properties.getOtp().setExpirationMinutes(10);
         properties.getOtp().setCooldownSeconds(30);
         properties.getOtp().setMaxAttempts(3);
-        service = new AuthService(users, otps, sessions, refreshTokens, delivery, encoder, security, properties);
+        service = new AuthService(users, otps, sessions, refreshTokens, delivery, encoder, security, properties, eventPublisher);
         lenient().when(sessions.findByClientTokenAndUserIdIsNull(anyString())).thenReturn(List.of());
         lenient().when(sessions.countByUserId(any(UUID.class))).thenReturn(0L);
         lenient().when(sessions.countByUserIdAndCompletedTrue(any(UUID.class))).thenReturn(0L);
@@ -78,7 +81,7 @@ class AuthServiceTest {
         UserAccount saved = captor.getAllValues().getFirst();
         assertThat(saved.getEmail()).isEqualTo("user@example.test");
         assertThat(saved.getDisplayName()).isEqualTo("user");
-        assertThat(saved.getRole()).isEqualTo("USER");
+        assertThat(saved.getRole()).isEqualTo(UserRole.USER);
         assertThat(encoder.matches("strong-password", saved.getPasswordHash())).isTrue();
         assertThat(tokens.accessToken()).isEqualTo("access-token");
         assertThat(tokens.refreshToken()).isEqualTo("refresh-token");
@@ -89,7 +92,7 @@ class AuthServiceTest {
     @Test
     void duplicateRegistrationAndInvalidLoginAreRejectedWithoutIssuingTokens() {
         UserAccount existing = new UserAccount(UUID.randomUUID(), "user@example.test",
-                encoder.encode("strong-password"), "User", "USER");
+                encoder.encode("strong-password"), "User", UserRole.USER);
         when(users.findByEmail("user@example.test")).thenReturn(Optional.of(existing));
         assertThatThrownBy(() -> service.register(new RegisterRequest(
                 "user@example.test", "another-password", "User", null)))
@@ -107,7 +110,7 @@ class AuthServiceTest {
         assertThat(unknownResponse.message()).contains("Se o e-mail estiver cadastrado");
         verify(delivery, never()).sendOtpCode(anyString(), anyString(), anyInt());
 
-        UserAccount user = new UserAccount(UUID.randomUUID(), "known@example.test", encoder.encode("old-password"), "Known", "USER");
+        UserAccount user = new UserAccount(UUID.randomUUID(), "known@example.test", encoder.encode("old-password"), "Known", UserRole.USER);
         when(users.findByEmail("known@example.test")).thenReturn(Optional.of(user));
         EmailLoginOtp recent = new EmailLoginOtp(UUID.randomUUID(), user.getId(), encoder.encode("123456"), Instant.now().plusSeconds(600));
         when(otps.findTopByUserIdAndUsedFalseOrderByCreatedAtDesc(user.getId())).thenReturn(Optional.of(recent));
@@ -132,7 +135,7 @@ class AuthServiceTest {
 
     @Test
     void resetPasswordConsumesOtpAndRejectsInvalidOrExpiredCodes() {
-        UserAccount user = new UserAccount(UUID.randomUUID(), "reset@example.test", encoder.encode("old-password"), "Reset", "USER");
+        UserAccount user = new UserAccount(UUID.randomUUID(), "reset@example.test", encoder.encode("old-password"), "Reset", UserRole.USER);
         when(users.findByEmail("reset@example.test")).thenReturn(Optional.of(user));
 
         EmailLoginOtp invalidCodeOtp = new EmailLoginOtp(UUID.randomUUID(), user.getId(), encoder.encode("123456"), Instant.now().plusSeconds(600));
@@ -156,7 +159,7 @@ class AuthServiceTest {
     @Test
     void refreshRotatesForActiveUserAndLogoutRevokesToken() {
         UUID userId = UUID.randomUUID();
-        UserAccount user = new UserAccount(userId, "user@example.test", "hash", "User", "MASTER");
+        UserAccount user = new UserAccount(userId, "user@example.test", "hash", "User", UserRole.MASTER);
         RefreshToken stored = new RefreshToken(UUID.randomUUID(), userId, "old-refresh", Instant.now().plusSeconds(300));
         when(refreshTokens.verifyAndRotate("old-refresh")).thenReturn(stored);
         when(users.findById(userId)).thenReturn(Optional.of(user));
@@ -172,7 +175,7 @@ class AuthServiceTest {
     @Test
     void profileUpdateTrimsAndPersistsOnlyTheDisplayName() {
         UUID userId = UUID.randomUUID();
-        UserAccount user = new UserAccount(userId, "user@example.test", "hash", "Old name", "USER");
+        UserAccount user = new UserAccount(userId, "user@example.test", "hash", "Old name", UserRole.USER);
         when(users.findById(userId)).thenReturn(Optional.of(user));
 
         var profile = service.updateDisplayName(userId, new UpdateDisplayNameRequest("  New name  "));
@@ -185,7 +188,7 @@ class AuthServiceTest {
     @Test
     void passwordChangeChecksCurrentSecretRevokesRefreshSessionsAndIssuesReplacement() {
         UUID userId = UUID.randomUUID();
-        UserAccount user = new UserAccount(userId, "user@example.test", encoder.encode("old-password"), "User", "USER");
+        UserAccount user = new UserAccount(userId, "user@example.test", encoder.encode("old-password"), "User", UserRole.USER);
         when(users.findById(userId)).thenReturn(Optional.of(user));
 
         assertThatThrownBy(() -> service.changePassword(userId,

@@ -1,6 +1,7 @@
 package br.dev.bielsolosos.naocaio.infrastructure.bootstrap;
 
 import br.dev.bielsolosos.naocaio.domain.auth.model.UserAccount;
+import br.dev.bielsolosos.naocaio.domain.auth.model.UserRole;
 import br.dev.bielsolosos.naocaio.domain.auth.repository.UserAccountRepository;
 import br.dev.bielsolosos.naocaio.infrastructure.config.MasterSeedProperties;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,7 @@ class MasterUserInitializerTest {
 
         ArgumentCaptor<UserAccount> captor = ArgumentCaptor.forClass(UserAccount.class);
         verify(users).save(captor.capture());
-        assertThat(captor.getValue().getRole()).isEqualTo("MASTER");
+        assertThat(captor.getValue().getRole()).isEqualTo(UserRole.MASTER);
         assertThat(captor.getValue().getEmail()).isEqualTo("admin@example.test");
         assertThat(captor.getValue().getDisplayName()).isEqualTo("admin");
         assertThat(encoder.matches("master-secret", captor.getValue().getPasswordHash())).isTrue();
@@ -45,7 +46,7 @@ class MasterUserInitializerTest {
         existingProperties.setEmail("master@example.test");
         existingProperties.setPassword("new-password");
         when(users.findByEmail("master@example.test")).thenReturn(Optional.of(
-                new UserAccount(java.util.UUID.randomUUID(), "master@example.test", "hash", "Master", "USER")));
+                new UserAccount(java.util.UUID.randomUUID(), "master@example.test", "hash", "Master", UserRole.USER)));
         new MasterUserInitializer(existingProperties, users, new BCryptPasswordEncoder(4))
                 .run(new DefaultApplicationArguments(new String[0]));
         verify(users, never()).save(any());

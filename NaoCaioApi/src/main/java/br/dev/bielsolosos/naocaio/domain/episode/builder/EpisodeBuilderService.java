@@ -1,5 +1,6 @@
 package br.dev.bielsolosos.naocaio.domain.episode.builder;
 
+import br.dev.bielsolosos.naocaio.api.mapper.EpisodeBuilderMapper;
 import br.dev.bielsolosos.naocaio.core.exception.BusinessRuleException;
 import br.dev.bielsolosos.naocaio.core.exception.ResourceNotFoundException;
 import br.dev.bielsolosos.naocaio.domain.episode.builder.EpisodeGraphValidator.ValidationReport;
@@ -9,8 +10,10 @@ import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate.Status;
 import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate.Visibility;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.EpisodeTemplateRepository;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.GameSessionRepository;
+import br.dev.bielsolosos.naocaio.domain.notification.event.AppActivityEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -27,6 +30,7 @@ public class EpisodeBuilderService {
     private final EpisodeTemplateRepository templateRepository;
     private final GameSessionRepository sessionRepository;
     private final EpisodeGraphValidator validator;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ValidationReport validate(EpisodeDefinition definition) {
         return validator.validate(definition);
@@ -40,7 +44,7 @@ public class EpisodeBuilderService {
                     (existing, candidate) -> candidate.getRevision() > existing.getRevision() ? candidate : existing);
         }
         return latestBySlug.values().stream()
-                .map(this::toSummary)
+                .map(EpisodeBuilderMapper::toSummary)
                 .toList();
     }
 
@@ -87,7 +91,9 @@ public class EpisodeBuilderService {
         templateRepository.save(draft);
         log.info("[BUILDER_DRAFT_SAVED] slug={} revision={} visibility={} userId={}",
                 slug, nextRevision, draft.getEffectiveVisibility(), userId);
-        return toSummary(draft);
+        eventPublisher.publishEvent(new AppActivityEvent("BUILDER_DRAFT_SAVED",
+                draft.getTitle() + " (" + slug + " rev " + nextRevision + ") por " + authorDisplayName));
+        return EpisodeBuilderMapper.toSummary(draft);
     }
 
     public BuilderTemplateSummary updateDraft(
@@ -104,7 +110,7 @@ public class EpisodeBuilderService {
         templateRepository.save(updated);
         log.info("[BUILDER_DRAFT_UPDATED] id={} slug={} revision={} visibility={}",
                 updated.getId(), updated.getSlug(), updated.getRevision(), updated.getEffectiveVisibility());
-        return toSummary(updated);
+        return EpisodeBuilderMapper.toSummary(updated);
     }
 
     public BuilderTemplateSummary createNewRevision(
@@ -144,13 +150,13 @@ public class EpisodeBuilderService {
         templateRepository.save(nextDraft);
         log.info("[BUILDER_NEW_REVISION] slug={} revision={} userId={}",
                 source.getSlug(), nextRevision, userId);
-        return toSummary(nextDraft);
+        return EpisodeBuilderMapper.toSummary(nextDraft);
     }
 
     public BuilderTemplateSummary publish(UUID userId, UUID templateId) {
         EpisodeTemplate draft = getMyTemplate(userId, templateId);
         if (draft.getStatus() == Status.PUBLISHED) {
-            return toSummary(draft);
+            return EpisodeBuilderMapper.toSummary(draft);
         }
 
         ValidationReport report = validator.validate(draft.getDefinition());
@@ -174,7 +180,9 @@ public class EpisodeBuilderService {
         log.info("[BUILDER_PUBLISHED] slug={} revision={} visibility={} userId={}",
                 published.getSlug(), published.getRevision(),
                 published.getEffectiveVisibility(), published.getAuthorUserId());
-        return toSummary(published);
+        eventPublisher.publishEvent(new AppActivityEvent("EPISODE_PUBLISHED",
+                published.getTitle() + " (" + published.getSlug() + ") visibilidade=" + published.getEffectiveVisibility()));
+        return EpisodeBuilderMapper.toSummary(published);
     }
 
     private void ensureValid(ValidationReport report) {
@@ -199,19 +207,6 @@ public class EpisodeBuilderService {
                 definition.live2faSms(),
                 definition.bankTransactions() != null ? definition.bankTransactions() : List.of(),
                 definition.pixDirectory() != null ? definition.pixDirectory() : List.of()
-        );
-    }
-
-    private BuilderTemplateSummary toSummary(EpisodeTemplate t) {
-        return new BuilderTemplateSummary(
-                t.getId(),
-                t.getSlug(),
-                t.getRevision(),
-                t.getStatus().name(),
-                t.getEffectiveVisibility().name(),
-                t.getTitle(),
-                t.getSubtitle(),
-                t.isOfficial()
         );
     }
 

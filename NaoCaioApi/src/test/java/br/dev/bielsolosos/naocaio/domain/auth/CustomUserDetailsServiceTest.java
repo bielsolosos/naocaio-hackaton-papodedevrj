@@ -2,6 +2,7 @@ package br.dev.bielsolosos.naocaio.domain.auth;
 
 import br.dev.bielsolosos.naocaio.core.security.AuthenticatedUser;
 import br.dev.bielsolosos.naocaio.domain.auth.model.UserAccount;
+import br.dev.bielsolosos.naocaio.domain.auth.model.UserRole;
 import br.dev.bielsolosos.naocaio.domain.auth.repository.UserAccountRepository;
 import br.dev.bielsolosos.naocaio.domain.auth.service.CustomUserDetailsService;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,7 @@ class CustomUserDetailsServiceTest {
     @Test
     void normalizesEmailAndBuildsPrincipalWithRoleAndPasswordHash() {
         UUID id = UUID.randomUUID();
-        UserAccount account = new UserAccount(id, "master@example.test", "{bcrypt}hash", "Master", "MASTER");
+        UserAccount account = new UserAccount(id, "master@example.test", "{bcrypt}hash", "Master", UserRole.MASTER);
         when(users.findByEmail("master@example.test")).thenReturn(Optional.of(account));
 
         AuthenticatedUser principal = (AuthenticatedUser) service.loadUserByUsername("  MASTER@EXAMPLE.TEST ");
@@ -41,7 +42,7 @@ class CustomUserDetailsServiceTest {
 
     @Test
     void legacyAccountWithoutPasswordUsesEmptyHashForPrincipal() {
-        UserAccount account = new UserAccount(UUID.randomUUID(), "legacy@example.test", "Legacy", "USER");
+        UserAccount account = new UserAccount(UUID.randomUUID(), "legacy@example.test", "Legacy", UserRole.USER);
         when(users.findByEmail("legacy@example.test")).thenReturn(Optional.of(account));
 
         AuthenticatedUser principal = (AuthenticatedUser) service.loadUserByUsername("legacy@example.test");

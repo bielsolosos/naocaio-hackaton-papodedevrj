@@ -1,6 +1,7 @@
 package br.dev.bielsolosos.naocaio.infrastructure.bootstrap;
 
 import br.dev.bielsolosos.naocaio.domain.auth.model.UserAccount;
+import br.dev.bielsolosos.naocaio.domain.auth.model.UserRole;
 import br.dev.bielsolosos.naocaio.domain.auth.repository.UserAccountRepository;
 import br.dev.bielsolosos.naocaio.infrastructure.config.MasterSeedProperties;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,6 @@ public class MasterUserInitializer implements ApplicationRunner {
         if (users.findByEmail(email).isPresent()) return;
         int at = email.indexOf('@');
         String name = at > 0 ? email.substring(0, at) : email;
-        users.save(new UserAccount(UUID.randomUUID(), email, passwordEncoder.encode(properties.getPassword()), name, "MASTER"));
+        users.save(new UserAccount(UUID.randomUUID(), email, passwordEncoder.encode(properties.getPassword()), name, UserRole.MASTER));
     }
 }

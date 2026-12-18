@@ -9,6 +9,7 @@ import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate.Status;
 import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate.Visibility;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.EpisodeTemplateRepository;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.GameSessionRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,6 +35,7 @@ class EpisodeBuilderServiceTest {
     @Mock EpisodeTemplateRepository templates;
     @Mock GameSessionRepository sessions;
     @Mock EpisodeGraphValidator validator;
+    @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks EpisodeBuilderService service;
 
     private UUID userId;

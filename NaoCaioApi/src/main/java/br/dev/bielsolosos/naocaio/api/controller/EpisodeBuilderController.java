@@ -1,6 +1,8 @@
 package br.dev.bielsolosos.naocaio.api.controller;
 
 import br.dev.bielsolosos.naocaio.core.security.AuthenticatedUser;
+import br.dev.bielsolosos.naocaio.core.security.RequireRoles;
+import br.dev.bielsolosos.naocaio.domain.auth.model.UserRole;
 import br.dev.bielsolosos.naocaio.domain.episode.builder.EpisodeBuilderService;
 import br.dev.bielsolosos.naocaio.domain.episode.builder.EpisodeBuilderService.BuilderTemplateSummary;
 import br.dev.bielsolosos.naocaio.domain.episode.builder.EpisodeGraphValidator.ValidationReport;
@@ -16,6 +18,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/builder/episodes")
+@RequireRoles({UserRole.CREATOR, UserRole.MASTER})
 @RequiredArgsConstructor
 public class EpisodeBuilderController {
 

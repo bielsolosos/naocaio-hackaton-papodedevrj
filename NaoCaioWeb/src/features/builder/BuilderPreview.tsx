@@ -49,7 +49,7 @@ const VISIBILITY_LABELS: Record<EpisodeVisibility, string> = {
 };
 
 export function BuilderPreview() {
-  const { isAuthenticated, accessToken } = useAuth();
+  const { isAuthenticated, accessToken, user } = useAuth();
   const navigate = useNavigate();
 
   const [tab, setTab] = useState<BuilderTab>('graph');
@@ -102,6 +102,28 @@ export function BuilderPreview() {
           className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-[var(--brand-teal)] px-5 py-3 text-sm font-bold text-white"
         >
           <span>Entrar para criar</span>
+        </Link>
+      </div>
+    );
+  }
+
+  if (user && user.role !== 'CREATOR' && user.role !== 'MASTER') {
+    return (
+      <div className="mx-auto max-w-2xl rounded-3xl border border-[var(--border-subtle)] bg-white p-8 text-center shadow-sm">
+        <Lock className="mx-auto h-9 w-9 text-[var(--alert-coral)]" />
+        <h1 className="font-display mt-3 text-2xl font-extrabold text-[var(--ink-primary)]">
+          Acesso de Construtor Pendente (IAM)
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
+          Sua conta está com perfil <strong>{user.role}</strong>. Apenas contas autorizadas como{' '}
+          <strong>CREATOR</strong> ou <strong>MASTER</strong> podem criar e publicar novos
+          cenários no Builder.
+        </p>
+        <Link
+          to="/simulador"
+          className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-[var(--ink-primary)] px-5 py-3 text-sm font-bold text-white"
+        >
+          <span>Voltar para o Simulador</span>
         </Link>
       </div>
     );

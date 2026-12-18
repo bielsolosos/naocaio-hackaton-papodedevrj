@@ -1,5 +1,6 @@
 package br.dev.bielsolosos.naocaio.domain.auth.service;
 
+import br.dev.bielsolosos.naocaio.api.mapper.AuthMapper;
 import br.dev.bielsolosos.naocaio.api.model.auth.*;
 import br.dev.bielsolosos.naocaio.core.exception.BusinessRuleException;
 import br.dev.bielsolosos.naocaio.core.exception.ResourceNotFoundException;
@@ -8,13 +9,16 @@ import br.dev.bielsolosos.naocaio.domain.auth.delivery.OtpDeliveryChannel;
 import br.dev.bielsolosos.naocaio.domain.auth.model.EmailLoginOtp;
 import br.dev.bielsolosos.naocaio.domain.auth.model.RefreshToken;
 import br.dev.bielsolosos.naocaio.domain.auth.model.UserAccount;
+import br.dev.bielsolosos.naocaio.domain.auth.model.UserRole;
 import br.dev.bielsolosos.naocaio.domain.auth.repository.EmailLoginOtpRepository;
 import br.dev.bielsolosos.naocaio.domain.auth.repository.UserAccountRepository;
 import br.dev.bielsolosos.naocaio.domain.episode.model.GameSession;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.GameSessionRepository;
+import br.dev.bielsolosos.naocaio.domain.notification.event.AppActivityEvent;
 import br.dev.bielsolosos.naocaio.infrastructure.config.AuthProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -42,6 +46,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final SecurityUtils securityUtils;
     private final AuthProperties authProperties;
+    private final ApplicationEventPublisher eventPublisher;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -59,7 +64,8 @@ public class AuthService {
         String name = request.displayName() == null || request.displayName().isBlank()
                 ? deriveDisplayName(email) : request.displayName().trim();
         UserAccount user = userRepository.save(new UserAccount(UUID.randomUUID(), email,
-                passwordEncoder.encode(request.password()), name, "USER"));
+                passwordEncoder.encode(request.password()), name, UserRole.USER));
+        eventPublisher.publishEvent(new AppActivityEvent("USER_REGISTERED", "Novo cadastro: " + name + " (" + email + ")"));
         return issueSessionTokens(user, request.clientToken());
     }
 
@@ -164,9 +170,9 @@ public class AuthService {
                 .filter(UserAccount::isActive)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
 
-        String accessToken = securityUtils.generateToken(user.getId(), user.getEmail(), user.getRole());
+        String accessToken = securityUtils.generateToken(user.getId(), user.getEmail(), user.getEffectiveRole().name());
         String newRefreshToken = refreshTokenService.create(user.getId());
-        return new TokenResponse(accessToken, newRefreshToken, toProfile(user));
+        return new TokenResponse(accessToken, newRefreshToken, buildProfile(user));
     }
 
     public void logout(RefreshTokenRequest request) {
@@ -176,7 +182,7 @@ public class AuthService {
     public UserProfileResponse getProfile(UUID userId) {
         UserAccount user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
-        return toProfile(user);
+        return buildProfile(user);
     }
 
     public UserProfileResponse updateDisplayName(UUID userId, UpdateDisplayNameRequest request) {
@@ -184,7 +190,7 @@ public class AuthService {
         user.changeDisplayName(request.displayName().trim());
         userRepository.save(user);
         log.info("[AUTH_PROFILE_UPDATED] userId={}", userId);
-        return toProfile(user);
+        return buildProfile(user);
     }
 
     public TokenResponse changePassword(UUID userId, ChangePasswordRequest request) {
@@ -211,9 +217,9 @@ public class AuthService {
         userRepository.save(user);
         claimAnonymousSessions(user.getId(), clientToken);
 
-        String accessToken = securityUtils.generateToken(user.getId(), user.getEmail(), user.getRole());
+        String accessToken = securityUtils.generateToken(user.getId(), user.getEmail(), user.getEffectiveRole().name());
         String refreshToken = refreshTokenService.create(user.getId());
-        return new TokenResponse(accessToken, refreshToken, toProfile(user));
+        return new TokenResponse(accessToken, refreshToken, buildProfile(user));
     }
 
     private void claimAnonymousSessions(UUID userId, String clientToken) {
@@ -231,17 +237,10 @@ public class AuthService {
         log.info("[AUTH_CLAIM_SESSIONS] userId={} claimedCount={}", userId, claimed.size());
     }
 
-    private UserProfileResponse toProfile(UserAccount user) {
+    private UserProfileResponse buildProfile(UserAccount user) {
         long totalSessions = sessionRepository.countByUserId(user.getId());
         long completedSessions = sessionRepository.countByUserIdAndCompletedTrue(user.getId());
-        return new UserProfileResponse(
-                user.getId(),
-                user.getEmail(),
-                user.getDisplayName(),
-                user.getRole(),
-                totalSessions,
-                completedSessions
-        );
+        return AuthMapper.toProfileResponse(user, totalSessions, completedSessions);
     }
 
     private String normalizeEmail(String email) {

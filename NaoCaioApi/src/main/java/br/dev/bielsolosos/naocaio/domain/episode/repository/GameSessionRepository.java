@@ -41,4 +41,6 @@ public interface GameSessionRepository extends MongoRepository<GameSession, UUID
     long countByUserIdAndCompletedTrue(UUID userId);
 
     boolean existsByEpisodeId(UUID episodeId);
+
+    boolean existsByUserIdAndEpisodeSlugAndPracticeDraftFalse(UUID userId, String episodeSlug);
 }

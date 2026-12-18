@@ -17,7 +17,9 @@ import br.dev.bielsolosos.naocaio.domain.episode.model.GameSession.SessionAction
 import br.dev.bielsolosos.naocaio.domain.episode.repository.EpisodeTemplateRepository;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.GameSessionRepository;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.EpisodeTemplateRepository.SummaryView;
+import br.dev.bielsolosos.naocaio.domain.notification.event.AppActivityEvent;
 import org.slf4j.MDC;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -62,6 +64,7 @@ public class EpisodeService {
     private final EpisodeCatalogService catalogService;
     private final EpisodeTemplateRepository templateRepository;
     private final CommunityStatsRepository communityStatsRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final EpisodeStateMachine stateMachine = new EpisodeStateMachine();
 
     /**
@@ -180,6 +183,10 @@ public class EpisodeService {
                 log.info("[SESSION_START] episode={} attempt={} userId={} draft={}",
                         episodeTemplate.getSlug(), session.getAttemptNumber(), userId, practiceDraft);
                 MDC.remove("sessionId");
+                if (!practiceDraft) {
+                    eventPublisher.publishEvent(new AppActivityEvent("SESSION_STARTED",
+                            episodeTemplate.getSlug() + " tentativa #" + session.getAttemptNumber()));
+                }
                 return buildSessionStateResponse(session);
             } catch (DuplicateKeyException ex) {
                 log.warn("[SESSION_RETRY] episodeId={} retry={} reason=duplicate_attempt_number",
@@ -371,8 +378,13 @@ public class EpisodeService {
         int correctAnswers = (int) flashcards.stream().filter(FlashcardAutopsyResponse::playerSucceeded).count();
         int scorePercentage = flashcards.isEmpty() ? 0 : (int) Math.round(correctAnswers * 100.0 / flashcards.size());
 
-        if (!session.isCompleted())
+        if (!session.isCompleted()) {
             saveProgress(session.withCompletion(scorePercentage));
+            if (!session.isPracticeDraft()) {
+                eventPublisher.publishEvent(new AppActivityEvent("SESSION_COMPLETED",
+                        episodeDefinition.slug() + " tentativa #" + session.getAttemptNumber() + " placar=" + scorePercentage + "%"));
+            }
+        }
 
         log.info("[DOSSIER_RELEASED] episode={} attempt={} scorePct={}% ({}/{})",
                 episodeDefinition.slug(), session.getAttemptNumber(), scorePercentage,

@@ -19,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 import br.dev.bielsolosos.naocaio.domain.analytics.repository.CommunityStatsRepository;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
@@ -36,6 +37,7 @@ class EpisodeServiceAccessTest {
     @Mock EpisodeCatalogService catalog;
     @Mock EpisodeTemplateRepository templates;
     @Mock CommunityStatsRepository stats;
+    @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks EpisodeService service;
 
     private EpisodeDefinition definition;

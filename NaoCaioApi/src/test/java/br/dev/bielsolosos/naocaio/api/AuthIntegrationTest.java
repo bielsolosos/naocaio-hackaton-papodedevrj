@@ -153,7 +153,8 @@ class AuthIntegrationTest {
                 .andExpect(status().isForbidden());
 
         users.save(new br.dev.bielsolosos.naocaio.domain.auth.model.UserAccount(
-                java.util.UUID.randomUUID(), "master@naocaio.test", passwordEncoder.encode("master-password-123"), "Master", "MASTER"));
+                java.util.UUID.randomUUID(), "master@naocaio.test", passwordEncoder.encode("master-password-123"), "Master",
+                br.dev.bielsolosos.naocaio.domain.auth.model.UserRole.MASTER));
         String masterJson = mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"master@naocaio.test\",\"password\":\"master-password-123\"}"))
                 .andReturn().getResponse().getContentAsString();

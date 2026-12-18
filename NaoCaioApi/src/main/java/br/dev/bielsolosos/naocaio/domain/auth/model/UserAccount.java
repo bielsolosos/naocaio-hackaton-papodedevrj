@@ -7,6 +7,8 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -22,23 +24,47 @@ public class UserAccount {
     private String email;
     private String passwordHash;
     private String displayName;
-    private String role;
+    private UserRole role;
     private boolean active;
     private Instant createdAt;
     private Instant lastLoginAt;
+    private Set<String> invitedEpisodeSlugs = new HashSet<>();
 
-    public UserAccount(UUID id, String email, String displayName, String role) {
+    public UserAccount(UUID id, String email, String displayName, UserRole role) {
         this(id, email, null, displayName, role);
     }
 
-    public UserAccount(UUID id, String email, String passwordHash, String displayName, String role) {
+    public UserAccount(UUID id, String email, String passwordHash, String displayName, UserRole role) {
         this.id = id;
         this.email = email;
         this.passwordHash = passwordHash;
         this.displayName = displayName;
-        this.role = role;
+        this.role = role != null ? role : UserRole.USER;
         this.active = true;
         this.createdAt = Instant.now();
+    }
+
+    public UserRole getEffectiveRole() {
+        return role != null ? role : UserRole.USER;
+    }
+
+    public void changeRole(UserRole newRole) {
+        this.role = newRole != null ? newRole : UserRole.USER;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public boolean hasBeenInvited(String episodeSlug) {
+        return invitedEpisodeSlugs != null && invitedEpisodeSlugs.contains(episodeSlug);
+    }
+
+    public void markInvited(String episodeSlug) {
+        if (invitedEpisodeSlugs == null) {
+            invitedEpisodeSlugs = new HashSet<>();
+        }
+        invitedEpisodeSlugs.add(episodeSlug);
     }
 
     public void markLoggedIn() {

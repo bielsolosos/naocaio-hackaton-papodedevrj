@@ -1,7 +1,10 @@
 package br.dev.bielsolosos.naocaio.api;
 
+import br.dev.bielsolosos.naocaio.domain.auth.model.UserAccount;
+import br.dev.bielsolosos.naocaio.domain.auth.model.UserRole;
 import br.dev.bielsolosos.naocaio.domain.auth.repository.RefreshTokenRepository;
 import br.dev.bielsolosos.naocaio.domain.auth.repository.UserAccountRepository;
+import br.dev.bielsolosos.naocaio.domain.config.repository.AppConfigRepository;
 import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.EpisodeTemplateRepository;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.GameSessionRepository;
@@ -12,11 +15,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -44,12 +51,19 @@ class BuilderIntegrationTest {
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
 
+    @Autowired
+    private AppConfigRepository appConfigRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     @BeforeEach
     @AfterEach
     void cleanCommunityTemplates() {
         sessionRepository.deleteAll();
         refreshTokenRepository.deleteAll();
         userRepository.deleteAll();
+        appConfigRepository.deleteAll();
         templateRepository.findAll().stream()
                 .filter(t -> !t.isOfficial())
                 .map(EpisodeTemplate::getId)
@@ -62,7 +76,7 @@ class BuilderIntegrationTest {
         mockMvc.perform(get("/api/builder/episodes"))
                 .andExpect(status().isUnauthorized());
 
-        // 2. Cria uma conta USER para acessar o Builder
+        // 2. Cria uma conta USER comum -> 403 no Builder até MASTER liberar como CREATOR
         String authJson = mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -72,7 +86,49 @@ class BuilderIntegrationTest {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
+        String userId = objectMapper.readTree(authJson).get("user").get("id").asString();
         String token = objectMapper.readTree(authJson).get("accessToken").asString();
+
+        mockMvc.perform(get("/api/builder/episodes")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+
+        // 2b. Seed MASTER autentica, configura app_configs e promove builder para CREATOR
+        userRepository.save(new UserAccount(
+                UUID.randomUUID(),
+                "master@naocaio.test",
+                passwordEncoder.encode("master-password-123"),
+                "Master",
+                UserRole.MASTER
+        ));
+        String masterJson = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"master@naocaio.test","password":"master-password-123"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String masterToken = objectMapper.readTree(masterJson).get("accessToken").asString();
+
+        mockMvc.perform(put("/api/admin/config")
+                        .header("Authorization", "Bearer " + masterToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"discordWebhookUrl":"","discordNotificationsEnabled":false,"emailInvitesEnabled":true}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.emailInvitesEnabled").value(true));
+
+        mockMvc.perform(patch("/api/admin/users/{id}/role", userId)
+                        .header("Authorization", "Bearer " + masterToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"role":"CREATOR"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("CREATOR"));
 
         String draftPayload = """
                 {
