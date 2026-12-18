@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { ArrowRight, CheckCircle2, KeyRound, LogOut, Wrench } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { authFormSchema, type AuthFormValues } from '../../domain/auth/schemas';
 import { useAuth } from '../../shared/auth/AuthContext';
 
@@ -17,6 +17,7 @@ const TAB_OPTIONS: { key: Tab; label: string }[] = [
 export function LoginPage() {
   const { user, login, register, forgotPassword, resetPassword, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [tab, setTab] = useState<Tab>('login');
   const [status, setStatus] = useState('');
   const [serverError, setServerError] = useState('');
@@ -38,6 +39,11 @@ export function LoginPage() {
   const mode = watch('mode');
   const isResetStep = mode === 'forgot-reset';
 
+  function returnDestination(fallback: string): string {
+    const from = (location.state as { from?: unknown } | null)?.from;
+    return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : fallback;
+  }
+
   function switchTab(nextTab: Tab) {
     setTab(nextTab);
     setValue('mode', nextTab === 'forgot' ? 'forgot-request' : nextTab);
@@ -54,10 +60,10 @@ export function LoginPage() {
     try {
       if (values.mode === 'login') {
         await login(values.email.trim(), values.password);
-        navigate('/builder');
+        navigate(returnDestination('/'), { replace: true });
       } else if (values.mode === 'register') {
         await register(values.email.trim(), values.password, values.displayName.trim());
-        navigate('/builder');
+        navigate(returnDestination('/simulador'), { replace: true });
       } else if (values.mode === 'forgot-request') {
         const response = await forgotPassword(values.email.trim());
         setStatus(response.message);

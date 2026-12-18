@@ -47,6 +47,12 @@ const OUTCOMES: { value: NonNullable<BuilderChoice['outcome']>; label: string }[
   { value: 'FALSE_ALARM', label: 'FALSE_ALARM (Bloqueou mensagem legítima)' },
 ];
 
+const VISIBILITY_LABELS: Record<EpisodeVisibility, string> = {
+  PRIVATE: 'Privado',
+  UNLISTED: 'Por link',
+  PUBLIC: 'Comunidade',
+};
+
 export function BuilderPreview() {
   const { isAuthenticated, accessToken } = useAuth();
   const navigate = useNavigate();
@@ -62,7 +68,7 @@ export function BuilderPreview() {
   const [selectedNodeId, setSelectedNodeId] = useState<string>('n1');
 
   const [editingTemplate, setEditingTemplate] = useState<BuilderTemplateSummary | null>(null);
-  const [visibility, setVisibility] = useState<EpisodeVisibility>('PUBLIC');
+  const [visibility, setVisibility] = useState<EpisodeVisibility>('PRIVATE');
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [myTemplates, setMyTemplates] = useState<BuilderTemplateSummary[]>([]);
   const [report, setReport] = useState<ValidationReport | null>(null);
@@ -97,6 +103,7 @@ export function BuilderPreview() {
         </p>
         <Link
           to="/entrar"
+          state={{ from: '/builder' }}
           className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-[var(--brand-teal)] px-5 py-3 text-sm font-bold text-white"
         >
           <span>Entrar para criar</span>
@@ -441,6 +448,7 @@ export function BuilderPreview() {
               type="button"
               onClick={() => {
                 setEditingTemplate(null);
+                setVisibility('PRIVATE');
                 applyDefinition(createBlankDefinition());
                 setSelectedThreadIdx(0);
                 setSelectedNodeId('n1');
@@ -454,6 +462,7 @@ export function BuilderPreview() {
               type="button"
               onClick={() => {
                 setEditingTemplate(null);
+                setVisibility('PRIVATE');
                 applyDefinition(createPixAnd2FaTemplate());
                 setSelectedThreadIdx(1);
                 setSelectedNodeId('n1');
@@ -528,16 +537,23 @@ export function BuilderPreview() {
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="text-xs font-bold text-[var(--ink-secondary)]">Visibilidade</label>
+              <label className="text-xs font-bold text-[var(--ink-secondary)]">Quem pode encontrar e jogar?</label>
               <select
                 value={visibility}
                 onChange={(e) => setVisibility(e.target.value as EpisodeVisibility)}
                 className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
               >
-                <option value="PUBLIC">Público — aparece no Feed & Leaderboard da comunidade</option>
-                <option value="UNLISTED">Não listado — acessível apenas pelo link direto</option>
-                <option value="PRIVATE">Privado — somente você pode jogar</option>
+                <option value="PRIVATE">Privado — só você pode jogar</option>
+                <option value="UNLISTED">Por link — não aparece na comunidade; exige login</option>
+                <option value="PUBLIC">Comunidade — aparece para todos; exige login para jogar</option>
               </select>
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                {visibility === 'PRIVATE'
+                  ? 'Seus cenários começam privados. Você pode testar no celular sem publicar para outras pessoas.'
+                  : visibility === 'UNLISTED'
+                    ? 'Só quem receber o link encontrará este cenário; a pessoa também precisará entrar na conta.'
+                    : 'O cenário ficará visível na Comunidade e poderá ser jogado por qualquer pessoa com conta.'}
+              </p>
             </div>
           </div>
         )}
@@ -1303,7 +1319,13 @@ export function BuilderPreview() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--brand-teal)] px-4 py-2.5 text-xs font-bold text-white hover:opacity-95 disabled:opacity-50"
             >
               <Rocket className="h-4 w-4" />
-              <span>Publicar Episódio</span>
+              <span>
+                {visibility === 'PUBLIC'
+                  ? 'Publicar na Comunidade'
+                  : visibility === 'UNLISTED'
+                    ? 'Publicar com link'
+                    : 'Disponibilizar só para mim'}
+              </span>
             </button>
           )}
         </div>
@@ -1348,7 +1370,7 @@ export function BuilderPreview() {
           <h2 className="font-display text-lg font-extrabold text-[var(--ink-primary)]">
             Meus Episódios Criados
           </h2>
-          <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-secondary)]">
+              <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-secondary)]">
             <GitBranch className="h-3.5 w-3.5" />
             Somente você pode editar seus episódios
           </span>
@@ -1383,7 +1405,7 @@ export function BuilderPreview() {
                         : 'bg-white text-[var(--ink-secondary)]'
                     }`}
                   >
-                    {item.status} · {item.visibility}
+                    {item.status === 'PUBLISHED' ? 'Publicado' : 'Rascunho'} · {VISIBILITY_LABELS[item.visibility]}
                   </span>
 
                   {item.status === 'PUBLISHED' && (

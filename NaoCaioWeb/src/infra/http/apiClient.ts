@@ -2,6 +2,13 @@ import axios from 'axios';
 
 const AUTH_STORAGE_KEY = 'naocaio_auth_v1';
 
+export class ApiError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL ?? '',
   headers: { 'Content-Type': 'application/json' },
@@ -24,7 +31,7 @@ apiClient.interceptors.response.use(
     if (axios.isAxiosError(error)) {
       const data = error.response?.data as { detail?: string; message?: string } | undefined;
       const message = data?.detail ?? data?.message ?? error.message ?? 'Falha ao comunicar com a API.';
-      return Promise.reject(new Error(message));
+      return Promise.reject(new ApiError(message, error.response?.status));
     }
     return Promise.reject(error);
   },

@@ -6,8 +6,11 @@ import {
   Lock,
   MessageCircle,
   MessageSquareText,
+  Play,
+  Smartphone,
 } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { ApiError } from '../../infra/http/apiClient';
 import type { EpisodeRepository, SessionSnapshot } from '../../domain/episode/EpisodeRepository';
 import type { ActiveZapThread, FinalDossier, SmsMessage } from '../../domain/episode/types';
 import {
@@ -60,13 +63,19 @@ function saveSessionMeta(sessionId: string | null, episodeSlug?: string): void {
 
 export function PhoneSimulator() {
   const { isAuthenticated } = useAuth();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedSlug = searchParams.get('episode') || 'sexta-feira-no-zap';
   const requestedDraftId = searchParams.get('draftId') || undefined;
 
   const repoRef = useRef<EpisodeRepository>(httpEpisodeRepository);
+  const initialBootRef = useRef(false);
   const [catalog, setCatalog] = useState<EpisodeCatalogItem[]>([]);
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
+  const [selectedSlug, setSelectedSlug] = useState(requestedSlug);
+  const [confirmExit, setConfirmExit] = useState(false);
   const [authRequiredMsg, setAuthRequiredMsg] = useState<string | null>(null);
+  const [bootError, setBootError] = useState<string | null>(null);
   const [backendMode, setBackendMode] = useState<'api' | 'local'>('api');
   const [session, setSession] = useState<SessionSnapshot | null>(null);
   const [screen, setScreen] = useState<PhoneScreen>({ kind: 'zap-list' });
@@ -77,12 +86,19 @@ export function PhoneSimulator() {
   const [dossier, setDossier] = useState<FinalDossier | null>(null);
 
   useEffect(() => {
-    fetchEpisodeCatalog().then(setCatalog);
+    fetchEpisodeCatalog()
+      .then(setCatalog)
+      .finally(() => setCatalogLoaded(true));
   }, []);
+
+  useEffect(() => {
+    setSelectedSlug(requestedSlug);
+  }, [requestedSlug]);
 
   const bootSession = useCallback(
     async (forceNew = false, targetSlug = requestedSlug, targetDraftId = requestedDraftId) => {
       setAuthRequiredMsg(null);
+      setBootError(null);
       const sessionKey = targetDraftId ? `draft:${targetDraftId}` : targetSlug;
       try {
         const saved = forceNew ? null : readSavedSession();
@@ -104,8 +120,12 @@ export function PhoneSimulator() {
         setSession(snap);
       } catch (err) {
         const msg = err instanceof Error ? err.message : '';
-        if (msg.includes('(401)')) {
-          setAuthRequiredMsg('Este episódio da comunidade exige login para jogar.');
+        if (err instanceof ApiError && err.status === 401) {
+          setAuthRequiredMsg(msg || 'Este episódio da comunidade exige login para jogar.');
+          return;
+        }
+        if (err instanceof ApiError && err.status) {
+          setBootError(`Não foi possível carregar este episódio (erro ${err.status}). ${msg}`);
           return;
         }
         saveSessionMeta(null);
@@ -124,8 +144,19 @@ export function PhoneSimulator() {
   );
 
   useEffect(() => {
-    void bootSession();
-  }, [bootSession]);
+    if (!catalogLoaded || initialBootRef.current) return;
+    initialBootRef.current = true;
+
+    const saved = readSavedSession();
+    if (requestedDraftId) {
+      void bootSession(true, requestedSlug, requestedDraftId);
+    } else if (saved?.episodeSlug === requestedSlug) {
+      void bootSession();
+    } else if (requestedSlug !== 'sexta-feira-no-zap' && !catalog.some((item) => item.slug === requestedSlug)) {
+      // Deep links to unlisted episodes are intentionally absent from the public catalog.
+      void bootSession(true, requestedSlug);
+    }
+  }, [bootSession, catalog, catalogLoaded, requestedDraftId, requestedSlug]);
 
   if (authRequiredMsg) {
     return (
@@ -138,9 +169,10 @@ export function PhoneSimulator() {
         <div className="mt-5 flex flex-wrap justify-center gap-2.5">
           <Link
             to="/entrar"
+            state={{ from: `${location.pathname}${location.search}` }}
             className="rounded-xl bg-[var(--brand-teal)] px-4 py-2.5 text-sm font-bold text-white"
           >
-            Entrar sem senha
+            Entrar na conta
           </Link>
           <button
             type="button"
@@ -154,14 +186,94 @@ export function PhoneSimulator() {
     );
   }
 
+  if (bootError) {
+    return (
+      <div className="mx-auto max-w-md rounded-3xl border border-[var(--border-subtle)] bg-white p-6 text-center shadow-sm">
+        <h2 className="font-display text-xl font-extrabold text-[var(--ink-primary)]">Não conseguimos abrir o treino</h2>
+        <p className="mt-2 text-sm text-[var(--ink-secondary)]">{bootError}</p>
+        <button type="button" onClick={() => void bootSession()} className="mt-5 rounded-xl bg-[var(--brand-teal)] px-4 py-2.5 text-sm font-bold text-white">
+          Tentar novamente
+        </button>
+      </div>
+    );
+  }
+
   if (dossier) {
-    return <DossierFlashcards dossier={dossier} onReplay={() => void bootSession(true)} />;
+    return <DossierFlashcards dossier={dossier} onReplay={() => void bootSession(true)} onChooseEpisode={returnToSelection} />;
   }
 
   if (!session) {
+    if (!catalogLoaded) {
+      return (
+        <div className="mx-auto max-w-md py-16 text-center text-sm text-[var(--ink-secondary)]">
+          Preparando seus treinos...
+        </div>
+      );
+    }
+
+    const selectedEpisode = catalog.find((item) => item.slug === selectedSlug);
+    const selectedEpisodeIsLocked = Boolean(selectedEpisode && !selectedEpisode.official && !isAuthenticated);
+
     return (
-      <div className="mx-auto max-w-md py-16 text-center text-sm text-[var(--ink-secondary)]">
-        Carregando episódio...
+      <div className="mx-auto max-w-3xl space-y-5">
+        <section className="rounded-3xl border border-[var(--border-subtle)] bg-white p-6 shadow-sm sm:p-8">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-teal-soft)] px-3 py-1 text-xs font-bold text-[var(--brand-teal)]">
+            <Smartphone className="h-3.5 w-3.5" />Treino sem cadastro
+          </span>
+          <h1 className="font-display mt-3 text-2xl font-extrabold text-[var(--ink-primary)]">Escolha seu treino</h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
+            Você vai investigar uma conversa e receber um Dossiê com dicas práticas. Depois de começar, o episódio fica travado até você concluir ou sair do treino.
+          </p>
+
+          {catalog.length === 0 ? (
+            <p className="mt-5 rounded-2xl bg-[var(--bg-canvas)] p-4 text-sm text-[var(--ink-secondary)]">Nenhum treino está disponível no momento.</p>
+          ) : (
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              {catalog.map((episode) => {
+                const active = episode.slug === selectedSlug;
+                const locked = !episode.official && !isAuthenticated;
+                return (
+                  <button
+                    key={episode.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setSelectedSlug(episode.slug);
+                      setSearchParams({ episode: episode.slug });
+                    }}
+                    className={`rounded-2xl border p-4 text-left transition ${active ? 'border-[var(--brand-teal)] bg-[var(--brand-teal-soft)]/40 ring-1 ring-[var(--brand-teal)]' : 'border-[var(--border-subtle)] bg-white hover:border-[var(--brand-teal)]'}`}
+                  >
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${episode.official ? 'bg-[var(--brand-teal-soft)] text-[var(--brand-teal)]' : 'bg-[var(--bg-canvas)] text-[var(--ink-secondary)]'}`}>
+                      {locked && <Lock className="h-3 w-3" />}
+                      {episode.official ? 'Oficial' : 'Comunidade'}
+                    </span>
+                    <span className="mt-2 block font-display text-base font-extrabold text-[var(--ink-primary)]">{episode.title}</span>
+                    <span className="mt-1 block text-xs leading-relaxed text-[var(--ink-secondary)]">{episode.subtitle}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {selectedEpisodeIsLocked ? (
+            <Link
+              to="/entrar"
+              state={{ from: `${location.pathname}?episode=${encodeURIComponent(selectedSlug)}` }}
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--ink-primary)] px-5 py-3 text-sm font-bold text-white sm:w-auto"
+            >
+              <Lock className="h-4 w-4" />Entrar para jogar este cenário
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled={!selectedEpisode}
+              onClick={() => void bootSession(true, selectedSlug)}
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--brand-teal)] px-5 py-3 text-sm font-bold text-white disabled:opacity-50 sm:w-auto"
+            >
+              <Play className="h-4 w-4" />Começar treino
+            </button>
+          )}
+        </section>
       </div>
     );
   }
@@ -224,10 +336,20 @@ export function PhoneSimulator() {
     setDossier(loaded);
   }
 
+  function returnToSelection() {
+    saveSessionMeta(null);
+    setSession(null);
+    setActiveThread(null);
+    setDossier(null);
+    setSmsPush(null);
+    setConfirmExit(false);
+    setSearchParams({});
+  }
+
   return (
     <div className="mx-auto flex max-w-2xl flex-col items-center gap-5">
       <div className="w-full text-center">
-        <div className="inline-flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <p className="text-xs font-bold uppercase tracking-wider text-[var(--brand-teal)]">
             Episódio 1 · {session.episodeTitle} ({session.resolvedCount}/{session.totalDecisionCount}{' '}
             decisões)
@@ -249,36 +371,21 @@ export function PhoneSimulator() {
             Modo Treino de Rascunho — não entra nas estatísticas globais
           </p>
         )}
-
-        {catalog.length > 1 && (
-          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-            {catalog.map((item) => {
-              const active = item.slug === requestedSlug;
-              const locked = !item.official && !isAuthenticated;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setSearchParams({ episode: item.slug })}
-                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition ${
-                    active
-                      ? 'bg-[var(--brand-teal)] text-white'
-                      : 'border border-[var(--border-subtle)] bg-white text-[var(--ink-secondary)] hover:border-[var(--brand-teal)]'
-                  }`}
-                >
-                  {locked && <Lock className="h-3 w-3" />}
-                  <span>{item.title}</span>
-                  {!item.official && (
-                    <span className="rounded bg-black/10 px-1.5 py-0.5 text-[10px]">
-                      Comunidade
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <button type="button" onClick={() => setConfirmExit(true)} className="mx-auto mt-3 inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--ink-secondary)] hover:border-[var(--brand-teal)] hover:text-[var(--ink-primary)]">
+          <Lock className="h-3.5 w-3.5" />Sair e escolher outro treino
+        </button>
       </div>
+
+      {confirmExit && (
+        <div role="alertdialog" aria-modal="true" aria-labelledby="exit-training-title" className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-white p-5 text-center shadow-lg">
+          <h2 id="exit-training-title" className="font-display text-base font-extrabold">Sair deste treino?</h2>
+          <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">A partida atual será encerrada. Você poderá escolher outro episódio depois.</p>
+          <div className="mt-4 flex justify-center gap-2">
+            <button type="button" onClick={() => setConfirmExit(false)} className="rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-xs font-bold">Continuar jogando</button>
+            <button type="button" onClick={returnToSelection} className="rounded-xl bg-[var(--alert-coral)] px-4 py-2 text-xs font-bold text-white">Sair do treino</button>
+          </div>
+        </div>
+      )}
 
       {allResolved && (
         <button

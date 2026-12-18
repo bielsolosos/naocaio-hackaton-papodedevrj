@@ -138,6 +138,7 @@ class BuilderIntegrationTest {
 
         // 3. Salva rascunho e publica
         String draftJson = mockMvc.perform(post("/api/builder/episodes/draft")
+                        .param("visibility", "PUBLIC")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(draftPayload))

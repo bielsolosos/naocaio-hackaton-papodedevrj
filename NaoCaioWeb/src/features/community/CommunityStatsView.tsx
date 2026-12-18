@@ -71,7 +71,7 @@ export function CommunityStatsView() {
                   : 'bg-amber-100 text-amber-900'
               }`}
             >
-              {source === 'api' ? 'Dados Reais · Postgres' : 'Demo Offline (API desligada)'}
+              {source === 'api' ? 'Dados ao vivo · API' : 'Dados de demonstração · offline'}
             </span>
             <button
               type="button"
@@ -225,6 +225,7 @@ export function CommunityStatsView() {
                         ? '/entrar'
                         : `/simulador?episode=${encodeURIComponent(ep.slug)}`
                     }
+                    state={locked ? { from: `/simulador?episode=${encodeURIComponent(ep.slug)}` } : undefined}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--brand-teal)] px-3.5 py-2 text-xs font-bold text-white hover:opacity-95"
                   >
                     {locked ? <Lock className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}

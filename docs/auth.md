@@ -17,6 +17,8 @@ O OTP é armazenado como hash BCrypt e enviado por `OtpDeliveryChannel`: Resend 
 
 Configure `AUTH_MASTER_EMAIL` e `AUTH_MASTER_PASSWORD` no ambiente do servidor para criar, no startup, uma conta `MASTER` caso o e-mail ainda não exista. A senha nunca é gravada em texto puro. `/api/admin/**` requer `ROLE_MASTER`; endpoints disponíveis: `GET /api/admin/overview` e `POST /api/admin/episodes/{id}/promote`.
 
+Veja [product-navigation.md](product-navigation.md) para a matriz de acesso e as regras de visibilidade dos cenários.
+
 ## Configuração
 
 | Variável | Finalidade |

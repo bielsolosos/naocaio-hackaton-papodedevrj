@@ -18,6 +18,11 @@ export interface EpisodeCatalogItem {
   official: boolean;
 }
 
+interface ApiEpisodeCatalogItem extends Omit<EpisodeCatalogItem, 'official'> {
+  official?: boolean;
+  isOfficial?: boolean;
+}
+
 function getStoredAccessToken(): string | null {
   try {
     const raw = localStorage.getItem(AUTH_STORAGE_KEY);
@@ -53,7 +58,11 @@ async function requestJson<T>(path: string, init?: { method?: string; body?: str
 
 export async function fetchEpisodeCatalog(): Promise<EpisodeCatalogItem[]> {
   try {
-    return await requestJson<EpisodeCatalogItem[]>('/api/episodes');
+    const items = await requestJson<ApiEpisodeCatalogItem[]>('/api/episodes');
+    return items.map(({ official, isOfficial, ...item }) => ({
+      ...item,
+      official: official ?? isOfficial ?? false,
+    }));
   } catch {
     return [
       {

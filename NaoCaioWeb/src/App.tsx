@@ -1,11 +1,11 @@
 import { lazy, Suspense } from 'react';
-import { BarChart3, LogIn, Radio, Smartphone, UserCheck, Wrench } from 'lucide-react';
+import { BarChart3, LogIn, ShieldCheck, Smartphone, UserCheck, Wrench } from 'lucide-react';
 import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { BuilderPreview } from './features/builder/BuilderPreview';
 import { CommunityStatsView } from './features/community/CommunityStatsView';
+import { AdminPage } from './features/admin/AdminPage';
 import { LandingPage } from './features/landing/LandingPage';
 import { PhoneSimulator } from './features/phone/PhoneSimulator';
-import { RadarPreview } from './features/radar/RadarPreview';
 import { Logo } from './shared/Logo';
 import { useAuth } from './shared/auth/AuthContext';
 import { useFontScale, type FontScale } from './shared/hooks/useFontScale';
@@ -23,7 +23,7 @@ export function App() {
   const { user } = useAuth();
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+    `inline-flex items-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold transition sm:px-3.5 ${
       isActive
         ? 'bg-[var(--brand-teal)] text-white'
         : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-canvas)]'
@@ -38,22 +38,24 @@ export function App() {
           </Link>
 
           <nav className="flex items-center gap-1.5" aria-label="Navegação principal">
-            <NavLink to="/simulador" className={navClass}>
+            <NavLink to="/simulador" aria-label="Treinar" className={navClass}>
               <Smartphone className="h-4 w-4" />
-              <span>Simulador</span>
+              <span className="hidden sm:inline">Treinar</span>
             </NavLink>
-            <NavLink to="/radar" className={navClass}>
-              <Radio className="h-4 w-4" />
-              <span>Radar</span>
-            </NavLink>
-            <NavLink to="/builder" className={navClass}>
+            <NavLink to="/builder" aria-label="Criar cenário" className={navClass}>
               <Wrench className="h-4 w-4" />
-              <span>Builder</span>
+              <span className="hidden sm:inline">Criar</span>
             </NavLink>
-            <NavLink to="/estatisticas" className={navClass}>
+            <NavLink to="/estatisticas" aria-label="Comunidade" className={navClass}>
               <BarChart3 className="h-4 w-4" />
-              <span>Estatísticas</span>
+              <span className="hidden sm:inline">Comunidade</span>
             </NavLink>
+            {user?.role === 'MASTER' && (
+              <NavLink to="/admin" aria-label="Curadoria" className={navClass}>
+                <ShieldCheck className="h-4 w-4" />
+                <span className="hidden sm:inline">Curadoria</span>
+              </NavLink>
+            )}
           </nav>
 
           <div className="flex items-center gap-2">
@@ -81,16 +83,16 @@ export function App() {
               ))}
             </div>
 
-            <NavLink to="/entrar" className={navClass}>
+            <NavLink to="/entrar" aria-label={user ? `Conta de ${user.displayName}` : 'Entrar'} className={navClass}>
               {user ? (
                 <>
                   <UserCheck className="h-4 w-4" />
-                  <span>{user.displayName}</span>
+                  <span className="hidden max-w-28 truncate sm:inline">{user.displayName}</span>
                 </>
               ) : (
                 <>
                   <LogIn className="h-4 w-4" />
-                  <span>Entrar</span>
+                  <span className="hidden sm:inline">Entrar</span>
                 </>
               )}
             </NavLink>
@@ -102,9 +104,9 @@ export function App() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/simulador" element={<PhoneSimulator />} />
-          <Route path="/radar" element={<RadarPreview />} />
           <Route path="/builder" element={<BuilderPreview />} />
           <Route path="/estatisticas" element={<CommunityStatsView />} />
+          <Route path="/admin" element={<AdminPage />} />
           <Route path="/entrar" element={<Suspense fallback={<p className="py-12 text-center text-sm text-[var(--ink-secondary)]">Carregando...</p>}><LoginPage /></Suspense>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

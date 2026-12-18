@@ -5,6 +5,8 @@ NaoCaioWeb/node_modules/
 # Build outputs
 dist/
 NaoCaioWeb/dist/
+NaoCaioWeb/test-results/
+NaoCaioWeb/playwright-report/
 NaoCaioApi/target/
 
 # Environment & local DB
@@ -21,3 +23,7 @@ NaoCaioApi/target/
 *.log
 logs/
 NaoCaioApi/logs/
+
+# Local agent skills installed for this workspace
+.agents/skills/
+skills-lock.json

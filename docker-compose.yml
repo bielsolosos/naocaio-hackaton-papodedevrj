@@ -26,7 +26,7 @@ services:
       MONGODB_URI: mongodb://mongo:27017/naocaio
       PORT: 8080
       LOG_FILE: /app/logs/nac-api.log
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,https://hacakton-coisadedevrj.bielsolosos.dev.br}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,https://hacakton-coisadedevrj.bielsolosos.dev.br}
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-naocaio-dev-jwt-secret-key-minimo-32-caracteres-2026}
       AUTH_OTP_DELIVERY_ENABLED: ${AUTH_OTP_DELIVERY_ENABLED:-false}
       AUTH_MASTER_EMAIL: ${AUTH_MASTER_EMAIL:-}

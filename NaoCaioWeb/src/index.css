@@ -65,3 +65,24 @@ html[data-a11y="large"] .a11y-card {
 .typing-dot:nth-child(3) {
   animation-delay: 0.32s;
 }
+
+@keyframes route-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+main > * {
+  animation: route-enter 180ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main > * {
+    animation: none;
+  }
+}

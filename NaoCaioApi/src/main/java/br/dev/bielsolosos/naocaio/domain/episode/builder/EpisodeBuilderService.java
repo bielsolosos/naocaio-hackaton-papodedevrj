@@ -76,7 +76,7 @@ public class EpisodeBuilderService {
                 slug,
                 nextRevision,
                 Status.DRAFT,
-                visibility != null ? visibility : Visibility.PUBLIC,
+                visibility != null ? visibility : Visibility.PRIVATE,
                 normalized.title(),
                 normalized.subtitle(),
                 false,

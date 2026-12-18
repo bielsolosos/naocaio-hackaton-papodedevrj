@@ -29,7 +29,7 @@ logging:
 
 naocaio:
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,https://hacakton-coisadedevrj.bielsolosos.dev.br}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,https://hacakton-coisadedevrj.bielsolosos.dev.br}
   auth:
     jwt-secret: ${AUTH_JWT_SECRET:naocaio-dev-jwt-secret-key-minimo-32-caracteres-2026}
     access-token-expiration-ms: ${AUTH_ACCESS_TOKEN_EXPIRATION_MS:900000}

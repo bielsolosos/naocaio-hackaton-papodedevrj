@@ -17,18 +17,18 @@ export function RadarPreview({ repository = localRadarRepository }: RadarPreview
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--clue-amber-soft)] px-3 py-1 text-xs font-bold text-[var(--clue-amber)]">
             <Radio className="h-3.5 w-3.5" />
-            Motor Radar (será conectado aos coletores OOP do NaoCaioApi em Java)
+            Radar demonstrativo · fontes curadas
           </span>
           <span className="font-mono-code rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
-            STATUS: CURATED_FALLBACK
+            EXEMPLOS PARA TREINO
           </span>
         </div>
         <h2 className="font-display mt-3 text-2xl font-extrabold text-[var(--ink-primary)]">
           Radar de Golpes em Alta
         </h2>
         <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
-          Coletores públicos de RSS + fallback curado com status explícito (sem mascarar falhas como
-          zero resultados), prontos para gerar rascunhos de cenário no Builder.
+          Exemplos de alertas selecionados para transformar notícias em exercícios práticos. A coleta
+          automática de notícias ainda não está ativa.
         </p>
       </div>
 

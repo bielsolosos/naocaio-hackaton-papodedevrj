@@ -80,7 +80,7 @@ export function LandingPage() {
                   className="inline-flex items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-white px-4 py-3.5 text-sm font-bold text-[var(--ink-primary)] transition hover:bg-[var(--bg-canvas)]"
                 >
                   <LogIn className="h-4 w-4 text-[var(--brand-teal)]" />
-                  <span>Entrar sem senha</span>
+                  <span>Entrar na conta</span>
                 </Link>
               )}
             </div>
@@ -91,7 +91,7 @@ export function LandingPage() {
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[var(--ink-secondary)]">
                 <BarChart3 className="h-4 w-4 text-[var(--brand-teal)]" />
-                Impacto medido na prática
+                Aprendizado da comunidade
               </span>
               <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
                 {source === "api" ? "Dados ao vivo" : "Prévia local"}
@@ -112,7 +112,7 @@ export function LandingPage() {
               </div>
               <div className="rounded-2xl bg-white p-3.5">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-secondary)]">
-                  Após Dossiê
+                  Rejogadas
                 </p>
                 <p className="font-display mt-1 text-2xl font-extrabold text-[var(--brand-teal)]">
                   {summary?.retrySuccessPercentage

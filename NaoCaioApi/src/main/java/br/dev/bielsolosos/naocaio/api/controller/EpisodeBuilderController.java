@@ -39,7 +39,7 @@ public class EpisodeBuilderController {
     @PostMapping("/draft")
     public BuilderTemplateSummary saveDraft(
             @AuthenticationPrincipal AuthenticatedUser user,
-            @RequestParam(required = false, defaultValue = "PUBLIC") Visibility visibility,
+            @RequestParam(required = false, defaultValue = "PRIVATE") Visibility visibility,
             @RequestBody EpisodeDefinition definition
     ) {
         return builderService.saveDraft(user.getId(), user.getDisplayName(), definition, visibility);

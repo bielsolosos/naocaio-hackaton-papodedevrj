@@ -1,6 +1,7 @@
 package br.dev.bielsolosos.naocaio.api.controller;
 
 import br.dev.bielsolosos.naocaio.core.exception.ResourceNotFoundException;
+import br.dev.bielsolosos.naocaio.core.exception.BusinessRuleException;
 import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.EpisodeTemplateRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,11 @@ public class AdminController {
     public EpisodeTemplate promote(@PathVariable UUID id) {
         EpisodeTemplate template = templates.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Episódio não encontrado."));
+        if (template.getStatus() != EpisodeTemplate.Status.PUBLISHED
+                || template.getEffectiveVisibility() != EpisodeTemplate.Visibility.PUBLIC
+                || template.isOfficial()) {
+            throw new BusinessRuleException("Somente episódios públicos publicados da comunidade podem ser promovidos.");
+        }
         template.markOfficial();
         return templates.save(template);
     }

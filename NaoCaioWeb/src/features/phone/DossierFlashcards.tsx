@@ -19,9 +19,10 @@ import { useAuth } from '../../shared/auth/AuthContext';
 interface DossierFlashcardsProps {
   dossier: FinalDossier;
   onReplay: () => void;
+  onChooseEpisode: () => void;
 }
 
-export function DossierFlashcards({ dossier, onReplay }: DossierFlashcardsProps) {
+export function DossierFlashcards({ dossier, onReplay, onChooseEpisode }: DossierFlashcardsProps) {
   const { isAuthenticated } = useAuth();
   // index 0..cards.length-1 = flashcards; cards.length = final summary card
   const [step, setStep] = useState(0);
@@ -199,6 +200,9 @@ export function DossierFlashcards({ dossier, onReplay }: DossierFlashcardsProps)
               <span>Jogar de novo</span>
             </button>
           </div>
+          <button type="button" onClick={onChooseEpisode} className="mt-3 w-full rounded-xl px-4 py-2 text-xs font-bold text-[var(--brand-teal)] hover:bg-[var(--brand-teal-soft)]">
+            Escolher outro treino
+          </button>
 
           {!isAuthenticated && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-xs">
@@ -207,11 +211,12 @@ export function DossierFlashcards({ dossier, onReplay }: DossierFlashcardsProps)
                   Salve seu histórico e crie novos cenários
                 </p>
                 <p className="text-[var(--ink-secondary)]">
-                  Entre sem senha usando apenas um e-mail (ou conta demo).
+                  Crie uma conta com e-mail e senha para salvar seu histórico.
                 </p>
               </div>
               <Link
                 to="/entrar"
+                state={{ from: '/simulador' }}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--ink-primary)] px-3.5 py-2 text-xs font-bold text-white hover:opacity-95"
               >
                 <LogIn className="h-3.5 w-3.5" />

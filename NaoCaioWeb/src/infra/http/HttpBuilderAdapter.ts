@@ -167,7 +167,7 @@ export async function getMyBuilderTemplate(
 export async function saveEpisodeDraft(
   accessToken: string,
   definition: BuilderEpisodeDefinition,
-  visibility: EpisodeVisibility = 'PUBLIC',
+  visibility: EpisodeVisibility = 'PRIVATE',
 ): Promise<BuilderTemplateSummary> {
   return requestBuilderJson<BuilderTemplateSummary>(
     `/api/builder/episodes/draft?visibility=${visibility}`,
@@ -183,7 +183,7 @@ export async function updateEpisodeDraft(
   accessToken: string,
   templateId: string,
   definition: BuilderEpisodeDefinition,
-  visibility: EpisodeVisibility = 'PUBLIC',
+  visibility: EpisodeVisibility = 'PRIVATE',
 ): Promise<BuilderTemplateSummary> {
   return requestBuilderJson<BuilderTemplateSummary>(
     `/api/builder/episodes/${templateId}?visibility=${visibility}`,
@@ -199,7 +199,7 @@ export async function createNewEpisodeRevision(
   accessToken: string,
   templateId: string,
   definition: BuilderEpisodeDefinition,
-  visibility: EpisodeVisibility = 'PUBLIC',
+  visibility: EpisodeVisibility = 'PRIVATE',
 ): Promise<BuilderTemplateSummary> {
   return requestBuilderJson<BuilderTemplateSummary>(
     `/api/builder/episodes/${templateId}/new-revision?visibility=${visibility}`,
