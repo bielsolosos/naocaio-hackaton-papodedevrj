@@ -1,5 +1,6 @@
 package br.dev.bielsolosos.naocaio.api.controller;
 
+import br.dev.bielsolosos.naocaio.core.security.AuthenticatedUser;
 import br.dev.bielsolosos.naocaio.domain.episode.builder.EpisodeBuilderService;
 import br.dev.bielsolosos.naocaio.domain.episode.builder.EpisodeBuilderService.BuilderTemplateSummary;
 import br.dev.bielsolosos.naocaio.domain.episode.builder.EpisodeGraphValidator.ValidationReport;
@@ -8,7 +9,6 @@ import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate;
 import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate.Visibility;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -27,49 +27,49 @@ public class EpisodeBuilderController {
     }
 
     @GetMapping
-    public List<BuilderTemplateSummary> listMine(@AuthenticationPrincipal UserDetails userDetails) {
-        return builderService.listMyTemplates(userDetails.getUsername());
+    public List<BuilderTemplateSummary> listMine(@AuthenticationPrincipal AuthenticatedUser user) {
+        return builderService.listMyTemplates(user.getId());
     }
 
     @GetMapping("/{id}")
-    public EpisodeTemplate getMine(@AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID id) {
-        return builderService.getMyTemplate(userDetails.getUsername(), id);
+    public EpisodeTemplate getMine(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
+        return builderService.getMyTemplate(user.getId(), id);
     }
 
     @PostMapping("/draft")
     public BuilderTemplateSummary saveDraft(
-            @AuthenticationPrincipal UserDetails userDetails,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @RequestParam(required = false, defaultValue = "PUBLIC") Visibility visibility,
             @RequestBody EpisodeDefinition definition
     ) {
-        return builderService.saveDraft(userDetails.getUsername(), definition, visibility);
+        return builderService.saveDraft(user.getId(), user.getDisplayName(), definition, visibility);
     }
 
     @PutMapping("/{id}")
     public BuilderTemplateSummary updateDraft(
-            @AuthenticationPrincipal UserDetails userDetails,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable UUID id,
             @RequestParam(required = false) Visibility visibility,
             @RequestBody EpisodeDefinition definition
     ) {
-        return builderService.updateDraft(userDetails.getUsername(), id, definition, visibility);
+        return builderService.updateDraft(user.getId(), id, definition, visibility);
     }
 
     @PostMapping("/{id}/new-revision")
     public BuilderTemplateSummary createNewRevision(
-            @AuthenticationPrincipal UserDetails userDetails,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable UUID id,
             @RequestParam(required = false) Visibility visibility,
             @RequestBody(required = false) EpisodeDefinition definition
     ) {
-        return builderService.createNewRevision(userDetails.getUsername(), id, definition, visibility);
+        return builderService.createNewRevision(user.getId(), user.getDisplayName(), id, definition, visibility);
     }
 
     @PostMapping("/{id}/publish")
     public BuilderTemplateSummary publish(
-            @AuthenticationPrincipal UserDetails userDetails,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable UUID id
     ) {
-        return builderService.publish(userDetails.getUsername(), id);
+        return builderService.publish(user.getId(), id);
     }
 }

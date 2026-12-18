@@ -1,10 +1,10 @@
 package br.dev.bielsolosos.naocaio.domain.auth.service;
 
+import br.dev.bielsolosos.naocaio.core.security.AuthenticatedUser;
 import br.dev.bielsolosos.naocaio.domain.auth.model.UserAccount;
 import br.dev.bielsolosos.naocaio.domain.auth.repository.UserAccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -24,8 +24,10 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .filter(UserAccount::isActive)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado ou inativo."));
 
-        return new User(
+        return new AuthenticatedUser(
+                account.getId(),
                 account.getEmail(),
+                account.getDisplayName(),
                 account.getPasswordHash() == null ? "" : account.getPasswordHash(),
                 List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole()))
         );

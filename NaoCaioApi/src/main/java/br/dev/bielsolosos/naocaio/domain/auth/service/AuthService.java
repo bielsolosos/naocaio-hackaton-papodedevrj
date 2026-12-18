@@ -173,8 +173,8 @@ public class AuthService {
         refreshTokenService.revoke(request.refreshToken());
     }
 
-    public UserProfileResponse getProfile(String email) {
-        UserAccount user = userRepository.findByEmail(normalizeEmail(email))
+    public UserProfileResponse getProfile(UUID userId) {
+        UserAccount user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
         return toProfile(user);
     }

@@ -2,8 +2,6 @@ package br.dev.bielsolosos.naocaio.domain.episode.builder;
 
 import br.dev.bielsolosos.naocaio.core.exception.BusinessRuleException;
 import br.dev.bielsolosos.naocaio.core.exception.ResourceNotFoundException;
-import br.dev.bielsolosos.naocaio.domain.auth.model.UserAccount;
-import br.dev.bielsolosos.naocaio.domain.auth.repository.UserAccountRepository;
 import br.dev.bielsolosos.naocaio.domain.episode.builder.EpisodeGraphValidator.ValidationReport;
 import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition;
 import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate;
@@ -28,16 +26,14 @@ public class EpisodeBuilderService {
 
     private final EpisodeTemplateRepository templateRepository;
     private final GameSessionRepository sessionRepository;
-    private final UserAccountRepository userRepository;
     private final EpisodeGraphValidator validator;
 
     public ValidationReport validate(EpisodeDefinition definition) {
         return validator.validate(definition);
     }
 
-    public List<BuilderTemplateSummary> listMyTemplates(String email) {
-        UserAccount author = requireUser(email);
-        List<EpisodeTemplate> all = templateRepository.findByAuthorUserIdOrderByRevisionDesc(author.getId());
+    public List<BuilderTemplateSummary> listMyTemplates(UUID userId) {
+        List<EpisodeTemplate> all = templateRepository.findByAuthorUserIdOrderByRevisionDesc(userId);
         Map<String, EpisodeTemplate> latestBySlug = new LinkedHashMap<>();
         for (EpisodeTemplate template : all) {
             latestBySlug.merge(template.getSlug(), template,
@@ -48,28 +44,27 @@ public class EpisodeBuilderService {
                 .toList();
     }
 
-    public EpisodeTemplate getMyTemplate(String email, UUID id) {
-        UserAccount author = requireUser(email);
+    public EpisodeTemplate getMyTemplate(UUID userId, UUID id) {
         EpisodeTemplate template = templateRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Episódio não encontrado."));
-        if (!author.getId().equals(template.getAuthorUserId())) {
+        if (!userId.equals(template.getAuthorUserId())) {
             throw new BusinessRuleException("Você não tem permissão para acessar ou editar este episódio.");
         }
         return template;
     }
 
-    public BuilderTemplateSummary saveDraft(String email, EpisodeDefinition definition, Visibility visibility) {
-        UserAccount author = requireUser(email);
+    public BuilderTemplateSummary saveDraft(
+            UUID userId, String authorDisplayName, EpisodeDefinition definition, Visibility visibility) {
         ValidationReport report = validator.validate(definition);
         ensureValid(report);
 
         String slug = definition.slug().trim().toLowerCase();
         EpisodeTemplate latest = templateRepository.findFirstBySlugOrderByRevisionDesc(slug).orElse(null);
-        if (latest != null && (latest.isOfficial() || !author.getId().equals(latest.getAuthorUserId()))) {
+        if (latest != null && (latest.isOfficial() || !userId.equals(latest.getAuthorUserId()))) {
             throw new BusinessRuleException("Este slug já está em uso por outro episódio. Escolha outro slug.");
         }
         if (latest != null && latest.getStatus() == Status.DRAFT) {
-            return updateDraft(email, latest.getId(), definition, visibility);
+            return updateDraft(userId, latest.getId(), definition, visibility);
         }
 
         int nextRevision = latest != null ? latest.getRevision() + 1 : 1;
@@ -85,19 +80,19 @@ public class EpisodeBuilderService {
                 normalized.title(),
                 normalized.subtitle(),
                 false,
-                author.getId(),
-                author.getDisplayName(),
+                userId,
+                authorDisplayName,
                 normalized
         );
         templateRepository.save(draft);
         log.info("[BUILDER_DRAFT_SAVED] slug={} revision={} visibility={} userId={}",
-                slug, nextRevision, draft.getEffectiveVisibility(), author.getId());
+                slug, nextRevision, draft.getEffectiveVisibility(), userId);
         return toSummary(draft);
     }
 
     public BuilderTemplateSummary updateDraft(
-            String email, UUID templateId, EpisodeDefinition definition, Visibility visibility) {
-        EpisodeTemplate existing = getMyTemplate(email, templateId);
+            UUID userId, UUID templateId, EpisodeDefinition definition, Visibility visibility) {
+        EpisodeTemplate existing = getMyTemplate(userId, templateId);
         if (existing.getStatus() != Status.DRAFT) {
             throw new BusinessRuleException("Versões publicadas são imutáveis. Crie uma nova revisão para editar.");
         }
@@ -113,14 +108,14 @@ public class EpisodeBuilderService {
     }
 
     public BuilderTemplateSummary createNewRevision(
-            String email, UUID sourceTemplateId, EpisodeDefinition definition, Visibility visibility) {
-        EpisodeTemplate source = getMyTemplate(email, sourceTemplateId);
-        UserAccount author = requireUser(email);
+            UUID userId, String authorDisplayName, UUID sourceTemplateId,
+            EpisodeDefinition definition, Visibility visibility) {
+        EpisodeTemplate source = getMyTemplate(userId, sourceTemplateId);
 
         EpisodeTemplate latest = templateRepository.findFirstBySlugOrderByRevisionDesc(source.getSlug())
                 .orElse(source);
         if (latest.getStatus() == Status.DRAFT) {
-            return updateDraft(email, latest.getId(),
+            return updateDraft(userId, latest.getId(),
                     definition != null ? definition : latest.getDefinition(),
                     visibility != null ? visibility : latest.getEffectiveVisibility());
         }
@@ -142,18 +137,18 @@ public class EpisodeBuilderService {
                 normalized.title(),
                 normalized.subtitle(),
                 source.isOfficial(),
-                author.getId(),
-                author.getDisplayName(),
+                userId,
+                authorDisplayName,
                 normalized
         );
         templateRepository.save(nextDraft);
         log.info("[BUILDER_NEW_REVISION] slug={} revision={} userId={}",
-                source.getSlug(), nextRevision, author.getId());
+                source.getSlug(), nextRevision, userId);
         return toSummary(nextDraft);
     }
 
-    public BuilderTemplateSummary publish(String email, UUID templateId) {
-        EpisodeTemplate draft = getMyTemplate(email, templateId);
+    public BuilderTemplateSummary publish(UUID userId, UUID templateId) {
+        EpisodeTemplate draft = getMyTemplate(userId, templateId);
         if (draft.getStatus() == Status.PUBLISHED) {
             return toSummary(draft);
         }
@@ -205,11 +200,6 @@ public class EpisodeBuilderService {
                 definition.bankTransactions() != null ? definition.bankTransactions() : List.of(),
                 definition.pixDirectory() != null ? definition.pixDirectory() : List.of()
         );
-    }
-
-    private UserAccount requireUser(String email) {
-        return userRepository.findByEmail(email.trim().toLowerCase())
-                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
     }
 
     private BuilderTemplateSummary toSummary(EpisodeTemplate t) {

@@ -5,8 +5,6 @@ import br.dev.bielsolosos.naocaio.core.exception.BusinessRuleException;
 import br.dev.bielsolosos.naocaio.core.exception.ResourceNotFoundException;
 import br.dev.bielsolosos.naocaio.domain.analytics.repository.CommunityStatsRepository;
 import br.dev.bielsolosos.naocaio.domain.analytics.repository.CommunityStatsRepository.EpisodePlayStatistics;
-import br.dev.bielsolosos.naocaio.domain.auth.model.UserAccount;
-import br.dev.bielsolosos.naocaio.domain.auth.repository.UserAccountRepository;
 import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition;
 import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate;
 import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition.*;
@@ -64,7 +62,6 @@ public class EpisodeService {
     private final EpisodeCatalogService catalogService;
     private final EpisodeTemplateRepository templateRepository;
     private final CommunityStatsRepository communityStatsRepository;
-    private final UserAccountRepository userAccountRepository;
     private final EpisodeStateMachine stateMachine = new EpisodeStateMachine();
 
     /**
@@ -135,12 +132,7 @@ public class EpisodeService {
         return startSession(slug, clientToken, null, null);
     }
 
-    public SessionStateResponse startSession(String slug, String clientToken, String authenticatedEmail) {
-        return startSession(slug, clientToken, null, authenticatedEmail);
-    }
-
-    public SessionStateResponse startSession(String slug, String clientToken, UUID draftId, String authenticatedEmail) {
-        UUID userId = resolveAuthenticatedUserId(authenticatedEmail);
+    public SessionStateResponse startSession(String slug, String clientToken, UUID draftId, UUID userId) {
         boolean practiceDraft = draftId != null;
 
         EpisodeTemplate episodeTemplate;
@@ -195,15 +187,6 @@ public class EpisodeService {
             }
         }
         throw new BusinessRuleException("Não foi possível iniciar a tentativa. Tente novamente.");
-    }
-
-    private UUID resolveAuthenticatedUserId(String authenticatedEmail) {
-        if (authenticatedEmail == null || authenticatedEmail.isBlank()) {
-            return null;
-        }
-        return userAccountRepository.findByEmail(authenticatedEmail.trim().toLowerCase())
-                .map(UserAccount::getId)
-                .orElse(null);
     }
 
     /**
