@@ -1,10 +1,10 @@
 package br.dev.bielsolosos.naocaio.api.controller;
 
 import br.dev.bielsolosos.naocaio.api.model.auth.UserProfileResponse;
+import br.dev.bielsolosos.naocaio.core.security.model.AuthenticatedUser;
 import br.dev.bielsolosos.naocaio.api.model.auth.UpdateDisplayNameRequest;
 import br.dev.bielsolosos.naocaio.api.model.auth.ChangePasswordRequest;
 import br.dev.bielsolosos.naocaio.api.model.auth.TokenResponse;
-import br.dev.bielsolosos.naocaio.core.security.AuthenticatedUser;
 import br.dev.bielsolosos.naocaio.domain.auth.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

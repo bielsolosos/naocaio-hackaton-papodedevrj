@@ -1,5 +1,6 @@
 package br.dev.bielsolosos.naocaio.core.security;
 
+import br.dev.bielsolosos.naocaio.core.security.util.SecurityUtils;
 import br.dev.bielsolosos.naocaio.infrastructure.config.AuthProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.userdetails.User;

@@ -1,5 +1,6 @@
 package br.dev.bielsolosos.naocaio.core.security;
 
+import br.dev.bielsolosos.naocaio.core.security.util.SecurityUtils;
 import br.dev.bielsolosos.naocaio.domain.auth.service.CustomUserDetailsService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

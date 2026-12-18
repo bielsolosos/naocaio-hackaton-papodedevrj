@@ -1,6 +1,6 @@
 package br.dev.bielsolosos.naocaio.domain.auth.service;
 
-import br.dev.bielsolosos.naocaio.core.security.AuthenticatedUser;
+import br.dev.bielsolosos.naocaio.core.security.model.AuthenticatedUser;
 import br.dev.bielsolosos.naocaio.domain.auth.model.UserAccount;
 import br.dev.bielsolosos.naocaio.domain.auth.model.UserRole;
 import br.dev.bielsolosos.naocaio.domain.auth.repository.UserAccountRepository;

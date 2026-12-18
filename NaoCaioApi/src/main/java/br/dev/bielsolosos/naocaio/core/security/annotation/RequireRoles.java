@@ -1,5 +1,6 @@
-package br.dev.bielsolosos.naocaio.core.security;
+package br.dev.bielsolosos.naocaio.core.security.annotation;
 
+import br.dev.bielsolosos.naocaio.core.security.model.AuthenticatedUser;
 import br.dev.bielsolosos.naocaio.domain.auth.model.UserRole;
 
 import java.lang.annotation.ElementType;

@@ -1,4 +1,4 @@
-package br.dev.bielsolosos.naocaio.core.security;
+package br.dev.bielsolosos.naocaio.core.security.model;
 
 import br.dev.bielsolosos.naocaio.domain.auth.model.UserRole;
 import lombok.Getter;

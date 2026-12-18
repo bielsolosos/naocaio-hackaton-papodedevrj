@@ -2,7 +2,7 @@ package br.dev.bielsolosos.naocaio.domain.auth;
 
 import br.dev.bielsolosos.naocaio.api.model.auth.*;
 import br.dev.bielsolosos.naocaio.core.exception.BusinessRuleException;
-import br.dev.bielsolosos.naocaio.core.security.SecurityUtils;
+import br.dev.bielsolosos.naocaio.core.security.util.SecurityUtils;
 import br.dev.bielsolosos.naocaio.domain.auth.delivery.OtpDeliveryChannel;
 import br.dev.bielsolosos.naocaio.domain.auth.model.EmailLoginOtp;
 import br.dev.bielsolosos.naocaio.domain.auth.model.RefreshToken;

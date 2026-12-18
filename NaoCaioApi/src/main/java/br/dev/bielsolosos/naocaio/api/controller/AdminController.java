@@ -1,8 +1,8 @@
 package br.dev.bielsolosos.naocaio.api.controller;
 
 import br.dev.bielsolosos.naocaio.api.model.admin.*;
-import br.dev.bielsolosos.naocaio.core.security.AuthenticatedUser;
-import br.dev.bielsolosos.naocaio.core.security.RequireRoles;
+import br.dev.bielsolosos.naocaio.core.security.annotation.RequireRoles;
+import br.dev.bielsolosos.naocaio.core.security.model.AuthenticatedUser;
 import br.dev.bielsolosos.naocaio.domain.admin.service.AdminService;
 import br.dev.bielsolosos.naocaio.domain.auth.model.UserRole;
 import jakarta.validation.Valid;

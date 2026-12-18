@@ -4,7 +4,7 @@ import br.dev.bielsolosos.naocaio.api.mapper.AuthMapper;
 import br.dev.bielsolosos.naocaio.api.model.auth.*;
 import br.dev.bielsolosos.naocaio.core.exception.BusinessRuleException;
 import br.dev.bielsolosos.naocaio.core.exception.ResourceNotFoundException;
-import br.dev.bielsolosos.naocaio.core.security.SecurityUtils;
+import br.dev.bielsolosos.naocaio.core.security.util.SecurityUtils;
 import br.dev.bielsolosos.naocaio.domain.auth.delivery.OtpDeliveryChannel;
 import br.dev.bielsolosos.naocaio.domain.auth.model.EmailLoginOtp;
 import br.dev.bielsolosos.naocaio.domain.auth.model.RefreshToken;
@@ -65,6 +65,7 @@ public class AuthService {
                 ? deriveDisplayName(email) : request.displayName().trim();
         UserAccount user = userRepository.save(new UserAccount(UUID.randomUUID(), email,
                 passwordEncoder.encode(request.password()), name, UserRole.USER));
+
         eventPublisher.publishEvent(new AppActivityEvent("USER_REGISTERED", "Novo cadastro: " + name + " (" + email + ")"));
         return issueSessionTokens(user, request.clientToken());
     }

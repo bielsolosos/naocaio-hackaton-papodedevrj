@@ -1,5 +1,7 @@
 package br.dev.bielsolosos.naocaio.core.security;
 
+import br.dev.bielsolosos.naocaio.core.security.annotation.RequireRoles;
+import br.dev.bielsolosos.naocaio.core.security.model.AuthenticatedUser;
 import br.dev.bielsolosos.naocaio.domain.auth.model.UserRole;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
