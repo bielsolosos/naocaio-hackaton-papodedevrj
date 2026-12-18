@@ -1,6 +1,6 @@
+import { lazy, Suspense } from 'react';
 import { BarChart3, LogIn, Radio, Smartphone, UserCheck, Wrench } from 'lucide-react';
 import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
-import { LoginPage } from './features/auth/LoginPage';
 import { BuilderPreview } from './features/builder/BuilderPreview';
 import { CommunityStatsView } from './features/community/CommunityStatsView';
 import { LandingPage } from './features/landing/LandingPage';
@@ -9,6 +9,8 @@ import { RadarPreview } from './features/radar/RadarPreview';
 import { Logo } from './shared/Logo';
 import { useAuth } from './shared/auth/AuthContext';
 import { useFontScale, type FontScale } from './shared/hooks/useFontScale';
+
+const LoginPage = lazy(() => import('./features/auth/LoginPage').then((module) => ({ default: module.LoginPage })));
 
 const FONT_OPTIONS: { value: FontScale; label: string; title: string }[] = [
   { value: 'sm', label: 'A-', title: 'Fonte menor' },
@@ -103,7 +105,7 @@ export function App() {
           <Route path="/radar" element={<RadarPreview />} />
           <Route path="/builder" element={<BuilderPreview />} />
           <Route path="/estatisticas" element={<CommunityStatsView />} />
-          <Route path="/entrar" element={<LoginPage />} />
+          <Route path="/entrar" element={<Suspense fallback={<p className="py-12 text-center text-sm text-[var(--ink-secondary)]">Carregando...</p>}><LoginPage /></Suspense>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

@@ -1,17 +1,12 @@
 import type { CommunityAnalyticsSummary } from '../../domain/analytics/types';
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
+import { apiClient } from './apiClient';
 
 export async function fetchCommunityAnalytics(): Promise<{
   data: CommunityAnalyticsSummary;
   source: 'api' | 'mock';
 }> {
   try {
-    const res = await fetch(`${API_BASE}/api/analytics/summary`);
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
-    }
-    const data = (await res.json()) as CommunityAnalyticsSummary;
+    const { data } = await apiClient.get<CommunityAnalyticsSummary>('/api/analytics/summary');
     return { data, source: 'api' };
   } catch {
     return {

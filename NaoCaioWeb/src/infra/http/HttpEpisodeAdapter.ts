@@ -5,10 +5,10 @@ import type {
   PixLookupResult,
   ReplyResult,
 } from '../../domain/episode/types';
+import { apiClient } from './apiClient';
 
 const CLIENT_TOKEN_KEY = 'naocaio_client_token_v1';
 const AUTH_STORAGE_KEY = 'naocaio_auth_v1';
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
 export interface EpisodeCatalogItem {
   id: string;
@@ -40,20 +40,15 @@ function getOrCreateClientToken(): string {
   }
 }
 
-async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+async function requestJson<T>(path: string, init?: { method?: string; body?: string }): Promise<T> {
   const token = getStoredAccessToken();
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init?.headers ?? {}),
-    },
-    ...init,
+  const { data } = await apiClient.request<T>({
+    url: path,
+    method: init?.method ?? 'GET',
+    data: init?.body,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
-  if (!res.ok) {
-    throw new Error(`Erro na API (${res.status}): ${await res.text()}`);
-  }
-  return (await res.json()) as T;
+  return data;
 }
 
 export async function fetchEpisodeCatalog(): Promise<EpisodeCatalogItem[]> {
@@ -138,14 +133,11 @@ export class HttpEpisodeAdapter implements EpisodeRepository {
   }
 
   async markInspectorUsed(sessionId: string, threadId: string): Promise<void> {
-    await fetch(`${API_BASE}/api/sessions/${sessionId}/threads/${threadId}/inspect`, {
-      method: 'POST',
-    });
+    await apiClient.post(`/api/sessions/${sessionId}/threads/${threadId}/inspect`);
   }
 
   async markBankChecked(sessionId: string): Promise<void> {
-    const res = await fetch(`${API_BASE}/api/sessions/${sessionId}/bank/check`, { method: 'POST' });
-    if (!res.ok) throw new Error(`Erro ao registrar consulta ao banco (${res.status})`);
+    await apiClient.post(`/api/sessions/${sessionId}/bank/check`);
   }
 
   async lookupPixKey(sessionId: string, rawKey: string): Promise<PixLookupResult> {

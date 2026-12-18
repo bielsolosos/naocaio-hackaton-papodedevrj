@@ -121,32 +121,21 @@ export interface BuilderTemplateDetail extends BuilderTemplateSummary {
   definition: BuilderEpisodeDefinition;
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
-
 async function requestBuilderJson<T>(
   path: string,
   accessToken: string,
   init?: RequestInit,
 ): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const { data } = await apiClient.request<T>({
+    url: path,
+    method: init?.method ?? 'GET',
+    data: init?.body,
     headers: {
-      'Content-Type': 'application/json',
       Authorization: `Bearer ${accessToken}`,
-      ...(init?.headers ?? {}),
+      ...(init?.headers as Record<string, string> | undefined),
     },
-    ...init,
   });
-  if (!res.ok) {
-    let message = `Erro HTTP ${res.status}`;
-    try {
-      const body = (await res.json()) as { detail?: string; message?: string };
-      message = body.detail ?? body.message ?? message;
-    } catch {
-      // ignore json parse failure
-    }
-    throw new Error(message);
-  }
-  return (await res.json()) as T;
+  return data;
 }
 
 export async function validateEpisodeGraph(
@@ -232,3 +221,4 @@ export async function publishEpisodeDraft(
     { method: 'POST' },
   );
 }
+import { apiClient } from './apiClient';

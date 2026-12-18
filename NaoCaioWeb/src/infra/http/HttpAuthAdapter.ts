@@ -1,6 +1,7 @@
-import type { AuthConfig, SendOtpResponse, TokenResponse, UserProfile } from '../../domain/auth/types';
+import type { AuthConfig, PasswordResetRequestResponse, TokenResponse, UserProfile } from '../../domain/auth/types';
+import { resetRequestResponseSchema, tokenResponseSchema } from '../../domain/auth/schemas';
+import { apiClient } from './apiClient';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 const CLIENT_TOKEN_KEY = 'naocaio_client_token_v1';
 
 function getStoredClientToken(): string | undefined {
@@ -11,69 +12,38 @@ function getStoredClientToken(): string | undefined {
   }
 }
 
-async function parseError(res: Response): Promise<string> {
-  try {
-    const body = (await res.json()) as { detail?: string; message?: string };
-    return body.detail ?? body.message ?? `Erro HTTP ${res.status}`;
-  } catch {
-    return `Erro HTTP ${res.status}`;
-  }
-}
-
-async function requestAuthJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-    ...init,
-  });
-  if (!res.ok) {
-    throw new Error(await parseError(res));
-  }
-  return (await res.json()) as T;
-}
-
 export async function fetchAuthConfig(): Promise<AuthConfig> {
-  return requestAuthJson<AuthConfig>('/api/auth/config');
+  return (await apiClient.get<AuthConfig>('/api/auth/config')).data;
 }
 
 export async function registerAccount(email: string, password: string, displayName: string): Promise<TokenResponse> {
-  return requestAuthJson<TokenResponse>('/api/auth/register', {
-    method: 'POST',
-    body: JSON.stringify({ email, password, displayName, clientToken: getStoredClientToken() }),
-  });
+  const { data } = await apiClient.post('/api/auth/register', { email, password, displayName, clientToken: getStoredClientToken() });
+  return tokenResponseSchema.parse(data);
 }
 
 export async function loginAccount(email: string, password: string): Promise<TokenResponse> {
-  return requestAuthJson<TokenResponse>('/api/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ email, password, clientToken: getStoredClientToken() }),
-  });
+  const { data } = await apiClient.post('/api/auth/login', { email, password, clientToken: getStoredClientToken() });
+  return tokenResponseSchema.parse(data);
 }
 
-export async function requestPasswordReset(email: string): Promise<SendOtpResponse> {
-  return requestAuthJson<SendOtpResponse>('/api/auth/password/forgot', { method: 'POST', body: JSON.stringify({ email }) });
+export async function requestPasswordReset(email: string): Promise<PasswordResetRequestResponse> {
+  const { data } = await apiClient.post('/api/auth/password/forgot', { email });
+  return resetRequestResponseSchema.parse(data);
 }
 
 export async function resetPassword(email: string, code: string, newPassword: string): Promise<void> {
-  await requestAuthJson<void>('/api/auth/password/reset', { method: 'POST', body: JSON.stringify({ email, code, newPassword }) });
+  await apiClient.post<void>('/api/auth/password/reset', { email, code, newPassword });
 }
 
 export async function refreshAuthSession(refreshToken: string): Promise<TokenResponse> {
-  return requestAuthJson<TokenResponse>('/api/auth/refresh', {
-    method: 'POST',
-    body: JSON.stringify({ refreshToken }),
-  });
+  const { data } = await apiClient.post('/api/auth/refresh', { refreshToken });
+  return tokenResponseSchema.parse(data);
 }
 
 export async function fetchCurrentUser(accessToken: string): Promise<UserProfile> {
-  return requestAuthJson<UserProfile>('/api/users/me', {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
+  return (await apiClient.get<UserProfile>('/api/users/me', { headers: { Authorization: `Bearer ${accessToken}` } })).data;
 }
 
 export async function logoutAuthSession(refreshToken: string): Promise<void> {
-  await fetch(`${API_BASE}/api/auth/logout`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refreshToken }),
-  }).catch(() => {});
+  await apiClient.post('/api/auth/logout', { refreshToken }).catch(() => {});
 }

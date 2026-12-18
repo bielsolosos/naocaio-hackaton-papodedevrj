@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { SendOtpResponse, TokenResponse, UserProfile } from '../../domain/auth/types';
+import type { PasswordResetRequestResponse, TokenResponse, UserProfile } from '../../domain/auth/types';
 import {
   fetchCurrentUser,
   logoutAuthSession,
@@ -24,7 +24,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<UserProfile>;
   register: (email: string, password: string, displayName: string) => Promise<UserProfile>;
-  forgotPassword: (email: string) => Promise<SendOtpResponse>;
+  forgotPassword: (email: string) => Promise<PasswordResetRequestResponse>;
   resetPassword: (email: string, code: string, password: string) => Promise<void>;
   refreshProfile: () => Promise<void>;
   logout: () => Promise<void>;

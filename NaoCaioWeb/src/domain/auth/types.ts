@@ -13,7 +13,7 @@ export interface TokenResponse {
   user: UserProfile;
 }
 
-export interface SendOtpResponse {
+export interface PasswordResetRequestResponse {
   message: string;
   expiresInSeconds: number;
   cooldownSeconds: number;
