@@ -4,10 +4,8 @@ import {
   CheckCircle2,
   Copy,
   GitBranch,
-  Landmark,
   Lock,
   MessageCircle,
-  MessageSquareText,
   Play,
   Plus,
   Rocket,
@@ -36,6 +34,9 @@ import {
 } from '../../infra/http/HttpBuilderAdapter';
 import { useAuth } from '../../shared/auth/AuthContext';
 import { GraphVisualMap } from './GraphVisualMap';
+import { BuilderAppsTab } from './BuilderAppsTab';
+import { BuilderDossierTab } from './BuilderDossierTab';
+import { BuilderMetadataTab } from './BuilderMetadataTab';
 import { createBlankDefinition, createPixAnd2FaTemplate } from './builderTemplates';
 
 type BuilderTab = 'meta' | 'graph' | 'apps' | 'dossier' | 'json';
@@ -498,64 +499,25 @@ export function BuilderPreview() {
         </div>
 
         {error && (
-          <div className="mt-4 rounded-2xl border border-[var(--alert-coral)]/40 bg-[var(--alert-coral-soft)] px-4 py-3 text-xs font-semibold text-[var(--alert-coral)]">
+          <div role="alert" className="mt-4 rounded-2xl border border-[var(--alert-coral)]/40 bg-[var(--alert-coral-soft)] px-4 py-3 text-xs font-semibold text-[var(--alert-coral)]">
             {error}
           </div>
         )}
         {successMsg && (
-          <div className="mt-4 rounded-2xl bg-[var(--brand-teal-soft)]/70 px-4 py-3 text-xs font-semibold text-[var(--brand-teal)]">
+          <div role="status" className="mt-4 rounded-2xl bg-[var(--brand-teal-soft)]/70 px-4 py-3 text-xs font-semibold text-[var(--brand-teal)]">
             {successMsg}
           </div>
         )}
 
         {/* ABA 1: METADADOS */}
         {tab === 'meta' && (
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="text-xs font-bold text-[var(--ink-secondary)]">Slug (URL)</label>
-              <input
-                value={definition.slug}
-                disabled={Boolean(editingTemplate)}
-                onChange={(e) => applyDefinition({ ...definition, slug: e.target.value })}
-                className="font-mono-code mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm disabled:opacity-60"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-bold text-[var(--ink-secondary)]">Título do Episódio</label>
-              <input
-                value={definition.title}
-                onChange={(e) => applyDefinition({ ...definition, title: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="text-xs font-bold text-[var(--ink-secondary)]">Subtítulo</label>
-              <input
-                value={definition.subtitle}
-                onChange={(e) => applyDefinition({ ...definition, subtitle: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="text-xs font-bold text-[var(--ink-secondary)]">Quem pode encontrar e jogar?</label>
-              <select
-                value={visibility}
-                onChange={(e) => setVisibility(e.target.value as EpisodeVisibility)}
-                className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
-              >
-                <option value="PRIVATE">Privado — só você pode jogar</option>
-                <option value="UNLISTED">Por link — não aparece na comunidade; exige login</option>
-                <option value="PUBLIC">Comunidade — aparece para todos; exige login para jogar</option>
-              </select>
-              <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                {visibility === 'PRIVATE'
-                  ? 'Seus cenários começam privados. Você pode testar no celular sem publicar para outras pessoas.'
-                  : visibility === 'UNLISTED'
-                    ? 'Só quem receber o link encontrará este cenário; a pessoa também precisará entrar na conta.'
-                    : 'O cenário ficará visível na Comunidade e poderá ser jogado por qualquer pessoa com conta.'}
-              </p>
-            </div>
-          </div>
+          <BuilderMetadataTab
+            definition={definition}
+            visibility={visibility}
+            slugDisabled={Boolean(editingTemplate)}
+            onDefinitionChange={applyDefinition}
+            onVisibilityChange={setVisibility}
+          />
         )}
 
         {/* ABA 2: WORKSPACE 3 COLUNAS (CONVERSAS | NÓS/ESCOLHAS | MAPA VISUAL) */}
@@ -595,7 +557,7 @@ export function BuilderPreview() {
                     <button
                       type="button"
                       onClick={() => handleRemoveThread(idx)}
-                      title="Remover conversa"
+                      aria-label={`Remover conversa ${t.title}`}
                       className="rounded p-1 text-[var(--alert-coral)] hover:bg-[var(--alert-coral-soft)]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -1033,236 +995,15 @@ export function BuilderPreview() {
 
         {/* ABA 3: SMS & BANCO/PIX */}
         {tab === 'apps' && (
-          <div className="mt-5 grid gap-5 lg:grid-cols-2">
-            <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-[var(--ink-primary)]">
-                <MessageSquareText className="h-4 w-4 text-[var(--brand-teal)]" />
-                SMS 2FA em Tempo Real (live2faSms)
-              </span>
-              <label className="flex items-center gap-2 text-xs font-semibold">
-                <input
-                  type="checkbox"
-                  checked={Boolean(definition.live2faSms)}
-                  onChange={(e) =>
-                    applyDefinition({
-                      ...definition,
-                      live2faSms: e.target.checked
-                        ? {
-                            id: 'sms-2fa',
-                            sender: 'BancoFicticio',
-                            senderCode: '28001',
-                            body: 'Codigo: 881209. Nunca compartilhe este codigo.',
-                            timestamp: '10:03',
-                            category: '2FA',
-                            unread: true,
-                          }
-                        : null,
-                    })
-                  }
-                />
-                <span>Ativar SMS 2FA disparado durante o episódio</span>
-              </label>
-              {definition.live2faSms && (
-                <div className="space-y-2">
-                  <input
-                    value={definition.live2faSms.sender}
-                    placeholder="Remetente"
-                    onChange={(e) =>
-                      applyDefinition({
-                        ...definition,
-                        live2faSms: definition.live2faSms
-                          ? { ...definition.live2faSms, sender: e.target.value }
-                          : null,
-                      })
-                    }
-                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-xs"
-                  />
-                  <textarea
-                    rows={2}
-                    value={definition.live2faSms.body}
-                    onChange={(e) =>
-                      applyDefinition({
-                        ...definition,
-                        live2faSms: definition.live2faSms
-                          ? { ...definition.live2faSms, body: e.target.value }
-                          : null,
-                      })
-                    }
-                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-xs"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-[var(--ink-primary)]">
-                  <Landmark className="h-4 w-4 text-[var(--brand-teal)]" />
-                  Chaves Pix Consultáveis ({definition.pixDirectory.length})
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    applyDefinition({
-                      ...definition,
-                      pixDirectory: [
-                        ...definition.pixDirectory,
-                        {
-                          key: 'chave@ficticio.demo',
-                          holderName: 'Titular Fictício',
-                          institution: 'Banco Fictício S.A.',
-                          warning: 'Conta recém-criada suspeita.',
-                        },
-                      ],
-                    })
-                  }
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[var(--brand-teal)]"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Adicionar Pix</span>
-                </button>
-              </div>
-              {definition.pixDirectory.map((pix, idx) => (
-                <div
-                  key={idx}
-                  className="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-white p-3 text-xs"
-                >
-                  <div className="flex gap-2">
-                    <input
-                      value={pix.key}
-                      placeholder="Chave Pix"
-                      onChange={(e) => {
-                        const next = [...definition.pixDirectory];
-                        next[idx] = { ...pix, key: e.target.value };
-                        applyDefinition({ ...definition, pixDirectory: next });
-                      }}
-                      className="font-mono-code flex-1 rounded-lg border border-[var(--border-subtle)] px-2 py-1"
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        applyDefinition({
-                          ...definition,
-                          pixDirectory: definition.pixDirectory.filter((_, i) => i !== idx),
-                        })
-                      }
-                      className="text-[var(--alert-coral)]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                  <input
-                    value={pix.holderName}
-                    placeholder="Titular fictício"
-                    onChange={(e) => {
-                      const next = [...definition.pixDirectory];
-                      next[idx] = { ...pix, holderName: e.target.value };
-                      applyDefinition({ ...definition, pixDirectory: next });
-                    }}
-                    className="w-full rounded-lg border border-[var(--border-subtle)] px-2 py-1"
-                  />
-                  <input
-                    value={pix.warning}
-                    placeholder="Alerta exibido no App do Banco"
-                    onChange={(e) => {
-                      const next = [...definition.pixDirectory];
-                      next[idx] = { ...pix, warning: e.target.value };
-                      applyDefinition({ ...definition, pixDirectory: next });
-                    }}
-                    className="w-full rounded-lg border border-[var(--border-subtle)] px-2 py-1"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
+          <BuilderAppsTab definition={definition} onDefinitionChange={applyDefinition} />
         )}
 
         {/* ABA 4: DOSSIÊ & FONTES */}
         {tab === 'dossier' && activeThread && (
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="text-xs font-bold text-[var(--ink-secondary)]">
-                Conversa selecionada: {activeThread.title} — Título do Caso
-              </label>
-              <input
-                value={activeThread.caseTitle}
-                onChange={(e) =>
-                  updateThread(selectedThreadIdx, (t) => ({ ...t, caseTitle: e.target.value }))
-                }
-                className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-bold text-[var(--ink-secondary)]">Classificação</label>
-              <select
-                value={activeThread.wasScam ? 'scam' : 'legit'}
-                onChange={(e) =>
-                  updateThread(selectedThreadIdx, (t) => ({
-                    ...t,
-                    wasScam: e.target.value === 'scam',
-                  }))
-                }
-                className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
-              >
-                <option value="scam">Era Golpe (wasScam = true)</option>
-                <option value="legit">Era Mensagem Legítima (wasScam = false)</option>
-              </select>
-            </div>
-            <div className="sm:col-span-2">
-              <label className="text-xs font-bold text-[var(--ink-secondary)]">
-                Resumo Curto (shortTakeaway)
-              </label>
-              <input
-                value={activeThread.shortTakeaway}
-                onChange={(e) =>
-                  updateThread(selectedThreadIdx, (t) => ({ ...t, shortTakeaway: e.target.value }))
-                }
-                className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="text-xs font-bold text-[var(--ink-secondary)]">
-                Como agir na vida real (realWorldTip)
-              </label>
-              <input
-                value={activeThread.realWorldTip}
-                onChange={(e) =>
-                  updateThread(selectedThreadIdx, (t) => ({ ...t, realWorldTip: e.target.value }))
-                }
-                className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-bold text-[var(--ink-secondary)]">
-                Fonte Oficial (Título)
-              </label>
-              <input
-                value={activeThread.source?.title ?? ''}
-                onChange={(e) =>
-                  updateThread(selectedThreadIdx, (t) => ({
-                    ...t,
-                    source: { ...t.source, title: e.target.value },
-                  }))
-                }
-                className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-bold text-[var(--ink-secondary)]">
-                URL da Fonte Oficial
-              </label>
-              <input
-                value={activeThread.source?.url ?? ''}
-                onChange={(e) =>
-                  updateThread(selectedThreadIdx, (t) => ({
-                    ...t,
-                    source: { ...t.source, url: e.target.value },
-                  }))
-                }
-                className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
-              />
-            </div>
-          </div>
+          <BuilderDossierTab
+            thread={activeThread}
+            onThreadChange={(thread) => updateThread(selectedThreadIdx, () => thread)}
+          />
         )}
 
         {/* ABA 5: JSON AVANÇADO */}
@@ -1332,6 +1073,7 @@ export function BuilderPreview() {
 
         {report && (
           <div
+            role={report.valid ? 'status' : 'alert'}
             className={`mt-4 rounded-2xl border p-4 text-xs ${
               report.valid
                 ? 'border-[var(--brand-teal)]/40 bg-[var(--brand-teal-soft)]/50'

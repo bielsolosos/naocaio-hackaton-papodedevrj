@@ -65,6 +65,142 @@ async function mockApi(page: Page) {
   return () => startRequests;
 }
 
+async function mockInteractiveApi(page: Page, failFirstReply = false) {
+  let hasReplied = false;
+  let isResolved = false;
+  let shouldFailReply = failFirstReply;
+  const sms = {
+    id: 'sms-e2e-1',
+    sender: 'ZapChat',
+    senderCode: '27300',
+    body: 'Seu código de verificação é 731204. Não compartilhe este código.',
+    timestamp: '14:22',
+    category: '2FA',
+    unread: true,
+  };
+  const chatBeforeReply = {
+    threadId: 'fake-contact',
+    title: 'Número desconhecido',
+    subtitle: 'Contato não verificado',
+    avatarId: 'lucas',
+    isGroup: false,
+    requiresDecision: true,
+    messages: [
+      {
+        id: 'message-1',
+        from: 'contact',
+        text: 'Seu acesso foi bloqueado. Me diga o código que chegou por SMS.',
+        timestamp: '14:21',
+        inspectable: {
+          id: 'clue-1',
+          label: 'Inspecionar o pedido de código',
+          highlightText: 'código que chegou por SMS',
+          clueText: 'Códigos de verificação não devem ser compartilhados com outras pessoas.',
+        },
+      },
+    ],
+    choices: [
+      { choiceId: 'choice-ask', label: 'Perguntar como confirmar pelo canal oficial' },
+    ],
+    isResolved: false,
+  };
+  const chatAfterReply = {
+    ...chatBeforeReply,
+    messages: [
+      ...chatBeforeReply.messages,
+      {
+        id: 'message-player',
+        from: 'player',
+        text: 'Vou conferir pelo app oficial.',
+        timestamp: '14:22',
+      },
+      {
+        id: 'message-2',
+        from: 'contact',
+        text: 'Não precisa, me passe o código agora para evitar o bloqueio.',
+        timestamp: '14:23',
+      },
+    ],
+    choices: [
+      { choiceId: 'choice-block', label: 'Não compartilhar e bloquear o contato' },
+    ],
+  };
+
+  await page.route('**/api/**', async (route: Route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname;
+    if (path === '/api/episodes' && request.method() === 'GET') {
+      await route.fulfill({ json: catalog });
+    } else if (path === '/api/sessions' && request.method() === 'POST') {
+      await route.fulfill({ json: sessionSnapshot });
+    } else if (path === '/api/sessions/session-e2e-1' && request.method() === 'GET') {
+      await route.fulfill({
+        json: {
+          ...sessionSnapshot,
+          resolvedCount: isResolved ? 1 : 0,
+          smsMessages: hasReplied ? [sms] : [],
+          unreadSmsCount: hasReplied ? 1 : 0,
+        },
+      });
+    } else if (path === '/api/sessions/session-e2e-1/threads/fake-contact/open') {
+      await route.fulfill({ json: hasReplied ? chatAfterReply : chatBeforeReply });
+    } else if (path === '/api/sessions/session-e2e-1/threads/fake-contact/reply') {
+      const { choiceId } = request.postDataJSON() as { choiceId: string };
+      if (shouldFailReply) {
+        shouldFailReply = false;
+        await route.fulfill({ status: 503, json: { detail: 'Serviço temporariamente indisponível.' } });
+        return;
+      }
+      if (choiceId === 'choice-ask') {
+        hasReplied = true;
+        await route.fulfill({ json: { thread: chatAfterReply, incomingSmsPush: sms } });
+      } else {
+        isResolved = true;
+        await route.fulfill({
+          json: {
+            thread: {
+              ...chatAfterReply,
+              choices: [],
+              isResolved: true,
+              resolvedActionLabel: 'Bloqueou o contato sem compartilhar o código',
+            },
+          },
+        });
+      }
+    } else if (path === '/api/sessions/session-e2e-1/bank/check' && request.method() === 'POST') {
+      await route.fulfill({ status: 204 });
+    } else if (path === '/api/sessions/session-e2e-1/bank/pix' && request.method() === 'GET') {
+      await route.fulfill({
+        json: {
+          key: url.searchParams.get('key'),
+          holderName: 'Titular Fictício',
+          institution: 'Banco de Demonstração',
+          warning: 'Nunca compartilhe códigos recebidos por SMS.',
+        },
+      });
+    } else if (path === '/api/sessions/session-e2e-1/threads/fake-contact/inspect' && request.method() === 'POST') {
+      await route.fulfill({ status: 204 });
+    } else if (path === '/api/sessions/session-e2e-1/dossier' && request.method() === 'GET') {
+      await route.fulfill({
+        json: {
+          sessionId: 'session-e2e-1',
+          episodeTitle: 'Sexta-Feira no Zap',
+          attemptNumber: 1,
+          scorePct: 100,
+          correctCount: 1,
+          totalCases: 1,
+          shieldLevel: 'Escudo de Ouro',
+          shieldMessage: 'Você protegeu sua conta.',
+          cards: [],
+        },
+      });
+    } else {
+      await route.fulfill({ status: 404, json: { detail: `Rota não mockada no teste: ${path}` } });
+    }
+  });
+}
+
 test('só inicia após confirmação e trava o episódio durante o treino', async ({ page }) => {
   const startRequestCount = await mockApi(page);
   await page.goto('/simulador');
@@ -81,11 +217,19 @@ test('só inicia após confirmação e trava o episódio durante o treino', asyn
   await expect(page.getByRole('button', { name: /Golpe da encomenda/ })).toHaveCount(0);
   expect(startRequestCount()).toBe(1);
 
-  await page.getByRole('button', { name: /Sair e escolher outro treino/ }).click();
+  const exitTrigger = page.getByRole('button', { name: /Sair e escolher outro treino/ });
+  await exitTrigger.click();
   const exitDialog = page.getByRole('alertdialog');
   await expect(exitDialog).toBeVisible();
+  const continueTraining = exitDialog.getByRole('button', { name: 'Continuar jogando' });
+  await expect(continueTraining).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(exitDialog).toBeHidden();
+  await expect(exitTrigger).toBeFocused();
+  await exitTrigger.click();
   await exitDialog.getByRole('button', { name: 'Continuar jogando' }).click();
-  await expect(page.getByRole('button', { name: /Sair e escolher outro treino/ })).toBeVisible();
+  await expect(exitTrigger).toBeFocused();
+  await expect(exitTrigger).toBeVisible();
   expect(startRequestCount()).toBe(1);
 
   await page.getByRole('button', { name: /Sair e escolher outro treino/ }).click();
@@ -104,4 +248,100 @@ test('episódio comunitário exige autenticação antes de iniciar', async ({ pa
 
   await page.getByRole('link', { name: /Entrar para jogar este cenário/ }).click();
   await expect(page).toHaveURL(/\/entrar$/);
+});
+
+test('percorre conversa, SMS, consulta Pix, bloqueio seguro e Dossiê', async ({ page }) => {
+  await mockInteractiveApi(page);
+  await page.goto('/simulador');
+
+  await page.getByRole('button', { name: /Sexta-Feira no Zap/ }).click();
+  await page.getByRole('button', { name: /Começar treino/ }).click();
+  await page.getByRole('button', { name: /Número desconhecido/ }).click();
+
+  await page.getByRole('button', { name: 'Inspecionar o pedido de código' }).click();
+  await expect(page.getByText(/Códigos de verificação não devem ser compartilhados/)).toBeVisible();
+  await page.getByRole('button', { name: 'Perguntar como confirmar pelo canal oficial' }).click();
+
+  const smsNotification = page.getByRole('button', { name: /Novo SMS de ZapChat/ });
+  await expect(smsNotification).toBeVisible();
+  await smsNotification.click();
+  await expect(page.getByText(/Seu código de verificação é 731204/)).toBeVisible();
+  await page.getByRole('button', { name: 'Voltar' }).click();
+
+  await page.getByRole('button', { name: 'Abrir App do Banco/Pix' }).click();
+  await page.getByRole('button', { name: /Testar chave recebida no ZapChat/ }).click();
+  await expect(page.getByText('Titular Fictício')).toBeVisible();
+  await page.getByRole('button', { name: 'Voltar' }).click();
+
+  await page.getByRole('button', { name: 'Não compartilhar e bloquear o contato' }).click();
+  await expect(page.getByText(/Bloqueou o contato sem compartilhar o código/)).toBeVisible();
+  await page.getByRole('button', { name: /Abrir Flashcards da Autópsia/ }).click();
+  await expect(page.getByRole('heading', { name: /100% — Escudo de Ouro/ })).toBeVisible();
+});
+
+test('permite tentar enviar a resposta novamente após uma falha da API', async ({ page }) => {
+  await mockInteractiveApi(page, true);
+  await page.goto('/simulador');
+  await page.getByRole('button', { name: /Sexta-Feira no Zap/ }).click();
+  await page.getByRole('button', { name: /Começar treino/ }).click();
+  await page.getByRole('button', { name: /Número desconhecido/ }).click();
+
+  const reply = page.getByRole('button', { name: 'Perguntar como confirmar pelo canal oficial' });
+  await reply.click();
+  await expect(page.getByRole('alert')).toContainText('temporariamente indisponível');
+  await expect(reply).toBeEnabled();
+
+  await reply.click();
+  await expect(page.getByRole('button', { name: /Novo SMS de ZapChat/ })).toBeVisible();
+});
+
+test('retorna ao cenário comunitário solicitado depois do login', async ({ page }) => {
+  let startRequests = 0;
+  await page.route('**/api/**', async (route: Route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/episodes' && route.request().method() === 'GET') {
+      await route.fulfill({ json: catalog });
+    } else if (url.pathname === '/api/sessions' && route.request().method() === 'POST') {
+      startRequests += 1;
+      await route.fulfill({ json: sessionSnapshot });
+    } else if (url.pathname === '/api/auth/login' && route.request().method() === 'POST') {
+      await route.fulfill({
+        json: {
+          accessToken: 'access-e2e-token',
+          refreshToken: 'refresh-e2e-token',
+          user: {
+            id: 'user-e2e',
+            email: 'player@example.com',
+            displayName: 'Jogador E2E',
+            role: 'USER',
+            totalSessions: 0,
+            completedSessions: 0,
+          },
+        },
+      });
+    } else {
+      await route.fulfill({ status: 404, json: { detail: 'Rota não mockada no teste.' } });
+    }
+  });
+
+  await page.goto('/simulador?episode=golpe-da-encomenda');
+  await page.getByRole('link', { name: /Entrar para jogar este cenário/ }).click();
+  await page.getByLabel('E-mail').fill('player@example.com');
+  await page.getByLabel('Senha').fill('senha-segura-123');
+  await page.locator('form').getByRole('button', { name: 'Entrar' }).click();
+
+  await expect(page).toHaveURL(/\/simulador\?episode=golpe-da-encomenda$/);
+  await expect(page.getByRole('heading', { name: 'Escolha seu treino' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Começar treino/ })).toBeVisible();
+  expect(startRequests).toBe(0);
+});
+
+test('oferece um link de teclado para pular a navegação', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+
+  const skipLink = page.getByRole('link', { name: 'Pular para o conteúdo' });
+  await expect(skipLink).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main-content')).toBeFocused();
 });

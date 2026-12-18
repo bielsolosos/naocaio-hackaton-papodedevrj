@@ -60,7 +60,7 @@ export function ZapThreadView({
             type="button"
             onClick={onOpenSms}
             className="relative rounded-full bg-white/15 p-1.5 hover:bg-white/25"
-            title="Abrir SMS (2FA)"
+            aria-label={`Abrir SMS (2FA)${unreadSmsCount ? `, ${unreadSmsCount} não lidas` : ''}`}
           >
             <MessageSquareText className="h-4 w-4" />
             {unreadSmsCount > 0 && (
@@ -71,7 +71,7 @@ export function ZapThreadView({
             type="button"
             onClick={onOpenBank}
             className="rounded-full bg-white/15 p-1.5 hover:bg-white/25"
-            title="Abrir App do Banco/Pix"
+            aria-label="Abrir App do Banco/Pix"
           >
             <Landmark className="h-4 w-4" />
           </button>

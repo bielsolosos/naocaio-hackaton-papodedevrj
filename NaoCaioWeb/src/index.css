@@ -22,6 +22,11 @@ html {
   font-size: 16px;
 }
 
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-teal);
+  outline-offset: 2px;
+}
+
 /* Modo Acessibilidade 60+ (Fonte Grande + Alto Contraste) */
 html[data-a11y="large"] {
   font-size: 19px;
@@ -84,5 +89,14 @@ main > * {
 @media (prefers-reduced-motion: reduce) {
   main > * {
     animation: none;
+  }
+
+  .typing-dot,
+  .animate-spin {
+    animation: none !important;
+  }
+
+  html {
+    scroll-behavior: auto;
   }
 }

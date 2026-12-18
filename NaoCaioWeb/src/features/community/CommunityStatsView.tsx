@@ -161,8 +161,8 @@ export function CommunityStatsView() {
                 </div>
                 <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-black/10">
                   <div
-                    className="h-full rounded-full bg-[var(--brand-teal)] transition-all duration-300"
-                    style={{ width: `${item.successRatePercentage}%` }}
+                    className="h-full origin-left rounded-full bg-[var(--brand-teal)] transition-transform duration-300"
+                    style={{ transform: `scaleX(${item.successRatePercentage / 100})` }}
                   />
                 </div>
               </div>

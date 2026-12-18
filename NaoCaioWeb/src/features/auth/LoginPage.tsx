@@ -118,7 +118,7 @@ export function LoginPage() {
     );
   }
 
-  const inputClass = 'mt-1.5 w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 text-sm font-normal normal-case text-[var(--ink-primary)] outline-none focus:border-[var(--brand-teal)]';
+  const inputClass = 'mt-1.5 w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 text-sm font-normal normal-case text-[var(--ink-primary)] focus-visible:border-[var(--brand-teal)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-teal)]';
   const fieldErrorClass = 'mt-1 block text-xs font-semibold text-[var(--alert-coral)]';
   const activeTab = mode === 'forgot-request' || mode === 'forgot-reset' ? 'forgot' : mode;
   return (
@@ -127,9 +127,9 @@ export function LoginPage() {
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-canvas)] px-3 py-1 text-xs font-bold text-[var(--ink-secondary)]"><KeyRound className="h-3.5 w-3.5 text-[var(--brand-teal)]"/>Acesso NãoCaio</span>
         <h1 className="font-display mt-3 text-2xl font-extrabold">Salve sua evolução</h1>
         <p className="mt-1 text-sm text-[var(--ink-secondary)]">Entre ou crie uma conta para vincular suas partidas deste navegador.</p>
-        <div className="mt-5 grid grid-cols-3 gap-1 rounded-xl bg-[var(--bg-canvas)] p-1" role="tablist" aria-label="Opções de acesso">
+        <div className="mt-5 grid grid-cols-3 gap-1 rounded-xl bg-[var(--bg-canvas)] p-1" role="group" aria-label="Opções de acesso">
           {TAB_OPTIONS.map((option) => (
-            <button key={option.key} type="button" role="tab" aria-selected={activeTab === option.key} onClick={() => switchTab(option.key)} className={`rounded-lg px-2 py-2 text-xs font-bold ${activeTab === option.key ? 'bg-white text-[var(--brand-teal)] shadow-sm' : 'text-[var(--ink-secondary)]'}`}>
+            <button key={option.key} type="button" aria-pressed={activeTab === option.key} onClick={() => switchTab(option.key)} className={`rounded-lg px-2 py-2 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-teal)] ${activeTab === option.key ? 'bg-white text-[var(--brand-teal)] shadow-sm' : 'text-[var(--ink-secondary)]'}`}>
               {option.label}
             </button>
           ))}
@@ -140,24 +140,24 @@ export function LoginPage() {
         <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-4">
           {tab === 'register' && (
             <label className="block text-xs font-bold uppercase tracking-wide text-[var(--ink-secondary)]">Apelido
-              <input autoComplete="nickname" {...registerField('displayName')} maxLength={80} className={inputClass} />
-              {errors.displayName?.message && <span className={fieldErrorClass}>{errors.displayName.message}</span>}
+              <input autoComplete="nickname" aria-invalid={Boolean(errors.displayName)} aria-describedby={errors.displayName ? 'display-name-error' : undefined} {...registerField('displayName')} maxLength={80} className={inputClass} />
+              {errors.displayName?.message && <span id="display-name-error" className={fieldErrorClass}>{errors.displayName.message}</span>}
             </label>
           )}
           <label className="block text-xs font-bold uppercase tracking-wide text-[var(--ink-secondary)]">E-mail
-            <input autoComplete="email" type="email" {...registerField('email')} placeholder="voce@exemplo.com" className={inputClass} />
-            {errors.email?.message && <span className={fieldErrorClass}>{errors.email.message}</span>}
+            <input autoComplete="email" type="email" aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'email-error' : undefined} {...registerField('email')} placeholder="voce@exemplo.com" className={inputClass} />
+            {errors.email?.message && <span id="email-error" className={fieldErrorClass}>{errors.email.message}</span>}
           </label>
           {isResetStep && (
             <label className="block text-xs font-bold uppercase tracking-wide text-[var(--ink-secondary)]">Código de 6 dígitos
-              <input inputMode="numeric" autoComplete="one-time-code" {...registerField('code')} maxLength={6} onChange={(event) => setValue('code', event.target.value.replace(/\D/g, ''), { shouldValidate: true })} className={`${inputClass} text-center font-mono text-lg tracking-[0.4em]`} />
-              {errors.code?.message && <span className={fieldErrorClass}>{errors.code.message}</span>}
+              <input inputMode="numeric" autoComplete="one-time-code" aria-invalid={Boolean(errors.code)} aria-describedby={errors.code ? 'code-error' : undefined} {...registerField('code')} maxLength={6} onChange={(event) => setValue('code', event.target.value.replace(/\D/g, ''), { shouldValidate: true })} className={`${inputClass} text-center font-mono text-lg tracking-[0.4em]`} />
+              {errors.code?.message && <span id="code-error" className={fieldErrorClass}>{errors.code.message}</span>}
             </label>
           )}
           {(tab !== 'forgot' || isResetStep) && (
             <label className="block text-xs font-bold uppercase tracking-wide text-[var(--ink-secondary)]">{isResetStep ? 'Nova senha' : 'Senha'}
-              <input type="password" autoComplete={tab === 'login' ? 'current-password' : 'new-password'} {...registerField('password')} maxLength={72} className={inputClass} />
-              {errors.password?.message && <span className={fieldErrorClass}>{errors.password.message}</span>}
+              <input type="password" autoComplete={tab === 'login' ? 'current-password' : 'new-password'} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? 'password-error' : undefined} {...registerField('password')} maxLength={72} className={inputClass} />
+              {errors.password?.message && <span id="password-error" className={fieldErrorClass}>{errors.password.message}</span>}
               <span className="mt-1 block text-[10px] font-normal normal-case">Use pelo menos 8 caracteres.</span>
             </label>
           )}

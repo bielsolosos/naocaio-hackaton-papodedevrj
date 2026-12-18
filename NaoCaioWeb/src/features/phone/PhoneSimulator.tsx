@@ -2,10 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BellRing,
   FileSearch,
-  Landmark,
   Lock,
-  MessageCircle,
-  MessageSquareText,
   Play,
   Smartphone,
 } from 'lucide-react';
@@ -19,12 +16,13 @@ import {
   type EpisodeCatalogItem,
 } from '../../infra/http/HttpEpisodeAdapter';
 import { localEpisodeRepository } from '../../infra/mock/LocalEpisodeAdapter';
-import { Avatar } from '../../shared/Avatar';
 import { useAuth } from '../../shared/auth/AuthContext';
 import { BankAppView } from './BankAppView';
 import { DossierFlashcards } from './DossierFlashcards';
 import { PhoneFrame } from './PhoneFrame';
+import { PhoneHomeScreen } from './PhoneHomeScreen';
 import { SmsAppView } from './SmsAppView';
+import { ZapConversationList } from './ZapConversationList';
 import { ZapThreadView } from './ZapThreadView';
 
 type PhoneScreen =
@@ -70,10 +68,14 @@ export function PhoneSimulator() {
 
   const repoRef = useRef<EpisodeRepository>(httpEpisodeRepository);
   const initialBootRef = useRef(false);
+  const exitTriggerRef = useRef<HTMLButtonElement>(null);
+  const exitDialogRef = useRef<HTMLDivElement>(null);
   const [catalog, setCatalog] = useState<EpisodeCatalogItem[]>([]);
   const [catalogLoaded, setCatalogLoaded] = useState(false);
   const [selectedSlug, setSelectedSlug] = useState(requestedSlug);
   const [confirmExit, setConfirmExit] = useState(false);
+  const [interactionError, setInteractionError] = useState<string | null>(null);
+  const [dossierLoading, setDossierLoading] = useState(false);
   const [authRequiredMsg, setAuthRequiredMsg] = useState<string | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
   const [backendMode, setBackendMode] = useState<'api' | 'local'>('api');
@@ -84,6 +86,39 @@ export function PhoneSimulator() {
   const [smsPush, setSmsPush] = useState<SmsMessage | null>(null);
   const [smsReadLocally, setSmsReadLocally] = useState(false);
   const [dossier, setDossier] = useState<FinalDossier | null>(null);
+
+  useEffect(() => {
+    if (!confirmExit) return;
+
+    const dialog = exitDialogRef.current;
+    const firstButton = dialog?.querySelector<HTMLButtonElement>('button');
+    firstButton?.focus();
+
+    function keepFocusInside(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setConfirmExit(false);
+        window.requestAnimationFrame(() => exitTriggerRef.current?.focus());
+        return;
+      }
+
+      if (event.key !== 'Tab' || !dialog) return;
+      const buttons = dialog.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+      if (buttons.length === 0) return;
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener('keydown', keepFocusInside);
+    return () => document.removeEventListener('keydown', keepFocusInside);
+  }, [confirmExit]);
 
   useEffect(() => {
     fetchEpisodeCatalog()
@@ -290,10 +325,15 @@ export function PhoneSimulator() {
 
   async function openThread(threadId: string) {
     if (!session) return;
-    const thread = await repoRef.current.openZapThread(session.sessionId, threadId);
-    setActiveThread(thread);
-    setScreen({ kind: 'zap-chat', threadId });
-    await refreshSession(session.sessionId);
+    setInteractionError(null);
+    try {
+      const thread = await repoRef.current.openZapThread(session.sessionId, threadId);
+      setActiveThread(thread);
+      setScreen({ kind: 'zap-chat', threadId });
+      await refreshSession(session.sessionId);
+    } catch (error) {
+      setInteractionError(error instanceof Error ? error.message : 'Não foi possível abrir esta conversa. Tente novamente.');
+    }
   }
 
   function openSms(returnThreadId?: string) {
@@ -304,8 +344,13 @@ export function PhoneSimulator() {
 
   async function openBank(returnThreadId?: string) {
     if (!session) return;
-    await repoRef.current.markBankChecked(session.sessionId);
-    setScreen({ kind: 'bank', returnThreadId });
+    setInteractionError(null);
+    try {
+      await repoRef.current.markBankChecked(session.sessionId);
+      setScreen({ kind: 'bank', returnThreadId });
+    } catch (error) {
+      setInteractionError(error instanceof Error ? error.message : 'Não foi possível abrir o Banco/Pix. Tente novamente.');
+    }
   }
 
   async function handleReply(choiceId: string) {
@@ -314,7 +359,9 @@ export function PhoneSimulator() {
     const currentSessionId = session.sessionId;
     const currentThreadId = activeThread.threadId;
 
-    window.setTimeout(async () => {
+    setInteractionError(null);
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 550));
+    try {
       const result = await repoRef.current.replyToThread(
         currentSessionId,
         currentThreadId,
@@ -327,13 +374,25 @@ export function PhoneSimulator() {
         setSmsReadLocally(false);
       }
       await refreshSession(currentSessionId);
-    }, 550);
+    } catch (error) {
+      setInteractionError(error instanceof Error ? error.message : 'Sua resposta não foi enviada. Tente novamente.');
+    } finally {
+      setIsTyping(false);
+    }
   }
 
   async function handleOpenDossier() {
     if (!session) return;
-    const loaded = await repoRef.current.getFinalDossier(session.sessionId);
-    setDossier(loaded);
+    setInteractionError(null);
+    setDossierLoading(true);
+    try {
+      const loaded = await repoRef.current.getFinalDossier(session.sessionId);
+      setDossier(loaded);
+    } catch (error) {
+      setInteractionError(error instanceof Error ? error.message : 'Não foi possível abrir o Dossiê. Tente novamente.');
+    } finally {
+      setDossierLoading(false);
+    }
   }
 
   function returnToSelection() {
@@ -371,17 +430,17 @@ export function PhoneSimulator() {
             Modo Treino de Rascunho — não entra nas estatísticas globais
           </p>
         )}
-        <button type="button" onClick={() => setConfirmExit(true)} className="mx-auto mt-3 inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--ink-secondary)] hover:border-[var(--brand-teal)] hover:text-[var(--ink-primary)]">
+        <button ref={exitTriggerRef} type="button" onClick={() => setConfirmExit(true)} className="mx-auto mt-3 inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--ink-secondary)] hover:border-[var(--brand-teal)] hover:text-[var(--ink-primary)]">
           <Lock className="h-3.5 w-3.5" />Sair e escolher outro treino
         </button>
       </div>
 
       {confirmExit && (
-        <div role="alertdialog" aria-modal="true" aria-labelledby="exit-training-title" className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-white p-5 text-center shadow-lg">
+        <div ref={exitDialogRef} role="alertdialog" aria-modal="true" aria-labelledby="exit-training-title" aria-describedby="exit-training-description" className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-white p-5 text-center shadow-lg">
           <h2 id="exit-training-title" className="font-display text-base font-extrabold">Sair deste treino?</h2>
-          <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">A partida atual será encerrada. Você poderá escolher outro episódio depois.</p>
+          <p id="exit-training-description" className="mt-1.5 text-sm text-[var(--ink-secondary)]">A partida atual será encerrada. Você poderá escolher outro episódio depois.</p>
           <div className="mt-4 flex justify-center gap-2">
-            <button type="button" onClick={() => setConfirmExit(false)} className="rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-xs font-bold">Continuar jogando</button>
+            <button type="button" onClick={() => { setConfirmExit(false); window.requestAnimationFrame(() => exitTriggerRef.current?.focus()); }} className="rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-xs font-bold">Continuar jogando</button>
             <button type="button" onClick={returnToSelection} className="rounded-xl bg-[var(--alert-coral)] px-4 py-2 text-xs font-bold text-white">Sair do treino</button>
           </div>
         </div>
@@ -391,11 +450,18 @@ export function PhoneSimulator() {
         <button
           type="button"
           onClick={() => void handleOpenDossier()}
+          disabled={dossierLoading}
           className="inline-flex items-center gap-2 rounded-2xl bg-[var(--alert-coral)] px-5 py-3 text-sm font-bold text-white shadow-md transition hover:opacity-95"
         >
           <FileSearch className="h-4 w-4" />
-          <span>Tudo resolvido! Abrir Flashcards da Autópsia</span>
+          <span>{dossierLoading ? 'Abrindo Dossiê…' : 'Tudo resolvido! Abrir Flashcards da Autópsia'}</span>
         </button>
+      )}
+
+      {interactionError && (
+        <div role="alert" className="w-full max-w-[390px] rounded-xl border border-[var(--alert-coral)]/40 bg-[var(--alert-coral-soft)] px-4 py-3 text-sm font-semibold text-[var(--alert-coral)]">
+          {interactionError}
+        </div>
       )}
 
       <div className="relative w-full max-w-[390px]">
@@ -406,6 +472,7 @@ export function PhoneSimulator() {
               openSms(screen.kind === 'zap-chat' ? screen.threadId : undefined)
             }
             className="absolute left-4 right-4 top-12 z-30 flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-[#141824] p-3 text-left text-white shadow-xl transition hover:bg-slate-900"
+            aria-label={`Novo SMS de ${smsPush.sender}. Toque para abrir as mensagens.`}
           >
             <BellRing className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
             <div className="min-w-0 flex-1">
@@ -425,143 +492,27 @@ export function PhoneSimulator() {
           onHome={() => setScreen({ kind: 'home' })}
         >
           {screen.kind === 'home' && (
-            <div className="flex h-full flex-col justify-between bg-gradient-to-b from-[#1e293b] via-[#172536] to-[#0f172a] p-5 text-white">
-              <div className="pt-4 text-center">
-                <p className="text-xs text-slate-300">Sexta-feira, 17 de dezembro</p>
-                <p className="font-display mt-1 text-4xl font-extrabold">14:24</p>
-                {allResolved && (
-                  <button
-                    type="button"
-                    onClick={() => void handleOpenDossier()}
-                    className="mt-5 w-full rounded-2xl bg-[var(--alert-coral)] p-3 text-xs font-bold text-white shadow-lg"
-                  >
-                    Abrir Flashcards Finais
-                  </button>
-                )}
-              </div>
-
-              <div className="grid grid-cols-3 gap-3 rounded-3xl bg-white/10 p-3.5 backdrop-blur">
-                <button
-                  type="button"
-                  onClick={() => setScreen({ kind: 'zap-list' })}
-                  className="relative flex flex-col items-center gap-1.5 rounded-2xl p-2 hover:bg-white/10"
-                >
-                  {pendingZap > 0 && (
-                    <span className="absolute right-2 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--alert-coral)] text-[10px] font-bold">
-                      {pendingZap}
-                    </span>
-                  )}
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#25D366] shadow-md">
-                    <MessageCircle className="h-6 w-6" />
-                  </div>
-                  <span className="text-[11px] font-semibold">ZapChat</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => openSms()}
-                  className="relative flex flex-col items-center gap-1.5 rounded-2xl p-2 hover:bg-white/10"
-                >
-                  {unreadSms > 0 && (
-                    <span className="absolute right-2 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--alert-coral)] text-[10px] font-bold">
-                      {unreadSms}
-                    </span>
-                  )}
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#3b82f6] shadow-md">
-                    <MessageSquareText className="h-6 w-6" />
-                  </div>
-                  <span className="text-[11px] font-semibold">SMS / 2FA</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => void openBank()}
-                  className="flex flex-col items-center gap-1.5 rounded-2xl p-2 hover:bg-white/10"
-                >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--brand-teal)] shadow-md">
-                    <Landmark className="h-6 w-6" />
-                  </div>
-                  <span className="text-[11px] font-semibold">Banco/Pix</span>
-                </button>
-              </div>
-            </div>
+            <PhoneHomeScreen
+              pendingThreads={pendingZap}
+              unreadSms={unreadSms}
+              allResolved={allResolved}
+              dossierLoading={dossierLoading}
+              onOpenChats={() => setScreen({ kind: 'zap-list' })}
+              onOpenSms={() => openSms()}
+              onOpenBank={() => void openBank()}
+              onOpenDossier={() => void handleOpenDossier()}
+            />
           )}
 
           {screen.kind === 'zap-list' && (
-            <div className="flex h-full flex-col bg-white">
-              <div className="flex items-center justify-between bg-[#075E54] px-4 py-3 text-white">
-                <div>
-                  <p className="font-display text-base font-bold leading-tight">ZapChat</p>
-                  <p className="text-[11px] text-emerald-100">
-                    {pendingZap > 0 ? `${pendingZap} conversas aguardando ação` : 'Tudo respondido!'}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => openSms()}
-                    className="relative rounded-full bg-white/15 p-1.5 hover:bg-white/25"
-                    title="Abrir SMS (2FA)"
-                  >
-                    <MessageSquareText className="h-4 w-4" />
-                    {unreadSms > 0 && (
-                      <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[var(--alert-coral)]" />
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void openBank()}
-                    className="rounded-full bg-white/15 p-1.5 hover:bg-white/25"
-                    title="Abrir App do Banco/Pix"
-                  >
-                    <Landmark className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex-1 divide-y divide-[var(--border-subtle)] overflow-y-auto">
-                {session.threads.map((t) => (
-                  <button
-                    key={t.threadId}
-                    type="button"
-                    onClick={() => void openThread(t.threadId)}
-                    className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition hover:bg-[var(--bg-canvas)]"
-                  >
-                    <Avatar id={t.avatarId} size={44} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="truncate text-sm font-bold text-[var(--ink-primary)]">
-                          {t.title}
-                        </p>
-                        <span className="text-[10px] text-[var(--ink-secondary)]">
-                          {t.timestamp}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 truncate text-xs text-[var(--ink-secondary)]">
-                        {t.previewText}
-                      </p>
-                      <div className="mt-1">
-                        {t.status === 'INFO_ONLY' && (
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                            Grupo · Pistas
-                          </span>
-                        )}
-                        {(t.status === 'UNREAD' || t.status === 'IN_PROGRESS') && (
-                          <span className="rounded-full bg-[var(--clue-amber-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--clue-amber)]">
-                            Aguardando sua ação
-                          </span>
-                        )}
-                        {t.status === 'RESOLVED' && (
-                          <span className="rounded-full bg-[var(--brand-teal-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--brand-teal)]">
-                            Decisão registrada
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
+            <ZapConversationList
+              threads={session.threads}
+              pendingThreads={pendingZap}
+              unreadSms={unreadSms}
+              onOpenSms={() => openSms()}
+              onOpenBank={() => void openBank()}
+              onOpenThread={(threadId) => void openThread(threadId)}
+            />
           )}
 
           {screen.kind === 'zap-chat' && activeThread && (
@@ -572,7 +523,9 @@ export function PhoneSimulator() {
               onBack={() => setScreen({ kind: 'zap-list' })}
               onOpenSms={() => openSms(activeThread.threadId)}
               onOpenBank={() => void openBank(activeThread.threadId)}
-              onInspectClue={(id) => void repoRef.current.markInspectorUsed(session.sessionId, id)}
+              onInspectClue={(id) => void repoRef.current.markInspectorUsed(session.sessionId, id).catch((error: unknown) => {
+                setInteractionError(error instanceof Error ? error.message : 'Não foi possível registrar esta pista.');
+              })}
               onReply={(choiceId) => void handleReply(choiceId)}
             />
           )}

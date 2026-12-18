@@ -31,6 +31,12 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+      <a
+        href="#main-content"
+        className="sr-only z-50 rounded-xl bg-white px-4 py-3 font-bold text-[var(--ink-primary)] focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus-visible:ring-2 focus-visible:ring-[var(--brand-teal)]"
+      >
+        Pular para o conteúdo
+      </a>
       <header className="sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <Link to="/" aria-label="Início NãoCaio">
@@ -69,7 +75,7 @@ export function App() {
                 <button
                   key={opt.value}
                   type="button"
-                  title={opt.title}
+                  aria-label={opt.title}
                   aria-pressed={scale === opt.value}
                   onClick={() => setScale(opt.value)}
                   className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
@@ -100,7 +106,7 @@ export function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-6">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-6 focus:outline-none">
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/simulador" element={<PhoneSimulator />} />

@@ -11,16 +11,20 @@ interface BankAppViewProps {
 export function BankAppView({ transactions, onLookupPix, onBack }: BankAppViewProps) {
   const [pixInput, setPixInput] = useState('');
   const [lookupResult, setLookupResult] = useState<PixLookupResult | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleLookup(keyToCheck?: string) {
     const query = keyToCheck ?? pixInput;
     if (!query.trim() || loading) return;
     setPixInput(query);
+    setLookupError(null);
     setLoading(true);
     try {
       const result = await onLookupPix(query);
       setLookupResult(result);
+    } catch (error) {
+      setLookupError(error instanceof Error ? error.message : 'Não foi possível consultar esta chave. Tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -57,12 +61,21 @@ export function BankAppView({ transactions, onLookupPix, onBack }: BankAppViewPr
             <span>Consultar titular de Chave Pix</span>
           </div>
           <div className="mt-2.5 flex gap-2">
+            <label htmlFor="pix-lookup-key" className="sr-only">Chave Pix para consulta</label>
             <input
+              id="pix-lookup-key"
               type="text"
               value={pixInput}
               onChange={(e) => setPixInput(e.target.value)}
               placeholder="Ex: 2198841-0092"
-              className="font-mono-code min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] px-2.5 py-2 text-xs text-[var(--ink-primary)] focus:border-[var(--brand-teal)] focus:outline-none"
+              aria-describedby={lookupError ? 'pix-lookup-error' : undefined}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  void handleLookup();
+                }
+              }}
+              className="font-mono-code min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] px-2.5 py-2 text-xs text-[var(--ink-primary)] focus-visible:border-[var(--brand-teal)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-teal)]"
             />
             <button
               type="button"
@@ -70,19 +83,22 @@ export function BankAppView({ transactions, onLookupPix, onBack }: BankAppViewPr
               onClick={() => handleLookup()}
               className="rounded-lg bg-[var(--brand-teal)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-teal-dark)] disabled:opacity-60"
             >
-              {loading ? '...' : 'Checar'}
+              {loading ? 'Consultando…' : 'Checar'}
             </button>
           </div>
           <button
             type="button"
-            onClick={() => handleLookup('2198841-0092')}
+            onClick={() => void handleLookup('2198841-0092')}
+            disabled={loading}
             className="mt-2 text-left text-[11px] font-medium text-[var(--brand-teal)] underline"
           >
             Testar chave recebida no ZapChat (2198841-0092)
           </button>
 
+          {lookupError && <p id="pix-lookup-error" role="alert" className="mt-2 text-xs font-semibold text-[var(--alert-coral)]">{lookupError}</p>}
+
           {lookupResult && (
-            <div className="mt-3 rounded-xl border border-amber-300 bg-[var(--clue-amber-soft)] p-3 text-xs">
+            <div role="status" aria-live="polite" className="mt-3 rounded-xl border border-amber-300 bg-[var(--clue-amber-soft)] p-3 text-xs">
               <div className="flex items-start gap-2">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--clue-amber)]" />
                 <div>
