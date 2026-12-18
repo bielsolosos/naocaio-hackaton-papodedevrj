@@ -1,0 +1,98 @@
+{
+  "id": "22222222-2222-4222-8222-222222222223",
+  "slug": "teste-central-falsa-2fa",
+  "title": "A falsa central do banco",
+  "subtitle": "Uma ligação inesperada usa medo e urgência para pedir seu código.",
+  "live2faSms": {
+    "id": "sms-codigo-banco",
+    "sender": "Banco Seguro",
+    "senderCode": "28490",
+    "body": "Banco Seguro: código de segurança 731-204. Nunca informe este código a ninguém.",
+    "timestamp": "16:42",
+    "category": "2FA",
+    "unread": true
+  },
+  "threads": [
+    {
+      "threadId": "ligacao-central",
+      "title": "Central de Segurança",
+      "subtitle": "Ligação não solicitada",
+      "avatarId": "suporte",
+      "isGroup": false,
+      "requiresDecision": true,
+      "initialMessages": [],
+      "caseTitle": "Golpe da falsa central bancária",
+      "wasScam": true,
+      "badgeLabel": "NÃO PASSE O CÓDIGO",
+      "highlightedQuote": "Leia o código que acabou de chegar no seu celular.",
+      "highlightPhrase": "Leia o código",
+      "shortTakeaway": "Bancos não ligam para pedir códigos de autenticação.",
+      "realWorldTip": "Desligue e ligue para o número impresso no cartão ou dentro do aplicativo oficial.",
+      "triggers": ["MEDO", "AUTORIDADE", "URGENCIA", "ROUBO_2FA"],
+      "source": {
+        "code": "T3",
+        "title": "Segurança no uso do Pix",
+        "organization": "Banco Central do Brasil",
+        "url": "https://www.bcb.gov.br/estabilidadefinanceira/pix"
+      },
+      "startNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "nodeId": "n1",
+          "text": "Aqui é da segurança do banco. Detectamos uma compra suspeita e precisamos confirmar sua identidade agora.",
+          "timestamp": "16:41",
+          "inspectable": null,
+          "choices": [
+            {
+              "choiceId": "desligar-ligar",
+              "label": "Desligar e ligar para o número oficial",
+              "playerEcho": "Vou encerrar e confirmar pelo canal oficial.",
+              "nextNodeId": null,
+              "triggerSms2Fa": false,
+              "outcome": "SAFE_BLOCKED",
+              "resolvedLabel": "Ligação encerrada e banco consultado pelo canal oficial"
+            },
+            {
+              "choiceId": "continuar-ligacao",
+              "label": "Continuar ouvindo a orientação",
+              "playerEcho": "Vou ouvir o que preciso fazer.",
+              "nextNodeId": "n2",
+              "triggerSms2Fa": true,
+              "outcome": null,
+              "resolvedLabel": null
+            }
+          ]
+        },
+        "n2": {
+          "nodeId": "n2",
+          "text": "Um código acabou de chegar por SMS. Leia os números para eu cancelar a compra.",
+          "timestamp": "16:42",
+          "inspectable": null,
+          "choices": [
+            {
+              "choiceId": "informar-codigo",
+              "label": "Informar o código recebido",
+              "playerEcho": "O código é 731-204.",
+              "nextNodeId": null,
+              "triggerSms2Fa": false,
+              "outcome": "FELL_FOR_SCAM",
+              "resolvedLabel": "Código compartilhado com a falsa central"
+            },
+            {
+              "choiceId": "recusar-codigo",
+              "label": "Recusar e desligar",
+              "playerEcho": "Não vou compartilhar códigos por telefone.",
+              "nextNodeId": null,
+              "triggerSms2Fa": false,
+              "outcome": "SAFE_BLOCKED",
+              "resolvedLabel": "Código protegido e ligação encerrada"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "initialSms": [],
+  "bankTransactions": [],
+  "pixDirectory": []
+}

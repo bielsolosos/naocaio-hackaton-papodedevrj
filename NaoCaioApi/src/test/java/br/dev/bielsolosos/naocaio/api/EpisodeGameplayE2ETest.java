@@ -2,6 +2,10 @@ package br.dev.bielsolosos.naocaio.api;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition;
+import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate;
+import br.dev.bielsolosos.naocaio.domain.episode.repository.EpisodeTemplateRepository;
 import br.dev.bielsolosos.naocaio.domain.episode.repository.GameSessionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -10,6 +14,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import org.springframework.core.io.ClassPathResource;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -29,9 +37,45 @@ class EpisodeGameplayE2ETest {
     @Autowired
     private GameSessionRepository sessions;
 
+    @Autowired
+    private EpisodeTemplateRepository templates;
+
+    private static final List<String> TEST_SEED_RESOURCES = List.of(
+            "seed/episode-encomenda-retida.json",
+            "seed/episode-aviso-legitimo.json",
+            "seed/episode-central-falsa.json");
+
     @BeforeEach
     void clearSessions() {
         sessions.deleteAll();
+        loadTestSeeds();
+    }
+
+    @AfterEach
+    void removeTestSeeds() throws Exception {
+        sessions.deleteAll();
+        for (String resource : TEST_SEED_RESOURCES) {
+            EpisodeDefinition definition = readSeed(resource);
+            templates.deleteById(definition.id());
+        }
+    }
+
+    private void loadTestSeeds() {
+        for (String resource : TEST_SEED_RESOURCES) {
+            try {
+                EpisodeDefinition definition = readSeed(resource);
+                templates.deleteById(definition.id());
+                templates.insert(new EpisodeTemplate(definition.id(), definition.slug(), 1,
+                        EpisodeTemplate.Status.PUBLISHED, definition.title(), definition.subtitle(), true, definition));
+            } catch (Exception ex) {
+                throw new IllegalStateException("Não foi possível carregar fixture de teste: " + resource, ex);
+            }
+        }
+    }
+
+    private EpisodeDefinition readSeed(String resource) throws Exception {
+        String json = new ClassPathResource(resource).getContentAsString(StandardCharsets.UTF_8);
+        return objectMapper.readValue(json, EpisodeDefinition.class);
     }
 
     @Test
@@ -114,5 +158,76 @@ class EpisodeGameplayE2ETest {
         mockMvc.perform(get("/api/analytics/summary"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.overallSuccessRatePercentage").isNumber());
+    }
+
+    @Test
+    void shouldCatchFakeDeliveryFeeAndRevealTheRedFlagInDossier() throws Exception {
+        String sessionId = start("teste-encomenda-retida", "delivery-scam");
+
+        mockMvc.perform(post("/api/sessions/{id}/threads/sms-encomenda/reply", sessionId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"choiceId\":\"pagar-link\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.thread.isResolved").value(true));
+
+        mockMvc.perform(get("/api/sessions/{id}/dossier", sessionId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.scorePct").value(0))
+                .andExpect(jsonPath("$.cards[0].wasScam").value(true))
+                .andExpect(jsonPath("$.cards[0].outcome").value("FELL_FOR_SCAM"))
+                .andExpect(jsonPath("$.cards[0].realWorldTip").value(org.hamcrest.Matchers.containsString("app oficial")));
+    }
+
+    @Test
+    void shouldMeasureFalseAlarmWhenBlockingALegitimateBankNotice() throws Exception {
+        String sessionId = start("teste-aviso-legitimo", "legitimate-warning");
+
+        mockMvc.perform(post("/api/sessions/{id}/threads/aviso-fatura/reply", sessionId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"choiceId\":\"bloquear-aviso\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/sessions/{id}/dossier", sessionId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.scorePct").value(0))
+                .andExpect(jsonPath("$.cards[0].wasScam").value(false))
+                .andExpect(jsonPath("$.cards[0].outcome").value("FALSE_ALARM"));
+    }
+
+    @Test
+    void shouldTestBothPathsOfFakeBankCallAndOnlyExposeCodeAfterScamAsksForIt() throws Exception {
+        String trickedSession = start("teste-central-falsa-2fa", "fake-bank-tricked");
+        mockMvc.perform(post("/api/sessions/{id}/threads/ligacao-central/reply", trickedSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"choiceId\":\"continuar-ligacao\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.incomingSmsPush.sender").value("Banco Seguro"));
+        mockMvc.perform(post("/api/sessions/{id}/threads/ligacao-central/reply", trickedSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"choiceId\":\"informar-codigo\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/sessions/{id}/dossier", trickedSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cards[0].outcome").value("FELL_FOR_SCAM"));
+
+        String safeSession = start("teste-central-falsa-2fa", "fake-bank-safe");
+        mockMvc.perform(post("/api/sessions/{id}/threads/ligacao-central/reply", safeSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"choiceId\":\"desligar-ligar\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.incomingSmsPush").doesNotExist());
+        mockMvc.perform(get("/api/sessions/{id}/dossier", safeSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.scorePct").value(100))
+                .andExpect(jsonPath("$.cards[0].outcome").value("SAFE_BLOCKED"));
+    }
+
+    private String start(String episodeSlug, String clientToken) throws Exception {
+        String json = mockMvc.perform(post("/api/sessions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"episodeSlug\":\"%s\",\"clientToken\":\"%s\"}".formatted(episodeSlug, clientToken)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(json).get("sessionId").asString();
     }
 }

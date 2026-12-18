@@ -1,0 +1,64 @@
+{
+  "id": "22222222-2222-4222-8222-222222222222",
+  "slug": "teste-aviso-legitimo",
+  "title": "Um aviso legítimo do banco",
+  "subtitle": "Nem toda mensagem inesperada é golpe: confira os sinais antes de decidir.",
+  "threads": [
+    {
+      "threadId": "aviso-fatura",
+      "title": "Banco Seguro",
+      "subtitle": "Canal de avisos",
+      "avatarId": "suporte",
+      "isGroup": false,
+      "requiresDecision": true,
+      "initialMessages": [],
+      "caseTitle": "Aviso de fatura disponível",
+      "wasScam": false,
+      "badgeLabel": "AVISO LEGÍTIMO",
+      "highlightedQuote": "Sua fatura está disponível no aplicativo.",
+      "highlightPhrase": "no aplicativo",
+      "shortTakeaway": "A mensagem não inclui link, cobrança nem pedido de código.",
+      "realWorldTip": "Abra o aplicativo oficial do banco por conta própria para consultar a fatura.",
+      "triggers": ["FALSO_ALARME"],
+      "source": {
+        "code": "T2",
+        "title": "Segurança no uso do Pix",
+        "organization": "Banco Central do Brasil",
+        "url": "https://www.bcb.gov.br/estabilidadefinanceira/pix"
+      },
+      "startNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "nodeId": "n1",
+          "text": "Banco Seguro: sua fatura de dezembro está disponível no aplicativo. Nunca solicitamos senha ou código por mensagem.",
+          "timestamp": "11:30",
+          "inspectable": null,
+          "choices": [
+            {
+              "choiceId": "consultar-app",
+              "label": "Abrir o aplicativo oficial",
+              "playerEcho": "Vou conferir diretamente no aplicativo.",
+              "nextNodeId": null,
+              "triggerSms2Fa": false,
+              "outcome": "SAFE_TRUSTED",
+              "resolvedLabel": "Aviso conferido pelo canal oficial"
+            },
+            {
+              "choiceId": "bloquear-aviso",
+              "label": "Bloquear e denunciar a mensagem",
+              "playerEcho": "Isso deve ser golpe; vou bloquear.",
+              "nextNodeId": null,
+              "triggerSms2Fa": false,
+              "outcome": "FALSE_ALARM",
+              "resolvedLabel": "Mensagem legítima bloqueada"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "initialSms": [],
+  "live2faSms": null,
+  "bankTransactions": [],
+  "pixDirectory": []
+}

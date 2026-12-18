@@ -34,6 +34,20 @@ class EpisodeGraphValidatorTest {
     }
 
     @Test
+    void shouldValidateAllAdditionalRealisticGameplayFixtures() throws Exception {
+        for (String path : List.of(
+                "/seed/episode-encomenda-retida.json",
+                "/seed/episode-aviso-legitimo.json",
+                "/seed/episode-central-falsa.json")) {
+            try (InputStream is = getClass().getResourceAsStream(path)) {
+                EpisodeDefinition fixture = objectMapper.readValue(is, EpisodeDefinition.class);
+                ValidationReport report = validator.validate(fixture);
+                assertThat(report.valid()).as(path + " issues=" + report.issues()).isTrue();
+            }
+        }
+    }
+
+    @Test
     void shouldDetectBrokenTargetCycleAndCpfPattern() {
         NodeDefinition start = new NodeDefinition(
                 "n1",

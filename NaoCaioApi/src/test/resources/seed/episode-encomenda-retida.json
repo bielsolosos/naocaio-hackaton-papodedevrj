@@ -1,0 +1,69 @@
+{
+  "id": "22222222-2222-4222-8222-222222222221",
+  "slug": "teste-encomenda-retida",
+  "title": "A encomenda que não existe",
+  "subtitle": "Uma cobrança inesperada tenta levar você para um link falso.",
+  "threads": [
+    {
+      "threadId": "sms-encomenda",
+      "title": "Aviso de entrega",
+      "subtitle": "SMS · remetente não verificado",
+      "avatarId": "suporte",
+      "isGroup": false,
+      "requiresDecision": true,
+      "initialMessages": [],
+      "caseTitle": "Taxa para liberar encomenda",
+      "wasScam": true,
+      "badgeLabel": "LINK FALSO",
+      "highlightedQuote": "Pague a taxa para liberar sua encomenda.",
+      "highlightPhrase": "pague a taxa",
+      "shortTakeaway": "O rastreio e o pagamento devem ser conferidos nos canais oficiais.",
+      "realWorldTip": "Não abra o link do SMS. Acesse o site ou app oficial digitando o endereço você mesmo.",
+      "triggers": ["URGENCIA", "AUTORIDADE"],
+      "source": {
+        "code": "T1",
+        "title": "Cartilha de Segurança para Internet",
+        "organization": "CERT.br",
+        "url": "https://cartilha.cert.br"
+      },
+      "startNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "nodeId": "n1",
+          "text": "Correios: encomenda retida. Pague R$ 6,90 em correios-rastreio.xyz para receber hoje.",
+          "timestamp": "09:14",
+          "inspectable": {
+            "id": "link-suspeito",
+            "label": "Conferir endereço do link",
+            "highlightText": "correios-rastreio.xyz",
+            "clueText": "O domínio não é um endereço oficial dos Correios."
+          },
+          "choices": [
+            {
+              "choiceId": "pagar-link",
+              "label": "Abrir o link e pagar a taxa",
+              "playerEcho": "Vou pagar para receber hoje.",
+              "nextNodeId": null,
+              "triggerSms2Fa": false,
+              "outcome": "FELL_FOR_SCAM",
+              "resolvedLabel": "Pagamento feito no link suspeito"
+            },
+            {
+              "choiceId": "abrir-app-oficial",
+              "label": "Conferir no canal oficial",
+              "playerEcho": "Vou consultar o rastreio no app oficial.",
+              "nextNodeId": null,
+              "triggerSms2Fa": false,
+              "outcome": "SAFE_BLOCKED",
+              "resolvedLabel": "Link ignorado e canal oficial consultado"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "initialSms": [],
+  "live2faSms": null,
+  "bankTransactions": [],
+  "pixDirectory": []
+}
