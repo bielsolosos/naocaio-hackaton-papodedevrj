@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -46,5 +47,12 @@ public class RefreshTokenService {
             token.revoke();
             refreshTokenRepository.save(token);
         });
+    }
+
+    public void revokeAllForUser(UUID userId) {
+        List<RefreshToken> activeTokens = refreshTokenRepository.findByUserIdAndRevokedFalse(userId);
+        if (activeTokens.isEmpty()) return;
+        activeTokens.forEach(RefreshToken::revoke);
+        refreshTokenRepository.saveAll(activeTokens);
     }
 }

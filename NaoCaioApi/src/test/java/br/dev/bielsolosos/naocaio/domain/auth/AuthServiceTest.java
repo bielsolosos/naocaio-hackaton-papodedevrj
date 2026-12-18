@@ -168,4 +168,37 @@ class AuthServiceTest {
         service.logout(new RefreshTokenRequest("old-refresh"));
         verify(refreshTokens).revoke("old-refresh");
     }
+
+    @Test
+    void profileUpdateTrimsAndPersistsOnlyTheDisplayName() {
+        UUID userId = UUID.randomUUID();
+        UserAccount user = new UserAccount(userId, "user@example.test", "hash", "Old name", "USER");
+        when(users.findById(userId)).thenReturn(Optional.of(user));
+
+        var profile = service.updateDisplayName(userId, new UpdateDisplayNameRequest("  New name  "));
+
+        assertThat(profile.displayName()).isEqualTo("New name");
+        assertThat(user.getPasswordHash()).isEqualTo("hash");
+        verify(users).save(user);
+    }
+
+    @Test
+    void passwordChangeChecksCurrentSecretRevokesRefreshSessionsAndIssuesReplacement() {
+        UUID userId = UUID.randomUUID();
+        UserAccount user = new UserAccount(userId, "user@example.test", encoder.encode("old-password"), "User", "USER");
+        when(users.findById(userId)).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> service.changePassword(userId,
+                new ChangePasswordRequest("wrong-password", "new-password")))
+                .isInstanceOf(BusinessRuleException.class).hasMessageContaining("senha atual");
+        verify(refreshTokens, never()).revokeAllForUser(any());
+
+        TokenResponse replacement = service.changePassword(userId,
+                new ChangePasswordRequest("old-password", "new-password"));
+
+        assertThat(encoder.matches("new-password", user.getPasswordHash())).isTrue();
+        assertThat(replacement.accessToken()).isEqualTo("access-token");
+        assertThat(replacement.refreshToken()).isEqualTo("refresh-token");
+        verify(refreshTokens).revokeAllForUser(userId);
+    }
 }

@@ -179,6 +179,33 @@ public class AuthService {
         return toProfile(user);
     }
 
+    public UserProfileResponse updateDisplayName(UUID userId, UpdateDisplayNameRequest request) {
+        UserAccount user = findActiveUser(userId);
+        user.changeDisplayName(request.displayName().trim());
+        userRepository.save(user);
+        log.info("[AUTH_PROFILE_UPDATED] userId={}", userId);
+        return toProfile(user);
+    }
+
+    public TokenResponse changePassword(UUID userId, ChangePasswordRequest request) {
+        UserAccount user = findActiveUser(userId);
+        if (user.getPasswordHash() == null || !passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BusinessRuleException("A senha atual está incorreta.");
+        }
+
+        user.changePassword(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
+        refreshTokenService.revokeAllForUser(userId);
+        log.info("[AUTH_PASSWORD_CHANGED] userId={}", userId);
+        return issueSessionTokens(user, null);
+    }
+
+    private UserAccount findActiveUser(UUID userId) {
+        return userRepository.findById(userId)
+                .filter(UserAccount::isActive)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado ou inativo."));
+    }
+
     private TokenResponse issueSessionTokens(UserAccount user, String clientToken) {
         user.markLoggedIn();
         userRepository.save(user);

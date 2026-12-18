@@ -44,6 +44,23 @@ export async function fetchCurrentUser(accessToken: string): Promise<UserProfile
   return (await apiClient.get<UserProfile>('/api/users/me', { headers: { Authorization: `Bearer ${accessToken}` } })).data;
 }
 
+export async function updateCurrentUserProfile(accessToken: string, displayName: string): Promise<UserProfile> {
+  return (await apiClient.patch<UserProfile>('/api/users/me', { displayName }, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  })).data;
+}
+
+export async function changeCurrentPassword(
+  accessToken: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<TokenResponse> {
+  const { data } = await apiClient.put('/api/users/me/password', { currentPassword, newPassword }, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  return tokenResponseSchema.parse(data);
+}
+
 export async function logoutAuthSession(refreshToken: string): Promise<void> {
   await apiClient.post('/api/auth/logout', { refreshToken }).catch(() => {});
 }

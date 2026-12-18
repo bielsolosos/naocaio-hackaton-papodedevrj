@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, type SubmitHandler } from 'react-hook-form';
-import { ArrowRight, CheckCircle2, KeyRound, LogOut, Wrench } from 'lucide-react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowRight, KeyRound } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { authFormSchema, type AuthFormValues } from '../../domain/auth/schemas';
 import { useAuth } from '../../shared/auth/AuthContext';
+import { AccountSettings } from './AccountSettings';
 
 type Tab = 'login' | 'register' | 'forgot';
 
@@ -15,7 +16,7 @@ const TAB_OPTIONS: { key: Tab; label: string }[] = [
 ];
 
 export function LoginPage() {
-  const { user, login, register, forgotPassword, resetPassword, logout } = useAuth();
+  const { user, login, register, forgotPassword, resetPassword } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [tab, setTab] = useState<Tab>('login');
@@ -97,26 +98,7 @@ export function LoginPage() {
     }
   }
 
-  if (user) {
-    return (
-      <div className="mx-auto max-w-lg rounded-3xl border border-[var(--border-subtle)] bg-white p-6 shadow-sm sm:p-8">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-teal-soft)] px-3 py-1 text-xs font-bold text-[var(--brand-teal)]">
-          <CheckCircle2 className="h-3.5 w-3.5" />Sessão ativa
-        </span>
-        <h1 className="font-display mt-3 text-2xl font-extrabold">Olá, {user.displayName}</h1>
-        <p className="mt-1 text-sm text-[var(--ink-secondary)]">{user.email} · Perfil <strong>{user.role}</strong></p>
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-[var(--bg-canvas)] p-4"><p className="text-xs">Partidas vinculadas</p><p className="mt-1 text-2xl font-extrabold">{user.totalSessions}</p></div>
-          <div className="rounded-2xl bg-[var(--bg-canvas)] p-4"><p className="text-xs">Concluídas</p><p className="mt-1 text-2xl font-extrabold text-[var(--brand-teal)]">{user.completedSessions}</p></div>
-        </div>
-        <div className="mt-6 flex flex-wrap gap-2.5">
-          <Link to="/simulador" className="rounded-xl bg-[var(--brand-teal)] px-4 py-2.5 text-sm font-bold text-white">Ir para o Simulador</Link>
-          <Link to="/builder" className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-sm font-bold"><Wrench className="h-4 w-4"/>Abrir Builder</Link>
-          <button type="button" onClick={() => void logout()} className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-sm font-bold text-[var(--alert-coral)]"><LogOut className="h-4 w-4"/>Sair</button>
-        </div>
-      </div>
-    );
-  }
+  if (user) return <AccountSettings user={user} />;
 
   const inputClass = 'mt-1.5 w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 text-sm font-normal normal-case text-[var(--ink-primary)] focus-visible:border-[var(--brand-teal)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-teal)]';
   const fieldErrorClass = 'mt-1 block text-xs font-semibold text-[var(--alert-coral)]';

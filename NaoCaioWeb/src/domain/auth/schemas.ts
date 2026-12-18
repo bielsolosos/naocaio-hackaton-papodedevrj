@@ -45,3 +45,16 @@ export const resetRequestResponseSchema = z.object({
   expiresInSeconds: z.number(),
   cooldownSeconds: z.number(),
 });
+
+export const displayNameSchema = z.object({
+  displayName: z.string().trim().min(1, 'Informe um apelido.').max(80, 'Use no máximo 80 caracteres.'),
+});
+
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1, 'Informe sua senha atual.'),
+  newPassword: passwordSchema,
+  confirmPassword: z.string().min(1, 'Confirme a nova senha.'),
+}).refine((values) => values.newPassword === values.confirmPassword, {
+  path: ['confirmPassword'],
+  message: 'As senhas não coincidem.',
+});

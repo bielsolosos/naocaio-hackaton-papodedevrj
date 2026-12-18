@@ -345,3 +345,61 @@ test('oferece um link de teclado para pular a navegação', async ({ page }) => 
   await page.keyboard.press('Enter');
   await expect(page.locator('#main-content')).toBeFocused();
 });
+
+test('cria e edita um ponto no fluxo do Builder', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('naocaio_auth_v1', JSON.stringify({
+      accessToken: 'access-builder-token',
+      refreshToken: 'refresh-builder-token',
+      user: {
+        id: 'builder-user',
+        email: 'builder@example.com',
+        displayName: 'Criador E2E',
+        role: 'USER',
+        totalSessions: 0,
+        completedSessions: 0,
+      },
+    }));
+  });
+  await page.route('**/api/**', async (route: Route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/users/me' && route.request().method() === 'GET') {
+      await route.fulfill({ json: {
+        id: 'builder-user',
+        email: 'builder@example.com',
+        displayName: 'Criador E2E',
+        role: 'USER',
+        totalSessions: 0,
+        completedSessions: 0,
+      } });
+    } else if (url.pathname === '/api/builder/episodes' && route.request().method() === 'GET') {
+      await route.fulfill({ json: [] });
+    } else if (url.pathname === '/api/builder/episodes/validate' && route.request().method() === 'POST') {
+      await route.fulfill({ json: { valid: true, issues: [] } });
+    } else {
+      await route.fulfill({ status: 404, json: { detail: 'Rota não mockada no teste.' } });
+    }
+  });
+
+  await page.goto('/builder');
+  await expect(page.getByRole('heading', { name: 'Criar Episódio Comunitário' })).toBeVisible();
+  await page.getByRole('button', { name: 'Central Segurança Banco Interativo · 2 nós' }).click();
+
+  const flow = page.getByRole('region', { name: 'Fluxo da conversa' });
+  await expect(flow.getByRole('button', { name: /Ponto inicial/ })).toBeVisible();
+  await flow.getByRole('button', { name: /Adicionar ponto/ }).click();
+  await expect(flow.getByRole('button', { name: /Ponto n3/ })).toBeVisible();
+  await flow.getByRole('button', { name: /Ponto n3/ }).click();
+
+  await page.getByLabel('Mensagem recebida pelo jogador').fill('A pessoa pede um código por mensagem.');
+  await page.getByLabel('Ativar pista de inspeção (lupa)').check();
+  await page.getByLabel('Trecho que será destacado').fill('código por mensagem');
+  await page.getByRole('button', { name: 'Adicionar resposta' }).click();
+  await page.getByLabel('Opção apresentada ao jogador').last().fill('Não vou compartilhar o código');
+  await page.getByLabel('Mensagem que aparece no chat').last().fill('Vou confirmar no app oficial.');
+  await page.getByLabel('Próximo passo').last().selectOption('NEXT');
+
+  await expect(flow.getByRole('button', { name: /Não vou compartilhar o código/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Validar Grafo' }).click();
+  await expect(page.getByText('Grafo válido! Nenhum erro estrutural ou dado pessoal encontrado.')).toBeVisible();
+});

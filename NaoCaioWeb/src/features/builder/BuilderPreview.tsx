@@ -33,20 +33,14 @@ import {
   type ValidationReport,
 } from '../../infra/http/HttpBuilderAdapter';
 import { useAuth } from '../../shared/auth/AuthContext';
-import { GraphVisualMap } from './GraphVisualMap';
+import { BuilderChoicesEditor } from './BuilderChoicesEditor';
 import { BuilderAppsTab } from './BuilderAppsTab';
 import { BuilderDossierTab } from './BuilderDossierTab';
 import { BuilderMetadataTab } from './BuilderMetadataTab';
+import { GraphVisualMap } from './GraphVisualMap';
 import { createBlankDefinition, createPixAnd2FaTemplate } from './builderTemplates';
 
 type BuilderTab = 'meta' | 'graph' | 'apps' | 'dossier' | 'json';
-
-const OUTCOMES: { value: NonNullable<BuilderChoice['outcome']>; label: string }[] = [
-  { value: 'SAFE_BLOCKED', label: 'SAFE_BLOCKED (Bloqueou golpe)' },
-  { value: 'SAFE_TRUSTED', label: 'SAFE_TRUSTED (Confiou em mensagem legítima)' },
-  { value: 'FELL_FOR_SCAM', label: 'FELL_FOR_SCAM (Caiu no golpe)' },
-  { value: 'FALSE_ALARM', label: 'FALSE_ALARM (Bloqueou mensagem legítima)' },
-];
 
 const VISIBILITY_LABELS: Record<EpisodeVisibility, string> = {
   PRIVATE: 'Privado',
@@ -119,7 +113,6 @@ export function BuilderPreview() {
     activeThread && activeThread.requiresDecision
       ? activeThread.nodes[selectedNodeId] ?? Object.values(activeThread.nodes)[0]
       : undefined;
-
   function applyDefinition(next: BuilderEpisodeDefinition) {
     setDefinition(next);
     setRawJson(JSON.stringify(next, null, 2));
@@ -520,9 +513,9 @@ export function BuilderPreview() {
           />
         )}
 
-        {/* ABA 2: WORKSPACE 3 COLUNAS (CONVERSAS | NÓS/ESCOLHAS | MAPA VISUAL) */}
+        {/* ABA 2: CONVERSAS E FLUXO */}
         {tab === 'graph' && (
-          <div className="mt-5 grid gap-4 lg:grid-cols-[240px_1fr_290px]">
+          <div className="mt-5 grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
             {/* Esquerda: Lista de Conversas */}
             <div className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
               <div className="flex items-center justify-between">
@@ -700,35 +693,6 @@ export function BuilderPreview() {
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      {/* Barra de nós */}
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {Object.keys(activeThread.nodes).map((nId) => (
-                            <button
-                              key={nId}
-                              type="button"
-                              onClick={() => setSelectedNodeId(nId)}
-                              className={`font-mono-code rounded-lg px-2.5 py-1 text-xs font-bold ${
-                                nId === activeNode?.nodeId
-                                  ? 'bg-[var(--ink-primary)] text-white'
-                                  : 'bg-[var(--bg-canvas)] text-[var(--ink-secondary)]'
-                              }`}
-                            >
-                              {nId}
-                              {nId === activeThread.startNodeId ? ' ★' : ''}
-                            </button>
-                          ))}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleAddNode}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[var(--brand-teal-soft)] px-2.5 py-1 text-xs font-bold text-[var(--brand-teal)]"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          <span>Novo Nó</span>
-                        </button>
-                      </div>
-
                       {activeNode && (
                         <div className="space-y-3 rounded-2xl bg-[var(--bg-canvas)] p-3.5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -762,15 +726,23 @@ export function BuilderPreview() {
                             </div>
                           </div>
 
-                          <textarea
-                            rows={2}
-                            value={activeNode.text}
-                            onChange={(e) =>
-                              updateNode(activeNode.nodeId, (n) => ({ ...n, text: e.target.value }))
-                            }
-                            placeholder="Texto enviado pelo contato..."
-                            className="w-full rounded-xl border border-[var(--border-subtle)] bg-white p-2.5 text-xs"
-                          />
+                          <div className="grid gap-3 sm:grid-cols-[1fr_130px]">
+                            <div>
+                              <label htmlFor="graph-node-message" className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Mensagem recebida pelo jogador</label>
+                              <textarea
+                                id="graph-node-message"
+                                rows={3}
+                                value={activeNode.text}
+                                onChange={(event) => updateNode(activeNode.nodeId, (current) => ({ ...current, text: event.target.value }))}
+                                placeholder="Escreva a mensagem que aparece nesta etapa…"
+                                className="w-full rounded-xl border border-[var(--border-subtle)] bg-white p-3 text-sm"
+                              />
+                            </div>
+                            <div>
+                              <label htmlFor="graph-node-time" className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Horário</label>
+                              <input id="graph-node-time" value={activeNode.timestamp} onChange={(event) => updateNode(activeNode.nodeId, (current) => ({ ...current, timestamp: event.target.value }))} className="w-full rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm" />
+                            </div>
+                          </div>
 
                           {/* Pista de Inspeção (Lupa) */}
                           <div className="rounded-xl border border-[var(--border-subtle)] bg-white p-2.5 text-xs">
@@ -792,185 +764,60 @@ export function BuilderPreview() {
                                   }))
                                 }
                               />
-                              <span>Habilitar Lupa de Inspeção neste nó</span>
+                              <span>Ativar pista de inspeção (lupa)</span>
                             </label>
                             {activeNode.inspectable && (
-                              <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                                <input
-                                  value={activeNode.inspectable.label}
-                                  placeholder="Rótulo da lupa"
-                                  onChange={(e) =>
-                                    updateNode(activeNode.nodeId, (n) => ({
-                                      ...n,
-                                      inspectable: n.inspectable
-                                        ? { ...n.inspectable, label: e.target.value }
-                                        : null,
-                                    }))
-                                  }
-                                  className="rounded-lg border border-[var(--border-subtle)] px-2 py-1"
-                                />
-                                <input
-                                  value={activeNode.inspectable.clueText}
-                                  placeholder="Pista revelada"
-                                  onChange={(e) =>
-                                    updateNode(activeNode.nodeId, (n) => ({
-                                      ...n,
-                                      inspectable: n.inspectable
-                                        ? { ...n.inspectable, clueText: e.target.value }
-                                        : null,
-                                    }))
-                                  }
-                                  className="rounded-lg border border-[var(--border-subtle)] px-2 py-1"
-                                />
+                              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                <label className="text-xs font-semibold text-[var(--ink-secondary)]">Texto do botão da lupa
+                                  <input
+                                    value={activeNode.inspectable.label}
+                                    onChange={(event) => updateNode(activeNode.nodeId, (current) => ({
+                                      ...current,
+                                      inspectable: current.inspectable ? { ...current.inspectable, label: event.target.value } : null,
+                                    }))}
+                                    className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm"
+                                  />
+                                </label>
+                                <label className="text-xs font-semibold text-[var(--ink-secondary)]">Trecho que será destacado
+                                  <input
+                                    value={activeNode.inspectable.highlightText}
+                                    onChange={(event) => updateNode(activeNode.nodeId, (current) => ({
+                                      ...current,
+                                      inspectable: current.inspectable ? { ...current.inspectable, highlightText: event.target.value } : null,
+                                    }))}
+                                    className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm"
+                                  />
+                                </label>
+                                <label className="text-xs font-semibold text-[var(--ink-secondary)] sm:col-span-2">Explicação da pista
+                                  <textarea
+                                    rows={2}
+                                    value={activeNode.inspectable.clueText}
+                                    onChange={(event) => updateNode(activeNode.nodeId, (current) => ({
+                                      ...current,
+                                      inspectable: current.inspectable ? { ...current.inspectable, clueText: event.target.value } : null,
+                                    }))}
+                                    className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm"
+                                  />
+                                </label>
                               </div>
                             )}
                           </div>
 
-                          {/* Escolhas do Nó */}
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-[var(--ink-primary)]">
-                                Escolhas do Jogador ({activeNode.choices.length})
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleAddChoice(activeNode.nodeId)}
-                                className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--brand-teal)]"
-                              >
-                                <Plus className="h-3 w-3" />
-                                <span>Adicionar escolha</span>
-                              </button>
-                            </div>
-
-                            {activeNode.choices.map((choice, cIdx) => {
-                              const isTerminal = Boolean(choice.outcome);
-                              return (
-                                <div
-                                  key={choice.choiceId}
-                                  className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-white p-2.5 text-xs"
-                                >
-                                  <div className="flex items-center gap-2">
-                                    <input
-                                      value={choice.label}
-                                      placeholder="Texto do botão"
-                                      onChange={(e) =>
-                                        updateNode(activeNode.nodeId, (n) => {
-                                          const next = [...n.choices];
-                                          next[cIdx] = { ...choice, label: e.target.value };
-                                          return { ...n, choices: next };
-                                        })
-                                      }
-                                      className="flex-1 rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5 font-semibold"
-                                    />
-                                    {activeNode.choices.length > 1 && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          updateNode(activeNode.nodeId, (n) => ({
-                                            ...n,
-                                            choices: n.choices.filter((_, i) => i !== cIdx),
-                                          }))
-                                        }
-                                        className="text-[var(--alert-coral)]"
-                                      >
-                                        <Trash2 className="h-3.5 w-3.5" />
-                                      </button>
-                                    )}
-                                  </div>
-
-                                  <div className="grid gap-2 sm:grid-cols-2">
-                                    <select
-                                      value={isTerminal ? 'OUTCOME' : 'NEXT'}
-                                      onChange={(e) => {
-                                        const toOutcome = e.target.value === 'OUTCOME';
-                                        updateNode(activeNode.nodeId, (n) => {
-                                          const next = [...n.choices];
-                                          next[cIdx] = toOutcome
-                                            ? {
-                                                ...choice,
-                                                nextNodeId: null,
-                                                outcome: 'SAFE_BLOCKED',
-                                                resolvedLabel: 'Resolvido',
-                                              }
-                                            : {
-                                                ...choice,
-                                                outcome: null,
-                                                resolvedLabel: null,
-                                                nextNodeId:
-                                                  Object.keys(activeThread.nodes)[0] ?? 'n1',
-                                              };
-                                          return { ...n, choices: next };
-                                        });
-                                      }}
-                                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1.5"
-                                    >
-                                      <option value="NEXT">Ir para outro nó</option>
-                                      <option value="OUTCOME">Encerrar caso (Outcome)</option>
-                                    </select>
-
-                                    {isTerminal ? (
-                                      <select
-                                        value={choice.outcome ?? 'SAFE_BLOCKED'}
-                                        onChange={(e) =>
-                                          updateNode(activeNode.nodeId, (n) => {
-                                            const next = [...n.choices];
-                                            next[cIdx] = {
-                                              ...choice,
-                                              outcome: e.target.value as BuilderChoice['outcome'],
-                                            };
-                                            return { ...n, choices: next };
-                                          })
-                                        }
-                                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1.5"
-                                      >
-                                        {OUTCOMES.map((o) => (
-                                          <option key={o.value} value={o.value}>
-                                            {o.label}
-                                          </option>
-                                        ))}
-                                      </select>
-                                    ) : (
-                                      <select
-                                        value={choice.nextNodeId ?? ''}
-                                        onChange={(e) =>
-                                          updateNode(activeNode.nodeId, (n) => {
-                                            const next = [...n.choices];
-                                            next[cIdx] = { ...choice, nextNodeId: e.target.value };
-                                            return { ...n, choices: next };
-                                          })
-                                        }
-                                        className="font-mono-code rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1.5"
-                                      >
-                                        {Object.keys(activeThread.nodes).map((targetId) => (
-                                          <option key={targetId} value={targetId}>
-                                            → {targetId}
-                                          </option>
-                                        ))}
-                                      </select>
-                                    )}
-                                  </div>
-
-                                  <label className="flex items-center gap-1.5 text-[11px] text-[var(--ink-secondary)]">
-                                    <input
-                                      type="checkbox"
-                                      checked={choice.triggerSms2Fa}
-                                      onChange={(e) =>
-                                        updateNode(activeNode.nodeId, (n) => {
-                                          const next = [...n.choices];
-                                          next[cIdx] = {
-                                            ...choice,
-                                            triggerSms2Fa: e.target.checked,
-                                          };
-                                          return { ...n, choices: next };
-                                        })
-                                      }
-                                    />
-                                    <span>Disparar SMS 2FA em tempo real ao escolher</span>
-                                  </label>
-                                </div>
-                              );
-                            })}
-                          </div>
+                          <BuilderChoicesEditor
+                            nodeId={activeNode.nodeId}
+                            choices={activeNode.choices}
+                            nodeIds={Object.keys(activeThread.nodes)}
+                            startNodeId={activeThread.startNodeId}
+                            onAdd={() => handleAddChoice(activeNode.nodeId)}
+                            onUpdate={(choiceIndex, updater) => updateNode(activeNode.nodeId, (current) => ({
+                              ...current,
+                              choices: current.choices.map((choice, index) => index === choiceIndex ? updater(choice) : choice),
+                            }))}
+                            onRemove={(choiceIndex) => updateNode(activeNode.nodeId, (current) => ({
+                              ...current,
+                              choices: current.choices.filter((_, index) => index !== choiceIndex),
+                            }))}
+                          />
                         </div>
                       )}
                     </div>
@@ -980,12 +827,13 @@ export function BuilderPreview() {
             </div>
 
             {/* Direita: Mapa Visual do Grafo */}
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 lg:col-span-2">
               {activeThread && (
                 <GraphVisualMap
                   thread={activeThread}
                   selectedNodeId={activeNode?.nodeId ?? ''}
                   onSelectNode={setSelectedNodeId}
+                  onAddNode={handleAddNode}
                   issues={report?.issues ?? []}
                 />
               )}

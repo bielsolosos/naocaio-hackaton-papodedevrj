@@ -14,6 +14,7 @@
 - **Treinar:** simulador e episódios disponíveis.
 - **Comunidade:** cenários públicos e resultados agregados.
 - **Criar:** Builder de episódios, disponível para contas `USER` e `MASTER`.
+- **Conta:** editar apelido e senha; trocar senha encerra as outras sessões.
 - **Curadoria:** área exclusiva para `MASTER`, para revisar cenários públicos e promover os que entram no catálogo oficial.
 
 ## Papéis e visibilidade
@@ -42,4 +43,4 @@ npm ci
 npm run test:e2e
 ```
 
-O cenário cobre que a sessão só começa após a confirmação, que a seleção fica indisponível durante o treino e que sair exige confirmação. Também valida que um episódio comunitário bloqueado pede login antes de iniciar. Em máquinas sem Chrome instalado, instale o Chromium gerenciado pelo Playwright com `npx playwright install chromium`.
+Os cenários cobrem que a sessão só começa após a confirmação, que a seleção fica indisponível durante o treino, que sair exige confirmação, que episódios comunitários pedem login e que o perfil MASTER pode editar a conta e abrir Curadoria. Em máquinas sem Chrome instalado, instale o Chromium gerenciado pelo Playwright com `npx playwright install chromium`.

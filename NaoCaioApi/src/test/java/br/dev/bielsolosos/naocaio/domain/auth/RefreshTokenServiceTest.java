@@ -14,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -89,5 +90,19 @@ class RefreshTokenServiceTest {
         service.revoke("active");
         assertThat(existing.isRevoked()).isTrue();
         verify(repository).save(existing);
+    }
+
+    @Test
+    void revokesAllActiveSessionsForPasswordChange() {
+        UUID userId = UUID.randomUUID();
+        RefreshToken first = new RefreshToken(UUID.randomUUID(), userId, "first", Instant.now().plusSeconds(60));
+        RefreshToken second = new RefreshToken(UUID.randomUUID(), userId, "second", Instant.now().plusSeconds(60));
+        when(repository.findByUserIdAndRevokedFalse(userId)).thenReturn(List.of(first, second));
+
+        service.revokeAllForUser(userId);
+
+        assertThat(first.isRevoked()).isTrue();
+        assertThat(second.isRevoked()).isTrue();
+        verify(repository).saveAll(List.of(first, second));
     }
 }

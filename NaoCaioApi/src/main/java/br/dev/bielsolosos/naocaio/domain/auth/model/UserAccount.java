@@ -48,4 +48,8 @@ public class UserAccount {
     public void changePassword(String newHash) {
         this.passwordHash = newHash;
     }
+
+    public void changeDisplayName(String newDisplayName) {
+        this.displayName = newDisplayName;
+    }
 }

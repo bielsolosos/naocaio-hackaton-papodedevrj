@@ -8,6 +8,8 @@ import {
   registerAccount,
   requestPasswordReset,
   resetPassword,
+  updateCurrentUserProfile,
+  changeCurrentPassword,
 } from '../../infra/http/HttpAuthAdapter';
 
 const AUTH_STORAGE_KEY = 'naocaio_auth_v1';
@@ -26,6 +28,8 @@ interface AuthContextValue {
   register: (email: string, password: string, displayName: string) => Promise<UserProfile>;
   forgotPassword: (email: string) => Promise<PasswordResetRequestResponse>;
   resetPassword: (email: string, code: string, password: string) => Promise<void>;
+  updateProfile: (displayName: string) => Promise<UserProfile>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<UserProfile>;
   refreshProfile: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -114,6 +118,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     writeStoredAuth(next);
   }
 
+  async function updateProfile(displayName: string): Promise<UserProfile> {
+    if (!auth) throw new Error('Entre na sua conta para atualizar o perfil.');
+    const user = await updateCurrentUserProfile(auth.accessToken, displayName);
+    const next = { ...auth, user };
+    setAuth(next);
+    writeStoredAuth(next);
+    return user;
+  }
+
+  async function changePassword(currentPassword: string, newPassword: string): Promise<UserProfile> {
+    if (!auth) throw new Error('Entre na sua conta para trocar a senha.');
+    const tokens = await changeCurrentPassword(auth.accessToken, currentPassword, newPassword);
+    return applyTokens(tokens);
+  }
+
   async function logout(): Promise<void> {
     if (auth?.refreshToken) {
       await logoutAuthSession(auth.refreshToken);
@@ -132,6 +151,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         register,
         forgotPassword: requestPasswordReset,
         resetPassword,
+        updateProfile,
+        changePassword,
         refreshProfile,
         logout,
       }}
