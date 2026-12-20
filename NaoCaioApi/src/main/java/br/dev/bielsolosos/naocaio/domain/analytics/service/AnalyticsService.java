@@ -31,6 +31,7 @@ public class AnalyticsService {
      */
     public CommunityAnalyticsResponse getSummary() {
         List<CaseStatistics> rows = repository.aggregateByCaseAndRevision();
+        var sessions = repository.aggregateSessionCounts();
 
         long total = 0, success = 0, first = 0, firstSuccess = 0, retry = 0, retrySuccess = 0;
         for (CaseStatistics row : rows) {
@@ -42,13 +43,18 @@ public class AnalyticsService {
             retrySuccess += row.getRetrySuccess();
         }
 
+        var inspectorUsage = repository.aggregateInspectorUsage();
+        long inspected = inspectorUsage.stream().mapToLong(CommunityStatsRepository.InspectionStatistics::getInspectedDecisions).sum();
+
         List<CaseAnalyticsItemResponse> cases = rows.stream()
                 .map(row -> new CaseAnalyticsItemResponse(row.getEpisodeId(), row.getEpisodeRevision(),
                         row.getThreadId(), row.getCaseTitle(), row.isWasScam(), row.getTotal(),
-                        percent(row.getSuccess(), row.getTotal())))
+                        percent(row.getSuccess(), row.getTotal()), inspectedFor(row.getEpisodeId(),
+                                row.getEpisodeRevision(), row.getThreadId(), inspectorUsage)))
                 .toList();
 
-        return new CommunityAnalyticsResponse(total, percent(success, total),
+        return new CommunityAnalyticsResponse(sessions.getStarted(), sessions.getCompleted(),
+                percent(sessions.getCompleted(), sessions.getStarted()), total, inspected, percent(success, total),
                 first == 0 ? null : percent(firstSuccess, first),
                 retry == 0 ? null : percent(retrySuccess, retry), cases);
     }
@@ -56,5 +62,14 @@ public class AnalyticsService {
     /** Zero decisões não é divisão por zero nem evidência de que todo mundo acertou. */
     private int percent(long numerator, long denominator) {
         return denominator == 0 ? 0 : (int) Math.round(numerator * 100.0 / denominator);
+    }
+
+    private long inspectedFor(java.util.UUID episodeId, int revision, String threadId,
+                              List<CommunityStatsRepository.InspectionStatistics> usage) {
+        return usage.stream()
+                .filter(row -> row.getEpisodeId().equals(episodeId)
+                        && row.getEpisodeRevision() == revision && row.getThreadId().equals(threadId))
+                .mapToLong(CommunityStatsRepository.InspectionStatistics::getInspectedDecisions)
+                .sum();
     }
 }

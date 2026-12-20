@@ -42,18 +42,20 @@ function TrainingPreview() {
 
 export function LandingPage() {
   const [summary, setSummary] = useState<CommunityAnalyticsSummary | null>(null);
-  const [source, setSource] = useState<'api' | 'mock'>('api');
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    fetchCommunityAnalytics().then(({ data, source: origin }) => {
-      if (!cancelled) {
-        setSummary(data);
-        setSource(origin);
-      }
-    });
+    setStatsLoading(true);
+    setStatsError(false);
+    void fetchCommunityAnalytics()
+      .then(({ data }) => { if (!cancelled) setSummary(data); })
+      .catch(() => { if (!cancelled) { setSummary(null); setStatsError(true); } })
+      .finally(() => { if (!cancelled) setStatsLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [reload]);
 
   return (
     <div className="space-y-10 pb-10 sm:space-y-14">
@@ -115,12 +117,13 @@ export function LandingPage() {
         <div>
           <h2 id="community-learning" className="font-display text-xl font-extrabold">O que acontece nos treinos</h2>
           <p className="mt-1 text-sm text-[var(--ink-secondary)]">Acertos no simulador mostram decisões tomadas aqui; não medem redução de golpes na vida real.</p>
-          <p className="mt-3 text-sm font-semibold text-[var(--ink-primary)]">
-            {summary && summary.totalDecisions > 0
-              ? `${summary.totalDecisions} decisões registradas · ${summary.firstAttemptSuccessPercentage ?? '—'}% de acertos nas primeiras tentativas`
-              : 'As estatísticas aparecem depois das primeiras partidas concluídas.'}
-            {source === 'mock' && ' · prévia local'}
-          </p>
+           {statsLoading ? <div role="status" aria-label="Carregando resultados dos treinos" className="mt-3 h-5 w-64 max-w-full animate-pulse rounded bg-slate-200 motion-reduce:animate-none" /> : statsError ? (
+             <p role="alert" className="mt-3 text-sm text-[var(--ink-secondary)]">Não conseguimos carregar os resultados. <button type="button" onClick={() => setReload((value) => value + 1)} className="font-bold text-[var(--brand-teal)] underline">Tentar novamente</button></p>
+           ) : <p className="mt-3 text-sm font-semibold text-[var(--ink-primary)]">
+             {summary && summary.totalDecisions > 0
+               ? `${summary.totalDecisions} decisões registradas · ${summary.firstAttemptSuccessPercentage ?? '—'}% de acertos nas primeiras tentativas`
+               : 'As estatísticas aparecem depois das primeiras partidas concluídas.'}
+           </p>}
         </div>
         <Link to="/sobre" className="inline-flex items-center gap-2 text-sm font-bold text-[var(--brand-teal)] underline underline-offset-4 hover:text-[var(--brand-teal-dark)]">
           <ShieldCheck className="h-5 w-5" aria-hidden="true" /> Conheça o projeto <ArrowRight className="h-4 w-4" aria-hidden="true" />

@@ -53,9 +53,50 @@ test('criador monta rascunho e publica campanha demonstrativa sem alegar revisã
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await expect(page.getByRole('status')).toContainText('Rascunho');
   expect(drafted).toBe(true);
+  expect(await page.evaluate(() => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  })).toBe(false);
 
   await page.getByRole('button', { name: 'Publicar nesta demonstração' }).click();
   await expect(page.getByRole('status')).toContainText('sem revisão editorial');
   await expect(page.getByRole('link', { name: 'Ver campanha pública' })).toBeVisible();
   expect(published).toBe(true);
+});
+
+test('campanha não salva pede confirmação ao sair e aviso nativo no reload', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('naocaio_auth_v1', JSON.stringify({
+      accessToken: 'draft-access', refreshToken: 'draft-refresh',
+      user: { id: 'creator-e2e', email: 'creator@naocaio.test', displayName: 'Criador E2E', role: 'CREATOR' },
+    }));
+  });
+  await page.route('**/api/**', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === '/api/users/me') await route.fulfill({ json: { id: 'creator-e2e', email: 'creator@naocaio.test', displayName: 'Criador E2E', role: 'CREATOR' } });
+    else if (pathname === '/api/builder/campaigns' || pathname === '/api/episodes') await route.fulfill({ json: [] });
+    else await route.fulfill({ status: 404, json: { detail: 'Rota não simulada' } });
+  });
+  await page.goto('/builder');
+  await page.getByRole('link', { name: 'Criar campanha com episódios oficiais' }).click();
+  await expect(page.getByRole('heading', { name: 'Montar campanha' })).toBeVisible();
+  await page.getByLabel('Título', { exact: true }).fill('Rascunho importante');
+  expect(await page.evaluate(() => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  })).toBe(true);
+
+  await page.goBack();
+  const dialog = page.getByRole('alertdialog', { name: 'Sair sem salvar?' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Continuar editando' })).toBeFocused();
+  await dialog.getByRole('button', { name: 'Continuar editando' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/builder\/campanhas$/);
+  await expect(page.getByLabel('Título', { exact: true })).toHaveValue('Rascunho importante');
+  await page.getByRole('link', { name: 'Campanhas' }).click();
+  await dialog.getByRole('button', { name: 'Descartar e sair' }).click();
+  await expect(page).toHaveURL(/\/campanhas$/);
 });

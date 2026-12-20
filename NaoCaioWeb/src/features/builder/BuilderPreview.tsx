@@ -33,6 +33,7 @@ import {
   type ValidationReport,
 } from '../../infra/http/HttpBuilderAdapter';
 import { useAuth } from '../../shared/auth/AuthContext';
+import { useUnsavedChangesGuard } from '../../shared/hooks/useUnsavedChangesGuard';
 import { BuilderChoicesEditor } from './BuilderChoicesEditor';
 import { BuilderAppsTab } from './BuilderAppsTab';
 import { BuilderDossierTab } from './BuilderDossierTab';
@@ -47,6 +48,10 @@ const VISIBILITY_LABELS: Record<EpisodeVisibility, string> = {
   UNLISTED: 'Por link',
   PUBLIC: 'Comunidade',
 };
+
+function snapshot(definition: BuilderEpisodeDefinition, visibility: EpisodeVisibility): string {
+  return JSON.stringify({ definition, visibility });
+}
 
 export function BuilderPreview() {
   const { isAuthenticated, accessToken, user } = useAuth();
@@ -64,12 +69,22 @@ export function BuilderPreview() {
 
   const [editingTemplate, setEditingTemplate] = useState<BuilderTemplateSummary | null>(null);
   const [visibility, setVisibility] = useState<EpisodeVisibility>('PRIVATE');
+  const [savedSnapshot, setSavedSnapshot] = useState(() => snapshot(createPixAnd2FaTemplate(), 'PRIVATE'));
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [myTemplates, setMyTemplates] = useState<BuilderTemplateSummary[]>([]);
   const [report, setReport] = useState<ValidationReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  let editedDefinition = definition;
+  let jsonInvalid = false;
+  if (tab === 'json') {
+    try { editedDefinition = JSON.parse(rawJson) as BuilderEpisodeDefinition; }
+    catch { jsonInvalid = rawJson !== JSON.stringify(definition, null, 2); }
+  }
+  const dirty = jsonInvalid || snapshot(editedDefinition, visibility) !== savedSnapshot;
+  const { confirmDiscard, allowNavigation } = useUnsavedChangesGuard(dirty);
 
   const loadTemplates = useCallback(async () => {
     if (!accessToken) return;
@@ -372,6 +387,7 @@ export function BuilderPreview() {
         setSuccessMsg(`Rascunho "${saved.title}" salvo.`);
       }
       setEditingTemplate(saved);
+      setSavedSnapshot(snapshot(def, visibility));
       setReport({ valid: true, issues: [] });
       await loadTemplates();
       return saved;
@@ -389,12 +405,13 @@ export function BuilderPreview() {
         ? await handleSaveDraft()
         : await handleSaveDraft();
     if (saved) {
+      allowNavigation();
       navigate(`/simulador?draftId=${encodeURIComponent(saved.id)}`);
     }
   }
 
   async function handlePublish(templateId: string, slug: string) {
-    if (!accessToken) return;
+    if (!accessToken || dirty) return;
     setError(null);
     setSuccessMsg(null);
     setBusy(true);
@@ -402,6 +419,7 @@ export function BuilderPreview() {
       const published = await publishEpisodeDraft(accessToken, templateId);
       setEditingTemplate(published);
       await loadTemplates();
+      allowNavigation();
       navigate(`/simulador?episode=${encodeURIComponent(slug)}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao publicar episódio.');
@@ -420,6 +438,7 @@ export function BuilderPreview() {
       setEditingTemplate(detail);
       setVisibility(detail.visibility ?? 'PUBLIC');
       applyDefinition(detail.definition);
+      setSavedSnapshot(snapshot(detail.definition, detail.visibility ?? 'PUBLIC'));
       setSelectedThreadIdx(0);
       const firstThread = detail.definition.threads[0];
       setSelectedNodeId(firstThread?.startNodeId || 'n1');
@@ -465,28 +484,32 @@ export function BuilderPreview() {
             </Link>
             <button
               type="button"
-              onClick={() => {
-                setEditingTemplate(null);
-                setVisibility('PRIVATE');
-                applyDefinition(createBlankDefinition());
-                setSelectedThreadIdx(0);
-                setSelectedNodeId('n1');
-                setReport(null);
-              }}
+               onClick={() => confirmDiscard(() => {
+                 setEditingTemplate(null);
+                 setVisibility('PRIVATE');
+                 const next = createBlankDefinition();
+                 applyDefinition(next);
+                 setSavedSnapshot(snapshot(next, 'PRIVATE'));
+                 setSelectedThreadIdx(0);
+                 setSelectedNodeId('n1');
+                 setReport(null);
+               })}
               className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-bold text-[var(--ink-primary)] hover:border-[var(--brand-teal)]"
             >
               Template Simples (2 nós)
             </button>
             <button
               type="button"
-              onClick={() => {
-                setEditingTemplate(null);
-                setVisibility('PRIVATE');
-                applyDefinition(createPixAnd2FaTemplate());
-                setSelectedThreadIdx(1);
-                setSelectedNodeId('n1');
-                setReport(null);
-              }}
+               onClick={() => confirmDiscard(() => {
+                 setEditingTemplate(null);
+                 setVisibility('PRIVATE');
+                 const next = createPixAnd2FaTemplate();
+                 applyDefinition(next);
+                 setSavedSnapshot(snapshot(next, 'PRIVATE'));
+                 setSelectedThreadIdx(1);
+                 setSelectedNodeId('n1');
+                 setReport(null);
+               })}
               className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-bold text-[var(--ink-primary)] hover:border-[var(--brand-teal)]"
             >
               <Sparkles className="h-3.5 w-3.5 text-[var(--brand-teal)]" />
@@ -502,7 +525,11 @@ export function BuilderPreview() {
               key={t.id}
               type="button"
               onClick={() => {
-                if (t.id === 'json') setRawJson(JSON.stringify(definition, null, 2));
+                 if (tab === 'json' && t.id !== 'json') {
+                   try { setDefinition(JSON.parse(rawJson) as BuilderEpisodeDefinition); }
+                   catch { setError('Corrija o JSON antes de mudar de aba.'); return; }
+                 }
+                 if (t.id === 'json' && tab !== 'json') setRawJson(JSON.stringify(definition, null, 2));
                 setTab(t.id);
               }}
               className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
@@ -676,7 +703,8 @@ export function BuilderPreview() {
                               className="rounded-lg border border-[var(--border-subtle)] bg-white px-2.5 py-1.5"
                             />
                           </div>
-                          <textarea
+           <textarea
+             aria-label="JSON do episódio"
                             rows={2}
                             value={msg.text}
                             onChange={(e) => {
@@ -928,8 +956,8 @@ export function BuilderPreview() {
           {editingTemplate && editingTemplate.status === 'DRAFT' && (
             <button
               type="button"
-              disabled={busy}
-              onClick={() => void handlePublish(editingTemplate.id, editingTemplate.slug)}
+               disabled={busy || dirty}
+               onClick={() => void handlePublish(editingTemplate.id, editingTemplate.slug)}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--brand-teal)] px-4 py-2.5 text-xs font-bold text-white hover:opacity-95 disabled:opacity-50"
             >
               <Rocket className="h-4 w-4" />
@@ -1042,7 +1070,7 @@ export function BuilderPreview() {
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => void handleLoadTemplateForEdit(item)}
+                     onClick={() => confirmDiscard(() => { void handleLoadTemplateForEdit(item); })}
                     className="rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-1.5 font-bold text-[var(--ink-primary)] hover:border-[var(--brand-teal)]"
                   >
                     {item.status === 'PUBLISHED' ? 'Criar Nova Revisão' : 'Editar'}

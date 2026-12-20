@@ -43,18 +43,25 @@ public class CommunityStatsRepository {
     public List<CaseStatistics> aggregateByCaseAndRevision() {
         Criteria firstAttempt = Criteria.where("attemptNumber").is(1);
         Criteria retry = Criteria.where("attemptNumber").gt(1);
-        Criteria success = Criteria.where("outcomes.playerSucceeded").is(true);
+        Criteria success = Criteria.where("playerSucceeded").is(true);
         Criteria firstSuccess = new Criteria().andOperator(firstAttempt, success);
         Criteria retrySuccess = new Criteria().andOperator(retry, success);
 
         Aggregation pipeline = newAggregation(
                 match(Criteria.where("practiceDraft").ne(true)),
                 unwind("outcomes"),
-                group(Fields.from(Fields.field("episodeId", "episodeId"),
-                                Fields.field("threadId", "outcomes.threadId")))
+                project()
+                        .and("episodeId").as("episodeId")
+                        .and("episodeRevision").as("episodeRevision")
+                        .and("outcomes.threadId").as("threadId")
+                        .and("outcomes.caseTitle").as("caseTitle")
+                        .and("outcomes.wasScam").as("wasScam")
+                        .and("outcomes.playerSucceeded").as("playerSucceeded")
+                        .and("attemptNumber").as("attemptNumber"),
+                group(Fields.from(Fields.field("episodeId", "episodeId"), Fields.field("threadId", "threadId")))
                         .first("episodeRevision").as("episodeRevision")
-                        .first("outcomes.caseTitle").as("caseTitle")
-                        .first("outcomes.wasScam").as("wasScam")
+                        .first("caseTitle").as("caseTitle")
+                        .first("wasScam").as("wasScam")
                         .count().as("total")
                         .sum(countIf(success)).as("success")
                         .sum(countIf(firstAttempt)).as("first")
@@ -69,6 +76,38 @@ public class CommunityStatsRepository {
         );
 
         return mongo.aggregate(pipeline, GameSession.class, CaseStatistics.class).getMappedResults();
+    }
+
+    /** Counts explicit inspector actions by versioned episode and thread. */
+    public List<InspectionStatistics> aggregateInspectorUsage() {
+        Aggregation pipeline = newAggregation(
+                match(Criteria.where("practiceDraft").ne(true)),
+                unwind("actions"),
+                match(Criteria.where("actions.type").is("INSPECTED")),
+                group(Fields.from(
+                                Fields.field("episodeId", "episodeId"),
+                                Fields.field("episodeRevision", "episodeRevision"),
+                                Fields.field("threadId", "actions.threadId")))
+                        .count().as("inspectedDecisions"),
+                project("inspectedDecisions")
+                        .and("_id.episodeId").as("episodeId")
+                        .and("_id.episodeRevision").as("episodeRevision")
+                        .and("_id.threadId").as("threadId")
+        );
+        return mongo.aggregate(pipeline, GameSession.class, InspectionStatistics.class).getMappedResults();
+    }
+
+    /** Counts public-game sessions without retrieving their documents or identifiers. */
+    public SessionStatistics aggregateSessionCounts() {
+        Aggregation pipeline = newAggregation(
+                match(Criteria.where("practiceDraft").ne(true)),
+                group()
+                        .count().as("started")
+                        .sum(countIf(Criteria.where("completed").is(true))).as("completed")
+        );
+        SessionStatistics result = mongo.aggregate(pipeline, GameSession.class, SessionStatistics.class)
+                .getUniqueMappedResult();
+        return result == null ? new SessionStatistics() : result;
     }
 
     /**
@@ -113,6 +152,22 @@ public class CommunityStatsRepository {
         private long firstSuccess;
         private long retry;
         private long retrySuccess;
+    }
+
+    @Getter
+    @NoArgsConstructor
+    public static class InspectionStatistics {
+        private UUID episodeId;
+        private int episodeRevision;
+        private String threadId;
+        private long inspectedDecisions;
+    }
+
+    @Getter
+    @NoArgsConstructor
+    public static class SessionStatistics {
+        private long started;
+        private long completed;
     }
 
     @Getter

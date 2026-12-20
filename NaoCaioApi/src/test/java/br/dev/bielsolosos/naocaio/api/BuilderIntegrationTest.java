@@ -239,7 +239,9 @@ class BuilderIntegrationTest {
         // Decisão em rascunho NÃO entra no analytics global
         mockMvc.perform(get("/api/analytics/summary"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalDecisions").value(0));
+                .andExpect(jsonPath("$.totalDecisions").value(0))
+                .andExpect(jsonPath("$.sessionsStarted").value(0))
+                .andExpect(jsonPath("$.sessionsCompleted").value(0));
 
         // 3c. Publica revisão 1 e cria revisão 2 em DRAFT
         mockMvc.perform(post("/api/builder/episodes/{id}/publish", templateId)

@@ -374,6 +374,7 @@ test('retorna ao cenário comunitário solicitado depois do login', async ({ pag
 
 test('oferece um link de teclado para pular a navegação', async ({ page }) => {
   await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Um pedido de código. Uma decisão sua.' })).toBeVisible();
   await page.keyboard.press('Tab');
 
   const skipLink = page.getByRole('link', { name: 'Pular para o conteúdo' });
@@ -436,6 +437,10 @@ test('cria e edita um ponto no fluxo do Builder', async ({ page }) => {
   await page.getByLabel('Próximo passo').last().selectOption('NEXT');
 
   await expect(flow.getByRole('button', { name: /Não vou compartilhar o código/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Campanhas' }).click();
+  await expect(page.getByRole('alertdialog', { name: 'Sair sem salvar?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar editando' }).click();
+  await expect(page).toHaveURL(/\/builder$/);
   await page.getByRole('button', { name: 'Validar Grafo' }).click();
   await expect(page.getByText('Grafo válido! Nenhum erro estrutural ou dado pessoal encontrado.')).toBeVisible();
 });

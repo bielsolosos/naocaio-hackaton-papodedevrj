@@ -5,17 +5,16 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Copy,
   ExternalLink,
   LogIn,
   RotateCcw,
-  Share2,
   Shield,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { FinalDossier } from '../../domain/episode/types';
 import { Avatar } from '../../shared/Avatar';
 import { useAuth } from '../../shared/auth/AuthContext';
+import { ShareLinks } from '../../shared/ShareLinks';
 
 interface DossierFlashcardsProps {
   dossier: FinalDossier;
@@ -32,8 +31,6 @@ export function DossierFlashcards({ dossier, onReplay, campaignUrl, campaignByIn
   // index 0..cards.length-1 = flashcards; cards.length = final summary card
   const [step, setStep] = useState(0);
   const [showTip, setShowTip] = useState(false);
-  const [copiedShare, setCopiedShare] = useState(false);
-  const [campaignCopied, setCampaignCopied] = useState(false);
 
   const totalSteps = dossier.cards.length + 1;
   const isSummaryStep = step === dossier.cards.length;
@@ -43,22 +40,6 @@ export function DossierFlashcards({ dossier, onReplay, campaignUrl, campaignByIn
   function goTo(next: number) {
     setShowTip(false);
     setStep(Math.max(0, Math.min(totalSteps - 1, next)));
-  }
-
-  function handleShare() {
-    const msg = campaignUrl
-      ? `Concluí uma etapa da campanha NãoCaio com minha família. Vamos praticar juntos: ${new URL(campaignUrl, window.location.origin).href}`
-      : `Pratique com sua família no NãoCaio: ${window.location.href}`;
-    navigator.clipboard?.writeText(msg).catch(() => {});
-    setCopiedShare(true);
-    setTimeout(() => setCopiedShare(false), 2500);
-  }
-
-  function handleCampaignShare() {
-    if (!campaignUrl) return;
-    void navigator.clipboard?.writeText(new URL(campaignUrl, window.location.origin).href).catch(() => {});
-    setCampaignCopied(true);
-    setTimeout(() => setCampaignCopied(false), 2500);
   }
 
   const delta =
@@ -199,17 +180,8 @@ export function DossierFlashcards({ dossier, onReplay, campaignUrl, campaignByIn
             </p>
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2.5">
-            {!campaignByInvite && (
-              <button
-                type="button"
-                onClick={handleShare}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--brand-teal)] px-4 py-3 text-sm font-bold text-white hover:bg-[var(--brand-teal-dark)]"
-              >
-                {copiedShare ? <Copy className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-                <span>{copiedShare ? 'Convite copiado!' : 'Desafiar família'}</span>
-              </button>
-            )}
+           {!campaignByInvite && <div className="mt-5"><h3 className="font-display mb-3 text-lg font-bold">Convide alguém para praticar</h3><ShareLinks url={campaignUrl ?? '/campanhas'} title="Treine com o NãoCaio" message="Vamos praticar juntos como reconhecer mensagens suspeitas?" primaryLabel="Compartilhar…" /></div>}
+           <div className="mt-5 flex flex-wrap gap-2.5">
             <button
               type="button"
               onClick={onReplay}
@@ -221,7 +193,6 @@ export function DossierFlashcards({ dossier, onReplay, campaignUrl, campaignByIn
           </div>
            <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">Etapa concluída: participar é uma oportunidade de praticar e conversar; o resultado não garante que alguém reconhecerá todos os golpes no futuro.</p>
           {nextEpisodeUrl && onContinueCampaign && <button type="button" onClick={onContinueCampaign} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--ink-primary)] px-4 py-3 text-sm font-bold text-white">Continuar para o próximo episódio</button>}
-          {campaignUrl && !campaignByInvite && <button type="button" onClick={handleCampaignShare} className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-[var(--brand-teal)] hover:bg-[var(--brand-teal-soft)]"><Share2 className="h-4 w-4"/>{campaignCopied ? 'Link da campanha copiado!' : 'Compartilhar link da campanha'}</button>}
           <Link to={campaignUrl ?? '/campanhas'} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-white px-4 py-3 text-sm font-bold text-[var(--brand-teal)] hover:border-[var(--brand-teal)]">
             <ArrowLeft className="h-4 w-4" />
             {campaignUrl ? 'Voltar para a campanha' : 'Voltar para escolher uma campanha'}

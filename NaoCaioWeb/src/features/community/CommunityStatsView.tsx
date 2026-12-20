@@ -1,249 +1,120 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BarChart3, Lock, Play, RefreshCw, ShieldCheck, TrendingUp, Trophy } from 'lucide-react';
+import { ArrowRight, BarChart3, BookOpen, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { CommunityAnalyticsSummary } from '../../domain/analytics/types';
 import { fetchCommunityAnalytics } from '../../infra/http/HttpAnalyticsAdapter';
-import {
-  fetchCommunityFeed,
-  type CommunityEpisodeFeedItem,
-} from '../../infra/http/HttpEpisodeAdapter';
-import { useAuth } from '../../shared/auth/AuthContext';
+import { fetchCommunityFeed, type CommunityEpisodeFeedItem } from '../../infra/http/HttpEpisodeAdapter';
 import { fetchCampaigns } from '../../infra/http/HttpCampaignAdapter';
 import type { Campaign } from '../../domain/campaign/types';
 import { CommunityPageSkeleton } from '../../shared/LoadingSkeleton';
+import { useAuth } from '../../shared/auth/AuthContext';
+
+const section = 'rounded-3xl border border-[var(--border-subtle)] bg-white p-5 sm:p-7';
 
 export function CommunityStatsView() {
-  const { isAuthenticated, user } = useAuth();
+  const { user } = useAuth();
   const [summary, setSummary] = useState<CommunityAnalyticsSummary | null>(null);
   const [feed, setFeed] = useState<CommunityEpisodeFeedItem[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
-  const [source, setSource] = useState<'api' | 'mock'>('api');
+  const [errors, setErrors] = useState({ summary: false, feed: false, campaigns: false });
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
-    try {
-      const [res, feedItems] = await Promise.all([
-        fetchCommunityAnalytics(),
-        fetchCommunityFeed(),
-      ]);
-      setSummary(res.data);
-      setSource(res.source);
-      setFeed(feedItems);
-      setCampaigns(await fetchCampaigns());
-    } finally {
-      setLoading(false);
-    }
+    const [statsResult, feedResult, campaignsResult] = await Promise.allSettled([
+      fetchCommunityAnalytics(), fetchCommunityFeed(), fetchCampaigns(),
+    ]);
+    setSummary(statsResult.status === 'fulfilled' ? statsResult.value.data : null);
+    setFeed(feedResult.status === 'fulfilled' ? feedResult.value : []);
+    setCampaigns(campaignsResult.status === 'fulfilled' ? campaignsResult.value : []);
+    setErrors({
+      summary: statsResult.status === 'rejected',
+      feed: feedResult.status === 'rejected',
+      campaigns: campaignsResult.status === 'rejected',
+    });
+    setLoading(false);
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
-  if (loading && !summary) {
-    return <CommunityPageSkeleton />;
-  }
+  if (loading && !summary) return <CommunityPageSkeleton />;
 
-  if (!summary) return null;
-
-  const evolutionDelta =
-    summary.firstAttemptSuccessPercentage !== null && summary.retrySuccessPercentage !== null
-      ? summary.retrySuccessPercentage - summary.firstAttemptSuccessPercentage
-      : null;
+  const hasResults = Boolean(summary && summary.totalDecisions > 0);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
-      <section className="rounded-3xl border border-[var(--border-subtle)] bg-white p-6 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-teal-soft)] px-3 py-1 text-xs font-bold text-[var(--brand-teal)]">
-              <BarChart3 className="h-3.5 w-3.5" />
-              Telemetria 100% Anônima (Zero dados pessoais)
-            </span>
-            <h2 className="font-display mt-2 text-2xl font-extrabold text-[var(--ink-primary)]">
-              Painel de Impacto da Comunidade
-            </h2>
-          </div>
-          <div className="flex items-center gap-2">
-            <span
-              className={`font-mono-code rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                source === 'api'
-                  ? 'bg-[var(--brand-teal-soft)] text-[var(--brand-teal)]'
-                  : 'bg-amber-100 text-amber-900'
-              }`}
-            >
-              {source === 'api' ? 'Dados ao vivo · API' : 'Dados de demonstração · offline'}
-            </span>
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-bold text-[var(--ink-primary)] hover:border-[var(--brand-teal)]"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Atualizar</span>
-            </button>
-          </div>
+    <div className="mx-auto max-w-4xl space-y-6 pb-10">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="max-w-2xl">
+          <h1 className="font-display text-3xl font-extrabold text-[var(--ink-primary)] sm:text-4xl">Resultados dos treinos</h1>
+          <p className="mt-2 text-base leading-relaxed text-[var(--ink-secondary)]">Veja como as pessoas decidiram nos episódios simulados. Estes números mostram desempenho dentro do NãoCaio, não redução de golpes fora dele.</p>
         </div>
+        <button type="button" disabled={loading} onClick={() => void load()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-white px-4 py-2 text-sm font-bold text-[var(--ink-primary)] hover:border-[var(--brand-teal)] disabled:opacity-50">
+          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" /> Atualizar
+        </button>
+      </header>
 
-        {/* KPI Cards */}
-        <div className="mt-5 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
-            <p className="text-xs font-semibold text-[var(--ink-secondary)]">Decisões registradas</p>
-            <p className="font-display mt-1 text-3xl font-extrabold text-[var(--ink-primary)]">
-              {summary.totalDecisions}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
-            <p className="text-xs font-semibold text-[var(--ink-secondary)]">Taxa de acerto geral</p>
-            <p className="font-display mt-1 text-3xl font-extrabold text-[var(--brand-teal)]">
-              {summary.overallSuccessRatePercentage}%
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
-            <div className="flex items-center gap-1 text-xs font-semibold text-[var(--ink-secondary)]">
-              <TrendingUp className="h-3.5 w-3.5 text-[var(--brand-teal)]" />
-              <span>1ª tentativa vs. Rejogada</span>
-            </div>
-            {summary.firstAttemptSuccessPercentage !== null ? (
-              <p className="font-display mt-1 text-2xl font-extrabold text-[var(--ink-primary)]">
-                {summary.firstAttemptSuccessPercentage}% →{' '}
-                <span className="text-[var(--brand-teal)]">
-                  {summary.retrySuccessPercentage !== null
-                    ? `${summary.retrySuccessPercentage}%`
-                    : '—'}
-                </span>
-                {evolutionDelta !== null && evolutionDelta > 0 && (
-                  <span className="ml-1.5 text-xs font-bold text-[var(--brand-teal)]">
-                    (+{evolutionDelta}%)
-                  </span>
-                )}
-              </p>
+      {errors.summary ? (
+        <section role="alert" className={section}>
+          <h2 className="font-display text-xl font-bold">Não conseguimos carregar os resultados</h2>
+          <p className="mt-2 text-sm text-[var(--ink-secondary)]">Confira sua conexão e tente novamente. Nenhum dado de demonstração foi usado no lugar dos resultados.</p>
+          <button type="button" onClick={() => void load()} className="mt-4 rounded-xl bg-[var(--brand-teal)] px-5 py-3 text-sm font-bold text-white">Tentar novamente</button>
+        </section>
+      ) : (
+        <>
+          <section aria-labelledby="overview-title" className={section}>
+            <h2 id="overview-title" className="font-display text-xl font-extrabold">Visão geral</h2>
+            <p className="mt-1 text-sm text-[var(--ink-secondary)]">As taxas são calculadas a partir das decisões registradas nos treinos.</p>
+            {!hasResults ? (
+              <p className="mt-6 rounded-2xl bg-[var(--bg-canvas)] p-5 text-base text-[var(--ink-secondary)]">Ainda não há decisões concluídas. <Link to="/campanhas" className="font-bold text-[var(--brand-teal)] underline">Escolha um treino</Link> para começar.</p>
             ) : (
-              <p className="mt-2 text-xs text-[var(--ink-secondary)]">
-                Jogue pelo menos uma partida para gerar métricas.
-              </p>
+              <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="border-t-2 border-[var(--brand-teal)] pt-3">
+                  <p className="text-sm font-semibold text-[var(--ink-secondary)]">Partidas concluídas</p>
+                  <p className="font-display mt-1 text-3xl font-extrabold tabular-nums">{summary!.sessionsCompleted.toLocaleString('pt-BR')} <span className="text-lg font-semibold text-[var(--ink-secondary)]">/ {summary!.sessionsStarted.toLocaleString('pt-BR')}</span></p>
+                  <p className="mt-1 text-xs text-[var(--ink-secondary)]">{summary!.sessionCompletionRatePercentage}% das partidas iniciadas chegaram ao Dossiê.</p>
+                </div>
+                <div className="border-t-2 border-[var(--brand-teal)] pt-3">
+                  <p className="text-sm font-semibold text-[var(--ink-secondary)]">Decisões concluídas</p>
+                  <p className="font-display mt-1 text-3xl font-extrabold tabular-nums">{summary!.totalDecisions.toLocaleString('pt-BR')}</p>
+                </div>
+                <div className="border-t-2 border-[var(--brand-teal)] pt-3">
+                  <p className="text-sm font-semibold text-[var(--ink-secondary)]">Acertos no simulador</p>
+                  <p className="font-display mt-1 text-3xl font-extrabold tabular-nums">{summary!.overallSuccessRatePercentage}%</p>
+                  <p className="mt-1 text-xs text-[var(--ink-secondary)]">Primeira {summary!.firstAttemptSuccessPercentage === null ? '—' : `${summary!.firstAttemptSuccessPercentage}%`} · Rejogadas {summary!.retrySuccessPercentage === null ? '—' : `${summary!.retrySuccessPercentage}%`}</p>
+                </div>
+                <div className="border-t-2 border-[var(--brand-teal)] pt-3">
+                  <p className="text-sm font-semibold text-[var(--ink-secondary)]">Pistas abertas com a lupa</p>
+                  <p className="font-display mt-1 text-3xl font-extrabold tabular-nums">{summary!.inspectedDecisions.toLocaleString('pt-BR')}</p>
+                  <p className="mt-1 text-xs text-[var(--ink-secondary)]">Em decisões concluídas.</p>
+                </div>
+              </div>
             )}
-          </div>
-        </div>
+          </section>
+
+          {hasResults && <section aria-labelledby="cases-title" className={section}>
+            <div className="flex items-center gap-2"><BarChart3 className="h-5 w-5 text-[var(--brand-teal)]" aria-hidden="true" /><h2 id="cases-title" className="font-display text-xl font-extrabold">Resultado por caso simulado</h2></div>
+            <p className="mt-2 text-sm text-[var(--ink-secondary)]">Cada linha mostra o percentual de acertos e o número de decisões naquele caso e revisão.</p>
+            {summary!.cases.length ? <ul className="mt-5 divide-y divide-[var(--border-subtle)]">{summary!.cases.map((item) => (
+              <li key={`${item.episodeId}-${item.episodeRevision}-${item.threadId}`} className="py-5 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="min-w-0"><h3 className="font-display text-base font-bold break-words">{item.caseTitle}</h3><p className="mt-0.5 text-sm text-[var(--ink-secondary)]">{item.wasScam ? 'Golpe simulado' : 'Mensagem legítima'} · revisão {item.episodeRevision} · {item.totalDecisions.toLocaleString('pt-BR')} decisões</p></div>
+                  <div className="text-right"><strong className="block text-lg tabular-nums text-[var(--brand-teal)]">{item.successRatePercentage}% de acertos</strong><span className="text-xs text-[var(--ink-secondary)]">{item.inspectedDecisions} {item.inspectedDecisions === 1 ? 'pista aberta' : 'pistas abertas'}</span></div>
+                </div>
+                <div aria-hidden="true" className="mt-3 h-3 overflow-hidden rounded-full bg-[var(--bg-canvas)]"><div className="h-full rounded-full bg-[var(--brand-teal)]" style={{ width: `${Math.max(0, Math.min(100, item.successRatePercentage))}%` }} /></div>
+              </li>
+            ))}</ul> : <p className="mt-5 text-sm text-[var(--ink-secondary)]">Ainda não há detalhes por caso disponíveis.</p>}
+          </section>}
+        </>
+      )}
+
+      <section aria-labelledby="campaigns-title" className={section}>
+        <div className="flex items-center gap-2"><BookOpen className="h-5 w-5 text-[var(--brand-teal)]" aria-hidden="true" /><h2 id="campaigns-title" className="font-display text-xl font-extrabold">Campanhas para praticar</h2></div>
+        {errors.campaigns ? <p role="alert" className="mt-4 text-sm text-[var(--ink-secondary)]">Não conseguimos carregar as campanhas. <button type="button" onClick={() => void load()} className="font-bold text-[var(--brand-teal)] underline">Tentar novamente</button></p> : campaigns.length ? <div className="mt-4 grid gap-3 sm:grid-cols-2">{campaigns.map((campaign) => <Link key={campaign.slug} to={`/campanhas/${encodeURIComponent(campaign.slug)}`} className="rounded-2xl bg-[var(--bg-canvas)] p-4 hover:bg-[var(--brand-teal-soft)]/40"><h3 className="font-display font-bold">{campaign.title}</h3><p className="mt-1 text-sm leading-relaxed text-[var(--ink-secondary)]">{campaign.description}</p><span className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-[var(--brand-teal)]">Ver percurso <ArrowRight className="h-4 w-4" aria-hidden="true" /></span></Link>)}</div> : <p className="mt-4 text-sm text-[var(--ink-secondary)]">Nenhuma campanha pública disponível no momento.</p>}
       </section>
 
-      {/* Per-case breakdown */}
-      <section className="rounded-3xl border border-[var(--border-subtle)] bg-white p-6 shadow-xs">
-        <h3 className="font-display text-lg font-extrabold text-[var(--ink-primary)]">
-          Desempenho por Cenário
-        </h3>
-        {summary.cases.length === 0 ? (
-          <p className="mt-3 text-sm text-[var(--ink-secondary)]">
-            Nenhuma decisão concluída ainda no banco. Jogue o episódio no Simulador e volte aqui!
-          </p>
-        ) : (
-          <div className="mt-4 space-y-4">
-            {summary.cases.map((item) => (
-              <div
-                key={`${item.episodeId}-${item.threadId}`}
-                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--ink-secondary)]">
-                      {item.wasScam ? 'Golpe Simulado' : 'Mensagem Legítima'} · v{item.episodeRevision} ·{' '}
-                      {item.totalDecisions} decisão(ões)
-                    </span>
-                    <p className="font-display text-base font-bold text-[var(--ink-primary)]">
-                      {item.caseTitle}
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-teal-soft)] px-3 py-1 text-xs font-bold text-[var(--brand-teal)]">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    {item.successRatePercentage}% de acerto
-                  </span>
-                </div>
-                <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-black/10">
-                  <div
-                    className="h-full origin-left rounded-full bg-[var(--brand-teal)] transition-transform duration-300"
-                    style={{ transform: `scaleX(${item.successRatePercentage / 100})` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="rounded-3xl border border-[var(--border-subtle)] bg-white p-6 shadow-xs">
-        <div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-[var(--brand-teal)]"/><h3 className="font-display text-lg font-extrabold text-[var(--ink-primary)]">Campanhas para praticar em família</h3></div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">{campaigns.map((campaign) => <Link key={campaign.slug} to={`/campanhas/${campaign.slug}`} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 transition hover:border-[var(--brand-teal)]"><p className="font-display font-bold">{campaign.title}</p><p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">{campaign.description}</p><span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[var(--brand-teal)]">Ver percurso <Play className="h-3 w-3"/></span></Link>)}</div>
-      </section>
-
-      {/* Feed & Leaderboard da Comunidade */}
-      <section className="rounded-3xl border border-[var(--border-subtle)] bg-white p-6 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Trophy className="h-5 w-5 text-[var(--brand-teal)]" />
-            <h3 className="font-display text-lg font-extrabold text-[var(--ink-primary)]">
-              Feed & Leaderboard da Comunidade
-            </h3>
-          </div>
-          {(user?.role === 'CREATOR' || user?.role === 'MASTER') && (
-            <Link
-              to="/builder"
-              className="text-xs font-bold text-[var(--brand-teal)] hover:underline"
-            >
-              + Criar novo cenário no Builder
-            </Link>
-          )}
-        </div>
-
-        <div className="mt-4 space-y-3">
-          {feed.map((ep, idx) => {
-            const locked = !ep.official && !isAuthenticated;
-            return (
-              <div
-                key={ep.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-                    <span className="rounded-full bg-[var(--ink-primary)] px-2 py-0.5 text-white">
-                      #{idx + 1}
-                    </span>
-                    <span className="text-[var(--brand-teal)]">
-                      {ep.official ? 'Oficial' : 'Comunidade'} · por {ep.authorDisplayName}
-                    </span>
-                  </div>
-                  <p className="font-display mt-1 text-base font-bold text-[var(--ink-primary)]">
-                    {ep.title}
-                  </p>
-                  <p className="text-xs text-[var(--ink-secondary)]">{ep.subtitle}</p>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <div className="text-right text-xs">
-                    <p className="font-bold text-[var(--ink-primary)]">{ep.totalPlays} jogadas</p>
-                    <p className="text-[11px] text-[var(--ink-secondary)]">
-                      média {ep.averageScorePercentage}%
-                    </p>
-                  </div>
-
-                  <Link
-                    to={
-                      locked
-                        ? '/entrar'
-                        : `/simulador?episode=${encodeURIComponent(ep.slug)}`
-                    }
-                    state={locked ? { from: `/simulador?episode=${encodeURIComponent(ep.slug)}` } : undefined}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--brand-teal)] px-3.5 py-2 text-xs font-bold text-white hover:opacity-95"
-                  >
-                    {locked ? <Lock className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                    <span>{locked ? 'Entrar para jogar' : 'Jogar'}</span>
-                  </Link>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+      <section aria-labelledby="community-title" className={section}>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="community-title" className="font-display text-xl font-extrabold">Episódios da comunidade</h2>{(user?.role === 'CREATOR' || user?.role === 'MASTER') && <Link to="/builder" className="text-sm font-bold text-[var(--brand-teal)] underline">Criar novo cenário no Builder</Link>}</div>
+        {errors.feed ? <p role="alert" className="mt-4 text-sm text-[var(--ink-secondary)]">Não conseguimos carregar os episódios. <button type="button" onClick={() => void load()} className="font-bold text-[var(--brand-teal)] underline">Tentar novamente</button></p> : feed.length ? <ul className="mt-4 space-y-3">{feed.map((episode) => <li key={episode.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--bg-canvas)] p-4"><div className="min-w-0 flex-1"><p className="text-xs font-bold text-[var(--brand-teal)]">{episode.official ? 'Oficial' : 'Comunidade'} · por {episode.authorDisplayName}</p><h3 className="font-display mt-1 text-base font-bold">{episode.title}</h3><p className="text-sm text-[var(--ink-secondary)]">{episode.subtitle}</p><p className="mt-2 text-xs text-[var(--ink-secondary)]">{episode.totalPlays.toLocaleString('pt-BR')} jogadas · {episode.averageScorePercentage}% de acertos em média</p></div><Link to={`/simulador?episode=${encodeURIComponent(episode.slug)}`} className="inline-flex min-h-11 items-center rounded-xl bg-[var(--brand-teal)] px-4 py-2 text-sm font-bold text-white">Jogar</Link></li>)}</ul> : <p className="mt-4 text-sm text-[var(--ink-secondary)]">Nenhum episódio público da comunidade disponível por enquanto.</p>}
       </section>
     </div>
   );

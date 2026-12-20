@@ -125,6 +125,10 @@ class EpisodeIntegrationTest {
 
         var summary = analyticsService.getSummary();
         assertEquals(6, summary.totalDecisions());
+        assertEquals(2, summary.sessionsStarted());
+        assertEquals(2, summary.sessionsCompleted());
+        assertEquals(100, summary.sessionCompletionRatePercentage());
+        assertEquals(1, summary.inspectedDecisions());
         assertEquals(67, summary.firstAttemptSuccessPercentage());
         assertEquals(100, summary.retrySuccessPercentage());
         assertEquals(2, sessions.count());
@@ -160,8 +164,9 @@ class EpisodeIntegrationTest {
             assertEquals(nextId, second.episodeId());
             assertEquals(original.getId(), episodeService.getSessionState(first.sessionId()).episodeId());
             assertEquals(original.getTitle(), episodeService.getSessionState(first.sessionId()).episodeTitle());
-            assertEquals(1, episodeService.listEpisodes().size());
-            assertEquals(nextId, episodeService.listEpisodes().getFirst().id());
+            assertEquals(2, episodeService.listEpisodes().size());
+            assertEquals(nextId, episodeService.listEpisodes().stream()
+                    .filter(item -> item.slug().equals(def.slug())).findFirst().orElseThrow().id());
 
             episodeService.reply(first.sessionId(), "zap-farmacia-legitima", "f1-trust");
             episodeService.reply(second.sessionId(), "zap-farmacia-legitima", "f1-trust");

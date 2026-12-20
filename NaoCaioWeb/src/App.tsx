@@ -12,6 +12,7 @@ import { PhoneSimulator } from './features/phone/PhoneSimulator';
 import { Logo } from './shared/Logo';
 import { useAuth } from './shared/auth/AuthContext';
 import { useFontScale, type FontScale } from './shared/hooks/useFontScale';
+import { UnsavedChangesProvider } from './shared/hooks/useUnsavedChangesGuard';
 import type { ReactNode } from 'react';
 
 const LoginPage = lazy(() => import('./features/auth/LoginPage').then((module) => ({ default: module.LoginPage })));
@@ -75,6 +76,7 @@ export function App() {
     }`;
 
   return (
+    <UnsavedChangesProvider>
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
       <a
         href="#main-content"
@@ -181,6 +183,7 @@ export function App() {
         </Routes>
       </main>
     </div>
+    </UnsavedChangesProvider>
   );
 }
 

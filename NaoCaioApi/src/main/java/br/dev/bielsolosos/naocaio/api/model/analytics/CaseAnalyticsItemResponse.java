@@ -9,5 +9,6 @@ public record CaseAnalyticsItemResponse(
         String caseTitle,
         boolean wasScam,
         long totalDecisions,
-        int successRatePercentage
+        int successRatePercentage,
+        long inspectedDecisions
 ) {}

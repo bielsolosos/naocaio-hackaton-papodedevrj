@@ -9,14 +9,13 @@ import {
 } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../infra/http/apiClient';
-import type { EpisodeRepository, SessionSnapshot } from '../../domain/episode/EpisodeRepository';
+import type { SessionSnapshot } from '../../domain/episode/EpisodeRepository';
 import type { ActiveZapThread, FinalDossier, SmsMessage } from '../../domain/episode/types';
 import {
   fetchEpisodeCatalog,
   httpEpisodeRepository,
   type EpisodeCatalogItem,
 } from '../../infra/http/HttpEpisodeAdapter';
-import { localEpisodeRepository } from '../../infra/mock/LocalEpisodeAdapter';
 import { fetchCampaign } from '../../infra/http/HttpCampaignAdapter';
 import type { Campaign } from '../../domain/campaign/types';
 import { SimulatorCatalogSkeleton } from '../../shared/LoadingSkeleton';
@@ -72,19 +71,20 @@ export function PhoneSimulator() {
   const requestedDraftId = searchParams.get('draftId') || undefined;
   const campaignSlug = searchParams.get('campaign') || undefined;
 
-  const repoRef = useRef<EpisodeRepository>(httpEpisodeRepository);
   const initialBootRef = useRef(false);
   const exitTriggerRef = useRef<HTMLButtonElement>(null);
   const exitDialogRef = useRef<HTMLDivElement>(null);
   const [catalog, setCatalog] = useState<EpisodeCatalogItem[]>([]);
   const [catalogLoaded, setCatalogLoaded] = useState(false);
+  const [catalogError, setCatalogError] = useState(false);
+  const [campaignError, setCampaignError] = useState(false);
+  const [reload, setReload] = useState(0);
   const [selectedSlug, setSelectedSlug] = useState(requestedSlug);
   const [confirmExit, setConfirmExit] = useState(false);
   const [interactionError, setInteractionError] = useState<string | null>(null);
   const [dossierLoading, setDossierLoading] = useState(false);
   const [authRequiredMsg, setAuthRequiredMsg] = useState<string | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
-  const [backendMode, setBackendMode] = useState<'api' | 'local'>('api');
   const [session, setSession] = useState<SessionSnapshot | null>(null);
   const [sessionLoading, setSessionLoading] = useState(false);
   const [showEpisodeIntro, setShowEpisodeIntro] = useState(false);
@@ -105,14 +105,14 @@ export function PhoneSimulator() {
     }
     let active = true;
     setCampaign(null);
+    setCampaignError(false);
     setCampaignLoading(true);
-    void fetchCampaign(campaignSlug).then((item) => {
-      if (!active) return;
-      setCampaign(item);
-      setCampaignLoading(false);
-    });
+    void fetchCampaign(campaignSlug)
+      .then((item) => { if (active) setCampaign(item); })
+      .catch(() => { if (active) setCampaignError(true); })
+      .finally(() => { if (active) setCampaignLoading(false); });
     return () => { active = false; };
-  }, [campaignSlug]);
+  }, [campaignSlug, reload]);
 
   useEffect(() => {
     if (!confirmExit) return;
@@ -148,10 +148,15 @@ export function PhoneSimulator() {
   }, [confirmExit]);
 
   useEffect(() => {
-    fetchEpisodeCatalog()
-      .then(setCatalog)
-      .finally(() => setCatalogLoaded(true));
-  }, []);
+    let active = true;
+    setCatalogLoaded(false);
+    setCatalogError(false);
+    void fetchEpisodeCatalog()
+      .then((items) => { if (active) setCatalog(items); })
+      .catch(() => { if (active) setCatalogError(true); })
+      .finally(() => { if (active) setCatalogLoaded(true); });
+    return () => { active = false; };
+  }, [reload]);
 
   useEffect(() => {
     setSelectedSlug(requestedSlug);
@@ -165,8 +170,6 @@ export function PhoneSimulator() {
       const sessionKey = targetDraftId ? `draft:${targetDraftId}` : targetSlug;
       const installSession = (snapshot: SessionSnapshot) => {
         saveSessionMeta(snapshot.sessionId, sessionKey);
-        repoRef.current = httpEpisodeRepository;
-        setBackendMode('api');
         setSession(snapshot);
         let introSeen = false;
         try {
@@ -182,9 +185,10 @@ export function PhoneSimulator() {
         if (saved && saved.episodeSlug === sessionKey) {
           try {
             snap = await httpEpisodeRepository.getSessionState(saved.sessionId);
-          } catch {
-            saveSessionMeta(null);
-            snap = await httpEpisodeRepository.startSession(targetSlug, targetDraftId);
+           } catch (error) {
+             if (!(error instanceof ApiError && error.status === 404)) throw error;
+             saveSessionMeta(null);
+             snap = await httpEpisodeRepository.startSession(targetSlug, targetDraftId);
           }
         } else {
           saveSessionMeta(null);
@@ -197,22 +201,9 @@ export function PhoneSimulator() {
           setAuthRequiredMsg(msg || 'Este episódio da comunidade exige login para jogar.');
           return;
         }
-        if (err instanceof ApiError && err.status) {
-          setBootError(`Não foi possível carregar este episódio (erro ${err.status}). ${msg}`);
-          return;
-        }
-        saveSessionMeta(null);
-        const snap = await localEpisodeRepository.startSession('sexta-feira-no-zap');
-        repoRef.current = localEpisodeRepository;
-        setBackendMode('local');
-        setSession(snap);
-        let introSeen = false;
-        try {
-          introSeen = sessionStorage.getItem(`naocaio_intro_seen_${snap.sessionId}`) === 'true';
-        } catch {
-          // The introduction can still be dismissed when session storage is unavailable.
-        }
-        setShowEpisodeIntro(!introSeen);
+         setBootError(err instanceof ApiError && err.status === 404
+           ? 'Este episódio não foi encontrado. Confira o link ou escolha outro treino.'
+           : `Não conseguimos carregar o treino solicitado. ${msg || 'Confira sua conexão e tente novamente.'}`);
       } finally {
         setSessionLoading(false);
       }
@@ -226,7 +217,7 @@ export function PhoneSimulator() {
   );
 
   useEffect(() => {
-    if (!catalogLoaded || initialBootRef.current) return;
+    if (!catalogLoaded || catalogError || campaignError || initialBootRef.current) return;
     if (campaignSlug && !campaign) return;
     initialBootRef.current = true;
 
@@ -241,7 +232,7 @@ export function PhoneSimulator() {
       // Deep links to unlisted episodes are intentionally absent from the public catalog.
       void bootSession(true, requestedSlug);
     }
-  }, [bootSession, campaign, campaignSlug, catalog, catalogLoaded, requestedDraftId, requestedSlug]);
+  }, [bootSession, campaign, campaignSlug, campaignError, catalog, catalogLoaded, catalogError, requestedDraftId, requestedSlug]);
 
   const markCampaignEpisodeComplete = useCallback(() => {
     if (!campaign) return;
@@ -275,6 +266,11 @@ export function PhoneSimulator() {
       }
     }
     setShowEpisodeIntro(false);
+  }
+
+  function retryCatalog() {
+    initialBootRef.current = false;
+    setReload((value) => value + 1);
   }
 
   if (authRequiredMsg) {
@@ -342,6 +338,16 @@ export function PhoneSimulator() {
   if (!session) {
     if (campaignLoading || !catalogLoaded) {
       return <SimulatorCatalogSkeleton />;
+    }
+
+    if (catalogError || campaignError) {
+      return (
+        <section role="alert" className="mx-auto max-w-md rounded-3xl border border-[var(--border-subtle)] bg-white p-6 text-center">
+          <h1 className="font-display text-xl font-extrabold">Não conseguimos preparar os treinos</h1>
+          <p className="mt-2 text-sm text-[var(--ink-secondary)]">Não foi possível carregar {campaignError ? 'esta campanha' : 'os episódios'}. Confira sua conexão e tente novamente.</p>
+          <button type="button" onClick={retryCatalog} className="mt-5 rounded-xl bg-[var(--brand-teal)] px-5 py-3 font-bold text-white">Tentar novamente</button>
+        </section>
+      );
     }
 
     if (campaignSlug && !campaign) {
@@ -464,7 +470,7 @@ export function PhoneSimulator() {
   const unreadSms = smsReadLocally ? 0 : session.unreadSmsCount;
 
   async function refreshSession(sessionId: string) {
-    const snap = await repoRef.current.getSessionState(sessionId);
+     const snap = await httpEpisodeRepository.getSessionState(sessionId);
     setSession(snap);
   }
 
@@ -472,7 +478,7 @@ export function PhoneSimulator() {
     if (!session) return;
     setInteractionError(null);
     try {
-      const thread = await repoRef.current.openZapThread(session.sessionId, threadId);
+       const thread = await httpEpisodeRepository.openZapThread(session.sessionId, threadId);
       setActiveThread(thread);
       setScreen({ kind: 'zap-chat', threadId });
       await refreshSession(session.sessionId);
@@ -491,7 +497,7 @@ export function PhoneSimulator() {
     if (!session) return;
     setInteractionError(null);
     try {
-      await repoRef.current.markBankChecked(session.sessionId);
+       await httpEpisodeRepository.markBankChecked(session.sessionId);
       setScreen({ kind: 'bank', returnThreadId });
     } catch (error) {
       setInteractionError(error instanceof Error ? error.message : 'Não foi possível abrir o Banco/Pix. Tente novamente.');
@@ -507,7 +513,7 @@ export function PhoneSimulator() {
     setInteractionError(null);
     await new Promise<void>((resolve) => window.setTimeout(resolve, 550));
     try {
-      const result = await repoRef.current.replyToThread(
+       const result = await httpEpisodeRepository.replyToThread(
         currentSessionId,
         currentThreadId,
         choiceId,
@@ -531,7 +537,7 @@ export function PhoneSimulator() {
     setInteractionError(null);
     setDossierLoading(true);
     try {
-      const loaded = await repoRef.current.getFinalDossier(session.sessionId);
+       const loaded = await httpEpisodeRepository.getFinalDossier(session.sessionId);
       setDossier(loaded);
     } catch (error) {
       setInteractionError(error instanceof Error ? error.message : 'Não foi possível abrir o Dossiê. Tente novamente.');
@@ -563,15 +569,6 @@ export function PhoneSimulator() {
             {campaign && currentCampaignEpisodeIndex >= 0 ? `Episódio ${currentCampaignEpisodeIndex + 1}` : 'Episódio'} · {session.episodeTitle} ({session.resolvedCount}/{session.totalDecisionCount}{' '}
             decisões)
           </p>
-          <span
-            className={`font-mono-code rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-              backendMode === 'api'
-                ? 'bg-[var(--brand-teal-soft)] text-[var(--brand-teal)]'
-                : 'bg-slate-200 text-slate-700'
-            }`}
-          >
-            {backendMode === 'api' ? 'Java API' : 'Demo Local'}
-          </span>
         </div>
          <p className="mt-1 text-base text-[var(--ink-secondary)]">{session.episodeSubtitle}</p>
 
@@ -676,7 +673,7 @@ export function PhoneSimulator() {
               onBack={() => setScreen({ kind: 'zap-list' })}
               onOpenSms={() => openSms(activeThread.threadId)}
               onOpenBank={() => void openBank(activeThread.threadId)}
-              onInspectClue={(id) => void repoRef.current.markInspectorUsed(session.sessionId, id).catch((error: unknown) => {
+              onInspectClue={(id) => void httpEpisodeRepository.markInspectorUsed(session.sessionId, id).catch((error: unknown) => {
                 setInteractionError(error instanceof Error ? error.message : 'Não foi possível registrar esta pista.');
               })}
               onReply={(choiceId) => void handleReply(choiceId)}
@@ -697,7 +694,7 @@ export function PhoneSimulator() {
           {screen.kind === 'bank' && (
             <BankAppView
               transactions={session.bankTransactions}
-              onLookupPix={(key) => repoRef.current.lookupPixKey(session.sessionId, key)}
+              onLookupPix={(key) => httpEpisodeRepository.lookupPixKey(session.sessionId, key)}
               onBack={() =>
                 screen.returnThreadId
                   ? void openThread(screen.returnThreadId)

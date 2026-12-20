@@ -1,22 +1,18 @@
 import type { Campaign, CampaignWriteRequest } from '../../domain/campaign/types';
-import { localCampaigns } from '../mock/campaignSeed';
-import { apiClient } from './apiClient';
+import { apiClient, ApiError } from './apiClient';
 
 export async function fetchCampaigns(): Promise<Campaign[]> {
-  try {
-    const response = await apiClient.get<Campaign[]>('/api/campaigns');
-    return response.data.filter((campaign) => campaign.visibility === 'PUBLIC');
-  } catch {
-    return localCampaigns.filter((campaign) => campaign.visibility === 'PUBLIC');
-  }
+  const response = await apiClient.get<Campaign[]>('/api/campaigns');
+  return response.data.filter((campaign) => campaign.visibility === 'PUBLIC');
 }
 
 export async function fetchCampaign(slug: string): Promise<Campaign | null> {
   try {
     const response = await apiClient.get<Campaign>(`/api/campaigns/${encodeURIComponent(slug)}`);
     return response.data;
-  } catch {
-    return localCampaigns.find((campaign) => campaign.slug === slug) ?? null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
   }
 }
 

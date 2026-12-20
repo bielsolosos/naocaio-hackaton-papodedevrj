@@ -14,7 +14,8 @@ async function mockApi(page: Page, role: 'USER' | 'CREATOR' | 'MASTER' = 'USER')
       await route.fulfill({ json: profile(role) });
     } else if (pathname === '/api/analytics/summary') {
       await route.fulfill({ json: {
-        totalDecisions: 0, overallSuccessRatePercentage: 0,
+        sessionsStarted: 0, sessionsCompleted: 0, sessionCompletionRatePercentage: 0,
+        totalDecisions: 0, inspectedDecisions: 0, overallSuccessRatePercentage: 0,
         firstAttemptSuccessPercentage: null, retrySuccessPercentage: null, cases: [],
       } });
     } else if (pathname === '/api/episodes/community' || pathname === '/api/campaigns') {
@@ -32,14 +33,14 @@ test('Comunidade pede login e retorna à página após entrar; USER não vê nem
   await expect(page.getByRole('link', { name: 'Criar cenário' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Comunidade', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Entre para acessar esta área' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Painel de Impacto da Comunidade' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Resultados dos treinos' })).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Entrar na conta' }).click();
   await page.getByLabel('E-mail').fill('user@naocaio.test');
   await page.getByLabel('Senha').fill('senha-valida-123');
   await page.locator('form').getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL(/\/estatisticas$/);
-  await expect(page.getByRole('heading', { name: 'Painel de Impacto da Comunidade' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Resultados dos treinos' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Criar cenário' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Criar novo cenário no Builder/ })).toHaveCount(0);
 

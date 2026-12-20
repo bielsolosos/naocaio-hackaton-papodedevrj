@@ -57,23 +57,11 @@ async function requestJson<T>(path: string, init?: { method?: string; body?: str
 }
 
 export async function fetchEpisodeCatalog(): Promise<EpisodeCatalogItem[]> {
-  try {
-    const items = await requestJson<ApiEpisodeCatalogItem[]>('/api/episodes');
-    return items.map(({ official, isOfficial, ...item }) => ({
-      ...item,
-      official: official ?? isOfficial ?? false,
-    }));
-  } catch {
-    return [
-      {
-        id: '11111111-1111-4111-8111-111111111111',
-        slug: 'sexta-feira-no-zap',
-        title: 'Sexta-Feira no Zap',
-        subtitle: 'Episódio oficial de demonstração',
-        official: true,
-      },
-    ];
-  }
+  const items = await requestJson<ApiEpisodeCatalogItem[]>('/api/episodes');
+  return items.map(({ official, isOfficial, ...item }) => ({
+    ...item,
+    official: official ?? isOfficial ?? false,
+  }));
 }
 
 export interface CommunityEpisodeFeedItem {
@@ -89,23 +77,7 @@ export interface CommunityEpisodeFeedItem {
 }
 
 export async function fetchCommunityFeed(): Promise<CommunityEpisodeFeedItem[]> {
-  try {
-    return await requestJson<CommunityEpisodeFeedItem[]>('/api/episodes/community');
-  } catch {
-    return [
-      {
-        id: '11111111-1111-4111-8111-111111111111',
-        slug: 'sexta-feira-no-zap',
-        title: 'Sexta-Feira no Zap',
-        subtitle: 'Episódio oficial de demonstração',
-        official: true,
-        authorDisplayName: 'Equipe NãoCaio',
-        totalPlays: 0,
-        completedPlays: 0,
-        averageScorePercentage: 0,
-      },
-    ];
-  }
+  return requestJson<CommunityEpisodeFeedItem[]>('/api/episodes/community');
 }
 
 export class HttpEpisodeAdapter implements EpisodeRepository {

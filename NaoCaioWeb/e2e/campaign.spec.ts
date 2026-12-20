@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 const campaign = {
+  visibility: 'PUBLIC',
   slug: 'codigos-em-familia',
   title: 'Um código chegou. Você sabe por quê?',
   description: 'Um treino curto para praticar em família.',
@@ -56,6 +57,10 @@ test('landing abre a campanha e permite iniciar o episódio gratuito com o conte
   await expect(page.getByRole('heading', { name: campaign.title })).toBeVisible();
   await expect(page.getByText('ConectaBairro · personagem fictício')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Convidar alguém da família' })).toBeVisible();
+  const share = page.getByRole('region', { name: 'Compartilhar campanha' });
+  await expect(share.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', /wa\.me\/\?text=.*codigos-em-familia/);
+  await expect(share.getByRole('link', { name: /Telegram/ })).toHaveAttribute('href', /t\.me\/share\/url\?url=.*codigos-em-familia/);
+  await expect(share.getByRole('button', { name: 'Copiar link' })).toBeVisible();
   await page.getByRole('link', { name: 'Começar primeiro episódio' }).click();
 
   await expect(page).toHaveURL(/\/simulador\?episode=codigo-que-nao-pedi&campaign=codigos-em-familia/);

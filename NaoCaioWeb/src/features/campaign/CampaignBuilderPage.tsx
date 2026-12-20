@@ -5,6 +5,7 @@ import type { Campaign, CampaignSource, CampaignWriteRequest } from '../../domai
 import { createCampaignDraft, getMyCampaign, listMyCampaigns, publishCampaignDemo, updateCampaignDraft } from '../../infra/http/HttpCampaignAdapter';
 import { fetchEpisodeCatalog, type EpisodeCatalogItem } from '../../infra/http/HttpEpisodeAdapter';
 import { useAuth } from '../../shared/auth/AuthContext';
+import { useUnsavedChangesGuard } from '../../shared/hooks/useUnsavedChangesGuard';
 
 const blank = (): CampaignWriteRequest => ({
   visibility: 'PUBLIC',
@@ -25,6 +26,7 @@ export function CampaignBuilderPage() {
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const { confirmDiscard } = useUnsavedChangesGuard(dirty);
   const authorized = Boolean(isAuthenticated && accessToken && (user?.role === 'CREATOR' || user?.role === 'MASTER'));
 
   const refresh = useCallback(async (token: string) => {
@@ -121,7 +123,7 @@ export function CampaignBuilderPage() {
     <div role="note" className="rounded-2xl border border-[var(--clue-amber)] bg-[var(--clue-amber-soft)] p-5 text-sm font-semibold leading-relaxed text-[var(--ink-primary)]">Publicação direta apenas nesta demonstração, sem aprovação editorial. Em uso real, a Equipe NãoCaio deve revisar e aprovar antes de tornar pública.</div>
     {error && <p role="alert" className="rounded-xl bg-[var(--alert-coral-soft)] p-4 text-sm font-semibold text-[var(--alert-coral)]">{error}</p>}
     {message && <p role="status" className="rounded-xl bg-[var(--brand-teal-soft)] p-4 text-sm font-semibold text-[var(--brand-teal-dark)]">{message}</p>}
-    <section className={section}><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-lg font-extrabold">Minhas campanhas</h2><button type="button" disabled={busy} onClick={() => { setSelected(null); setForm(blank()); setDirty(false); setError(''); setMessage(''); }} className="rounded-xl border border-[var(--brand-teal)] px-3 py-2 text-sm font-bold text-[var(--brand-teal)] disabled:opacity-50">Nova campanha</button></div>{loading ? <p className="mt-4 text-sm">Carregando campanhas…</p> : mine.length ? <ul className="mt-4 space-y-2">{mine.map((item) => <li key={item.slug} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--bg-canvas)] p-3"><span className="text-sm font-semibold">{item.title} <span className="font-normal text-[var(--ink-secondary)]">· {item.published ? 'Publicada' : 'Rascunho'}</span></span><button type="button" disabled={busy} onClick={() => void load(item.slug)} className="text-sm font-bold text-[var(--brand-teal)] underline disabled:opacity-50">{item.published ? 'Ver' : 'Editar'}</button></li>)}</ul> : <p className="mt-4 text-sm text-[var(--ink-secondary)]">Nenhuma campanha criada ainda.</p>}</section>
+    <section className={section}><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-lg font-extrabold">Minhas campanhas</h2><button type="button" disabled={busy} onClick={() => confirmDiscard(() => { setSelected(null); setForm(blank()); setDirty(false); setError(''); setMessage(''); })} className="rounded-xl border border-[var(--brand-teal)] px-3 py-2 text-sm font-bold text-[var(--brand-teal)] disabled:opacity-50">Nova campanha</button></div>{loading ? <p className="mt-4 text-sm">Carregando campanhas…</p> : mine.length ? <ul className="mt-4 space-y-2">{mine.map((item) => <li key={item.slug} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--bg-canvas)] p-3"><span className="text-sm font-semibold">{item.title} <span className="font-normal text-[var(--ink-secondary)]">· {item.published ? 'Publicada' : 'Rascunho'}</span></span><button type="button" disabled={busy} onClick={() => confirmDiscard(() => { void load(item.slug); })} className="text-sm font-bold text-[var(--brand-teal)] underline disabled:opacity-50">{item.published ? 'Ver' : 'Editar'}</button></li>)}</ul> : <p className="mt-4 text-sm text-[var(--ink-secondary)]">Nenhuma campanha criada ainda.</p>}</section>
     <form onSubmit={(event) => void save(event)} className="space-y-5">
       <fieldset disabled={busy || loading || Boolean(selected?.published)} className="space-y-5 disabled:opacity-70">
         <section className={section}><h2 className="font-display text-lg font-extrabold">Apresentação</h2><div className="mt-4 grid gap-4 sm:grid-cols-2">
