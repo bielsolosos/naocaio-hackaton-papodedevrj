@@ -10,6 +10,15 @@ import { ShareLinks } from '../../shared/ShareLinks';
 
 const card = 'rounded-3xl border border-[var(--border-subtle)] bg-white p-5 shadow-sm sm:p-7';
 
+function CampaignCard({ campaign }: { campaign: Campaign }) {
+  return <Link to={`/campanhas/${campaign.slug}`} className={`${card} group transition hover:border-[var(--brand-teal)]`}>
+    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-teal-soft)] px-3 py-1 text-xs font-bold text-[var(--brand-teal)]"><BookOpen className="h-3.5 w-3.5"/>{campaign.official ? 'Campanha oficial' : 'Campanha da comunidade'}</span>
+    <h2 className="font-display mt-3 text-xl font-extrabold">{campaign.title}</h2>
+    <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">{campaign.description}</p>
+    <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[var(--brand-teal)]">Conhecer campanha <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1"/></span>
+  </Link>;
+}
+
 export function CampaignListingPage() {
   const { accessToken } = useAuth();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -35,13 +44,24 @@ export function CampaignListingPage() {
     return () => { live = false; };
   }, [accessToken, reload]);
   if (loading) return <CampaignListSkeleton />;
+  const officialCampaigns = campaigns.filter((campaign) => campaign.official);
+  const communityCampaigns = campaigns.filter((campaign) => !campaign.official);
   return <div className="mx-auto max-w-4xl space-y-5">
     <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold text-[var(--brand-teal)]"><ArrowLeft className="h-4 w-4"/>Início</Link>
     <header className={card}><span className="text-xs font-bold uppercase tracking-wider text-[var(--brand-teal)]">Praticar em família</span><h1 className="font-display mt-2 text-3xl font-extrabold">Percursos de aprendizagem</h1><p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--ink-secondary)]">Campanhas guiadas para conversar, praticar e aprender juntos, no seu ritmo.</p><Link to="/simulador" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[var(--brand-teal)] px-4 py-2.5 text-sm font-bold text-[var(--brand-teal)] transition hover:bg-[var(--brand-teal-soft)]"><Play className="h-4 w-4"/>Começar com um episódio independente</Link></header>
     {error && <div role="alert" className="text-sm text-[var(--alert-coral)]">{error} <button type="button" onClick={() => setReload((value) => value + 1)} className="font-bold underline">Tentar novamente</button></div>}
-    <h2 className="font-display text-xl font-extrabold">Campanhas públicas</h2>
-    <div className="grid gap-4 sm:grid-cols-2">{campaigns.map((campaign) => <Link key={campaign.slug} to={`/campanhas/${campaign.slug}`} className={`${card} group transition hover:border-[var(--brand-teal)]`}><span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-teal-soft)] px-3 py-1 text-xs font-bold text-[var(--brand-teal)]"><BookOpen className="h-3.5 w-3.5"/>{campaign.official ? 'Campanha oficial' : 'Campanha da comunidade'}</span><h2 className="font-display mt-3 text-xl font-extrabold">{campaign.title}</h2><p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">{campaign.description}</p><span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[var(--brand-teal)]">Conhecer campanha <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1"/></span></Link>)}</div>
-    {!campaigns.length && !error && <p className="text-sm text-[var(--ink-secondary)]">Nenhuma campanha pública disponível no momento.</p>}
+    <section className="space-y-4">
+      <h2 className="font-display text-xl font-extrabold">Campanhas oficiais</h2>
+      {officialCampaigns.length
+        ? <div className="grid gap-4 sm:grid-cols-2">{officialCampaigns.map((campaign) => <CampaignCard key={campaign.slug} campaign={campaign} />)}</div>
+        : !error && <p className="text-sm text-[var(--ink-secondary)]">Nenhuma campanha oficial publicada no momento.</p>}
+    </section>
+    <section className="space-y-4">
+      <h2 className="font-display text-xl font-extrabold">Campanhas da comunidade</h2>
+      {communityCampaigns.length
+        ? <div className="grid gap-4 sm:grid-cols-2">{communityCampaigns.map((campaign) => <CampaignCard key={campaign.slug} campaign={campaign} />)}</div>
+        : !error && <p className="text-sm text-[var(--ink-secondary)]">Nenhuma campanha da comunidade publicada no momento.</p>}
+    </section>
     {accessToken && <section className="space-y-4"><h2 className="font-display text-xl font-extrabold">Minhas campanhas</h2>{mine.length ? <div className="grid gap-4 sm:grid-cols-2">{mine.map((campaign) => <Link key={campaign.slug} to={`/campanhas/${encodeURIComponent(campaign.slug)}`} className={`${card} group transition hover:border-[var(--brand-teal)]`}><span className="text-xs font-bold text-[var(--brand-teal)]">{campaign.visibility === 'UNLISTED' ? 'Campanha por convite' : 'Campanha pública'}</span><h3 className="font-display mt-2 text-lg font-extrabold">{campaign.title}</h3><p className="mt-2 text-sm text-[var(--ink-secondary)]">{campaign.description}</p><span className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-[var(--brand-teal)]">Continuar campanha <ArrowRight className="h-4 w-4"/></span></Link>)}</div> : !error && <p className="text-sm text-[var(--ink-secondary)]">Você ainda não participa de nenhuma campanha por convite.</p>}</section>}
   </div>;
 }
