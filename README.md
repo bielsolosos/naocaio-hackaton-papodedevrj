@@ -64,6 +64,7 @@ A versão apresentada, o código e os materiais desta pasta devem permanecer ina
 
 - Cadastro por e-mail e senha (BCrypt), access token JWT e refresh token rotativo, recuperação de senha por OTP por e-mail, papéis `USER`, `CREATOR` e `MASTER`.
 - Painel com decisões anônimas agregadas: acerto na primeira tentativa, evolução na segunda, desempenho por cenário e por gatilho, taxa de falso alarme.
+- **Consentimento antes de registrar:** antes do primeiro treino, o NãoCaio pergunta se as decisões podem entrar nas estatísticas da Comunidade, de forma anônima. Quem recusa joga normalmente e as suas decisões não entram no painel; a escolha fica no navegador e pode ser mudada depois, em **Comunidade**.
 
 **Acessibilidade**
 
@@ -137,7 +138,7 @@ Os testes precisam de um MongoDB disponível: troque para a porta `27019` se est
 cd NaoCaioWeb
 npm ci
 npm run build     # verificação de tipos + build
-npm run test:e2e  # 21 testes de navegador com API simulada, sem MongoDB
+npm run test:e2e  # 23 testes de navegador com API simulada, sem MongoDB
 ```
 
 **Registrar o conteúdo de parceiro localmente (opcional):**
@@ -163,7 +164,7 @@ mongosh "mongodb://127.0.0.1:27019/naocaio" --eval 'db.campaigns.updateOne({_id:
 Este é o caminho principal do produto: alguém recebe o link, treina e repassa adiante. Tudo abaixo acontece na [versão publicada](https://hacakton-coisadedevrj.bielsolosos.dev.br).
 
 1. **Chegar pelo link.** Abra a página inicial e clique em **Campanhas**. Há duas campanhas públicas: **Códigos em Família** e **Serra Blindada**.
-2. **Treinar sem conta.** Abra **Serra Blindada** e clique em **Começar primeiro episódio**. Não é preciso criar conta. Leia a introdução (persona, situação, tarefa) e clique em **Abrir celular e começar**.
+2. **Treinar sem conta.** Abra **Serra Blindada** e clique em **Começar primeiro episódio**. Não é preciso criar conta. Na primeira vez, o NãoCaio pergunta se as suas decisões podem entrar nas estatísticas da Comunidade, de forma anônima: respondendo "Prefiro não usar", o treino continua igual e a partida não entra no painel. Leia a introdução (persona, situação, tarefa) e clique em **Abrir celular e começar**.
 3. **Investigar e decidir.** No ZapChat, abra a conversa, use a **lupa de inspeção** no detalhe suspeito e responda. Quando a conversa pedir um código, veja o SMS de 2FA chegar em tempo real; quando pedir um Pix, consulte o titular da chave no app do banco.
 4. **Ler o Dossiê.** Resolva as conversas restantes, inclusive a mensagem legítima, que é legítima de verdade. Só então o **Dossiê** abre, com o red flag, o gatilho, a orientação e a fonte. O cartão final mostra a pontuação e a comparação com a tentativa anterior.
 5. **Compartilhar.** Na página da campanha, clique em **Convidar alguém da família** ou use **WhatsApp**, **Telegram** e **Copiar link**. O Dossiê também oferece esses três botões, apontando para a campanha. Abra o link copiado em uma janela anônima do navegador: o treino começa sem cadastro, como aconteceria com quem o recebeu.
@@ -232,8 +233,8 @@ NaoCaioWeb/                   # front-end React + TypeScript
     infra/http/               # adapters de API
     infra/mock/               # seeds locais usadas nos testes
     features/                 # landing, phone, campaign, builder, community, admin, auth
-    shared/                   # componentes base, logo, avatares, hooks
-  e2e/                        # 21 testes de navegador (Playwright)
+    shared/                   # componentes base, logo, avatares, hooks, consentimento de telemetria
+  e2e/                        # 23 testes de navegador (Playwright)
 docker-compose.yml
 deploy.sh
 .env.example

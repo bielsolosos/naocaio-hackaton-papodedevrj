@@ -21,6 +21,7 @@ import type { Campaign } from '../../domain/campaign/types';
 import { SimulatorCatalogSkeleton } from '../../shared/LoadingSkeleton';
 import { EpisodeBriefing } from './EpisodeBriefing';
 import { useAuth } from '../../shared/auth/AuthContext';
+import { useTelemetryConsent } from '../../shared/consent/TelemetryConsentContext';
 import { BankAppView } from './BankAppView';
 import { DossierFlashcards } from './DossierFlashcards';
 import { PhoneFrame } from './PhoneFrame';
@@ -65,6 +66,7 @@ function saveSessionMeta(sessionId: string | null, episodeSlug?: string): void {
 
 export function PhoneSimulator() {
   const { isAuthenticated } = useAuth();
+  const { ensureConsent } = useTelemetryConsent();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedSlug = searchParams.get('episode') || 'sexta-feira-no-zap';
@@ -162,8 +164,8 @@ export function PhoneSimulator() {
     setSelectedSlug(requestedSlug);
   }, [requestedSlug]);
 
-  const bootSession = useCallback(
-    async (forceNew = false, targetSlug = requestedSlug, targetDraftId = requestedDraftId) => {
+  const runBootSession = useCallback(
+    async (forceNew: boolean, targetSlug: string, targetDraftId: string | undefined, telemetryConsent: boolean) => {
       setSessionLoading(true);
       setAuthRequiredMsg(null);
       setBootError(null);
@@ -189,11 +191,11 @@ export function PhoneSimulator() {
            } catch (error) {
              if (!(error instanceof ApiError && error.status === 404)) throw error;
              saveSessionMeta(null);
-             snap = await httpEpisodeRepository.startSession(targetSlug, targetDraftId, campaignContextSlug);
+              snap = await httpEpisodeRepository.startSession(targetSlug, targetDraftId, campaignContextSlug, telemetryConsent);
           }
         } else {
           saveSessionMeta(null);
-          snap = await httpEpisodeRepository.startSession(targetSlug, targetDraftId, campaignContextSlug);
+          snap = await httpEpisodeRepository.startSession(targetSlug, targetDraftId, campaignContextSlug, telemetryConsent);
         }
          installSession(snap);
       } catch (err) {
@@ -214,7 +216,20 @@ export function PhoneSimulator() {
       setDossier(null);
       setScreen({ kind: 'zap-list' });
     },
-    [requestedSlug, requestedDraftId, campaign],
+    [campaign],
+  );
+
+  const bootSession = useCallback(
+    async (forceNew = false, targetSlug = requestedSlug, targetDraftId = requestedDraftId) => {
+      if (targetDraftId) {
+        await runBootSession(forceNew, targetSlug, targetDraftId, false);
+        return;
+      }
+      ensureConsent((granted) => {
+        void runBootSession(forceNew, targetSlug, targetDraftId, granted);
+      });
+    },
+    [requestedSlug, requestedDraftId, runBootSession, ensureConsent],
   );
 
   useEffect(() => {

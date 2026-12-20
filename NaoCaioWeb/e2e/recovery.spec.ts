@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { grantTelemetryConsent } from './support/consent';
 
 test('erro ao iniciar uma sessão não troca o episódio por uma demo local', async ({ page }) => {
+  await grantTelemetryConsent(page);
   let attempts = 0;
   await page.route('**/api/**', async (route) => {
     const { pathname } = new URL(route.request().url());

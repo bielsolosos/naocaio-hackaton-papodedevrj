@@ -61,7 +61,7 @@ class EpisodeIntegrationTest {
         String clientToken = "test-client-123";
 
         // Tentativa 1: cai em 1 golpe, acerta 2 (67%)
-        var s1 = episodeService.startSession("sexta-feira-no-zap", clientToken);
+        var s1 = episodeService.startSession("sexta-feira-no-zap", clientToken, null, null, null, true);
         assertEquals(1, s1.attemptNumber());
         assertEquals(3, s1.totalDecisionCount());
         assertEquals(0, s1.resolvedCount());
@@ -108,7 +108,7 @@ class EpisodeIntegrationTest {
         assertEquals(3, sessions.findById(s1.sessionId()).orElseThrow().getOutcomes().size());
 
         // Tentativa 2: acerta todas (100%) e compara com 67%
-        var s2 = episodeService.startSession("sexta-feira-no-zap", clientToken);
+        var s2 = episodeService.startSession("sexta-feira-no-zap", clientToken, null, null, null, true);
         assertEquals(2, s2.attemptNumber());
 
         episodeService.reply(s2.sessionId(), "zap-foto-clonada", "l1-confront");
@@ -135,6 +135,24 @@ class EpisodeIntegrationTest {
     }
 
     @Test
+    void shouldKeepSessionsWithoutConsentOutOfCommunityStats() {
+        var withoutConsent = episodeService.startSession("sexta-feira-no-zap", "sem-consentimento", null, null, null, false);
+        episodeService.reply(withoutConsent.sessionId(), "zap-farmacia-legitima", "f1-trust");
+
+        var withoutConsentSummary = analyticsService.getSummary();
+        assertEquals(0, withoutConsentSummary.sessionsStarted());
+        assertEquals(0, withoutConsentSummary.totalDecisions());
+        assertTrue(withoutConsentSummary.cases().isEmpty());
+
+        var withConsent = episodeService.startSession("sexta-feira-no-zap", "com-consentimento", null, null, null, true);
+        episodeService.reply(withConsent.sessionId(), "zap-farmacia-legitima", "f1-trust");
+
+        var withConsentSummary = analyticsService.getSummary();
+        assertEquals(1, withConsentSummary.sessionsStarted());
+        assertEquals(1, withConsentSummary.totalDecisions());
+    }
+
+    @Test
     void shouldRejectStaleSessionWriteWithoutLosingResult() {
         var session = episodeService.startSession("sexta-feira-no-zap", "stale-client");
         var stale = sessions.findById(session.sessionId()).orElseThrow();
@@ -149,7 +167,7 @@ class EpisodeIntegrationTest {
 
     @Test
     void shouldKeepStartedSessionsOnOriginalTemplateRevision() {
-        var first = episodeService.startSession("sexta-feira-no-zap", "versioned-client");
+        var first = episodeService.startSession("sexta-feira-no-zap", "versioned-client", null, null, null, true);
         var original = templates.findBySlugAndRevision("sexta-feira-no-zap", 1).orElseThrow();
         EpisodeDefinition def = original.getDefinition();
         UUID nextId = UUID.randomUUID();
@@ -159,7 +177,7 @@ class EpisodeIntegrationTest {
         templates.insert(new EpisodeTemplate(nextId, def.slug(), 2, EpisodeTemplate.Status.PUBLISHED,
                 updated.title(), updated.subtitle(), true, updated));
         try {
-            var second = episodeService.startSession("sexta-feira-no-zap", "versioned-client");
+            var second = episodeService.startSession("sexta-feira-no-zap", "versioned-client", null, null, null, true);
             assertEquals(1, second.attemptNumber()); // tentativas são por revisão
             assertEquals(nextId, second.episodeId());
             assertEquals(original.getId(), episodeService.getSessionState(first.sessionId()).episodeId());

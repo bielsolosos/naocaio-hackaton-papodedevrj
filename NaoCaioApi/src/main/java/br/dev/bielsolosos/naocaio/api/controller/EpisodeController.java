@@ -43,7 +43,8 @@ public class EpisodeController {
         UUID draftId = request != null ? request.draftId() : null;
         String campaignSlug = request != null ? request.campaignSlug() : null;
         UUID userId = user != null ? user.getId() : null;
-        return episodeService.startSession(slug, token, draftId, userId, campaignSlug);
+        boolean telemetryConsent = request != null && request.telemetryConsentGranted();
+        return episodeService.startSession(slug, token, draftId, userId, campaignSlug, telemetryConsent);
     }
 
     @GetMapping("/sessions/{sessionId}")

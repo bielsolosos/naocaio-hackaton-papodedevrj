@@ -81,7 +81,12 @@ export async function fetchCommunityFeed(): Promise<CommunityEpisodeFeedItem[]> 
 }
 
 export class HttpEpisodeAdapter implements EpisodeRepository {
-  async startSession(episodeSlug = 'sexta-feira-no-zap', draftId?: string, campaignSlug?: string): Promise<SessionSnapshot> {
+  async startSession(
+    episodeSlug = 'sexta-feira-no-zap',
+    draftId?: string,
+    campaignSlug?: string,
+    telemetryConsent = false,
+  ): Promise<SessionSnapshot> {
     return requestJson<SessionSnapshot>('/api/sessions', {
       method: 'POST',
       body: JSON.stringify({
@@ -89,6 +94,7 @@ export class HttpEpisodeAdapter implements EpisodeRepository {
         draftId: draftId ?? null,
         campaignSlug: campaignSlug ?? null,
         clientToken: getOrCreateClientToken(),
+        telemetryConsent,
       }),
     });
   }

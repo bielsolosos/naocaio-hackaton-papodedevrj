@@ -48,7 +48,7 @@ public class CommunityStatsRepository {
         Criteria retrySuccess = new Criteria().andOperator(retry, success);
 
         Aggregation pipeline = newAggregation(
-                match(Criteria.where("practiceDraft").ne(true)),
+                match(publicSessions()),
                 unwind("outcomes"),
                 project()
                         .and("episodeId").as("episodeId")
@@ -81,7 +81,7 @@ public class CommunityStatsRepository {
     /** Counts explicit inspector actions by versioned episode and thread. */
     public List<InspectionStatistics> aggregateInspectorUsage() {
         Aggregation pipeline = newAggregation(
-                match(Criteria.where("practiceDraft").ne(true)),
+                match(publicSessions()),
                 unwind("actions"),
                 match(Criteria.where("actions.type").is("INSPECTED")),
                 group(Fields.from(
@@ -100,7 +100,7 @@ public class CommunityStatsRepository {
     /** Counts public-game sessions without retrieving their documents or identifiers. */
     public SessionStatistics aggregateSessionCounts() {
         Aggregation pipeline = newAggregation(
-                match(Criteria.where("practiceDraft").ne(true)),
+                match(publicSessions()),
                 group()
                         .count().as("started")
                         .sum(countIf(Criteria.where("completed").is(true))).as("completed")
@@ -116,7 +116,7 @@ public class CommunityStatsRepository {
      */
     public List<EpisodePlayStatistics> aggregateByEpisodeSlug() {
         Aggregation pipeline = newAggregation(
-                match(Criteria.where("practiceDraft").ne(true)),
+                match(publicSessions()),
                 group("episodeSlug")
                         .count().as("totalPlays")
                         .sum(ConditionalOperators.when(Criteria.where("completed").is(true)).then(1).otherwise(0))
@@ -127,6 +127,19 @@ public class CommunityStatsRepository {
         );
 
         return mongo.aggregate(pipeline, GameSession.class, EpisodePlayStatistics.class).getMappedResults();
+    }
+
+    /**
+     * Sessões que entram nas estatísticas públicas: treino de verdade (não rascunho) e
+     * com autorização para o uso anônimo das decisões.
+     *
+     * <p>Partidas anteriores à existência do consentimento não têm o campo e seguem
+     * contando; a partir da implementação, quem não autoriza fica de fora.</p>
+     */
+    private Criteria publicSessions() {
+        return new Criteria().andOperator(
+                Criteria.where("practiceDraft").ne(true),
+                Criteria.where("telemetryConsent").ne(false));
     }
 
     /** Conta apenas documentos que satisfazem a condição ({@code $cond: 1/0}). */

@@ -268,7 +268,7 @@ class BuilderIntegrationTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"episodeSlug":"golpe-falso-rh","clientToken":"auth-player"}
+                                {"episodeSlug":"golpe-falso-rh","clientToken":"auth-player","telemetryConsent":true}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.episodeTitle").value("Falso RH no Zap (Editado)"));

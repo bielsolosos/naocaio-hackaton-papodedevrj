@@ -8,11 +8,13 @@ import { fetchCampaigns } from '../../infra/http/HttpCampaignAdapter';
 import type { Campaign } from '../../domain/campaign/types';
 import { CommunityPageSkeleton } from '../../shared/LoadingSkeleton';
 import { useAuth } from '../../shared/auth/AuthContext';
+import { useTelemetryConsent } from '../../shared/consent/TelemetryConsentContext';
 
 const section = 'rounded-3xl border border-[var(--border-subtle)] bg-white p-5 sm:p-7';
 
 export function CommunityStatsView() {
   const { user } = useAuth();
+  const { openPreferences } = useTelemetryConsent();
   const [summary, setSummary] = useState<CommunityAnalyticsSummary | null>(null);
   const [feed, setFeed] = useState<CommunityEpisodeFeedItem[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -89,6 +91,24 @@ export function CommunityStatsView() {
                 </div>
               </div>
             )}
+          </section>
+
+          <section aria-labelledby="privacy-title" className={section}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 id="privacy-title" className="font-display text-xl font-extrabold">Quem aparece nestes números</h2>
+              <button
+                type="button"
+                onClick={openPreferences}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-sm font-bold text-[var(--ink-primary)] hover:border-[var(--brand-teal)]"
+              >
+                Ajustar minha escolha
+              </button>
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
+              Estes resultados vêm de treinamentos em que a pessoa autorizou o uso anônimo das decisões. Não há nome,
+              e-mail, telefone ou CPF: apenas o que foi decidido, somado ao das outras pessoas. Quem prefere não
+              autorizar joga normalmente e as suas decisões não entram nas estatísticas.
+            </p>
           </section>
 
           {hasResults && <section aria-labelledby="cases-title" className={section}>

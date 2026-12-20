@@ -9,6 +9,7 @@ Todos os prints devem ser capturados **da versão publicada** (o mesmo commit en
 | `inicio.png` | Página inicial, com o convite principal e as três etapas |
 | `campanhas.png` | Lista de campanhas públicas (as duas visíveis) |
 | `campanha-serra-blindada.png` | Página da campanha Serra Blindada |
+| `consentimento.png` | Diálogo de consentimento anônimo antes do primeiro treino |
 | `simulador-introducao.png` | Tela de introdução do episódio (persona, situação, tarefa) |
 | `zapchat-lista.png` | Lista de conversas dentro do simulador |
 | `zapchat-lupa.png` | Conversa aberta com a pista da lupa visível |

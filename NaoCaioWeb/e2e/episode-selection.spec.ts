@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page, Route } from '@playwright/test';
+import { grantTelemetryConsent } from './support/consent';
 
 const catalog = [
   {
@@ -202,6 +203,7 @@ async function mockInteractiveApi(page: Page, failFirstReply = false) {
 }
 
 test('só inicia após confirmação e trava o episódio durante o treino', async ({ page }) => {
+  await grantTelemetryConsent(page);
   const startRequestCount = await mockApi(page);
   await page.goto('/simulador');
 
@@ -260,6 +262,7 @@ test('episódio comunitário exige autenticação antes de iniciar', async ({ pa
 });
 
 test('percorre conversa, SMS, consulta Pix, bloqueio seguro e Dossiê', async ({ page }) => {
+  await grantTelemetryConsent(page);
   await mockInteractiveApi(page);
   await page.goto('/simulador');
 
@@ -292,6 +295,7 @@ test('percorre conversa, SMS, consulta Pix, bloqueio seguro e Dossiê', async ({
 });
 
 test('fonte maior mantém pistas e decisões legíveis no celular', async ({ page }) => {
+  await grantTelemetryConsent(page);
   await page.setViewportSize({ width: 390, height: 667 });
   await mockInteractiveApi(page);
   await page.goto('/simulador');
@@ -315,6 +319,7 @@ test('fonte maior mantém pistas e decisões legíveis no celular', async ({ pag
 });
 
 test('permite tentar enviar a resposta novamente após uma falha da API', async ({ page }) => {
+  await grantTelemetryConsent(page);
   await mockInteractiveApi(page, true);
   await page.goto('/simulador');
   await page.getByRole('button', { name: /Sexta-Feira no Zap/ }).click();
@@ -370,6 +375,65 @@ test('retorna ao cenário comunitário solicitado depois do login', async ({ pag
   await expect(page.getByRole('heading', { name: 'Escolha seu treino' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Começar treino/ })).toBeVisible();
   expect(startRequests).toBe(0);
+});
+
+test('pede autorização e não registra as decisões de quem recusa', async ({ page }) => {
+  const bodies: Array<{ telemetryConsent?: boolean }> = [];
+  await page.route('**/api/**', async (route: Route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/episodes' && route.request().method() === 'GET') {
+      await route.fulfill({ json: catalog });
+      return;
+    }
+    if (url.pathname === '/api/sessions' && route.request().method() === 'POST') {
+      bodies.push(route.request().postDataJSON() as { telemetryConsent?: boolean });
+      await route.fulfill({ json: sessionSnapshot });
+      return;
+    }
+    await route.fulfill({ status: 404, json: { detail: 'Rota não mockada no teste.' } });
+  });
+
+  await page.goto('/simulador');
+  await page.getByRole('button', { name: /Sexta-Feira no Zap/ }).click();
+  await page.getByRole('button', { name: /Começar treino/ }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('anônima');
+  expect(bodies).toHaveLength(0);
+
+  await dialog.getByRole('button', { name: 'Prefiro não usar' }).click();
+
+  await expect(page.getByRole('button', { name: 'Abrir celular e começar' })).toBeVisible();
+  expect(bodies).toHaveLength(1);
+  expect(bodies[0].telemetryConsent).toBe(false);
+});
+
+test('registra as decisões de quem autoriza o uso anônimo', async ({ page }) => {
+  const bodies: Array<{ telemetryConsent?: boolean }> = [];
+  await page.route('**/api/**', async (route: Route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/episodes' && route.request().method() === 'GET') {
+      await route.fulfill({ json: catalog });
+      return;
+    }
+    if (url.pathname === '/api/sessions' && route.request().method() === 'POST') {
+      bodies.push(route.request().postDataJSON() as { telemetryConsent?: boolean });
+      await route.fulfill({ json: sessionSnapshot });
+      return;
+    }
+    await route.fulfill({ status: 404, json: { detail: 'Rota não mockada no teste.' } });
+  });
+
+  await page.goto('/simulador');
+  await page.getByRole('button', { name: /Sexta-Feira no Zap/ }).click();
+  await page.getByRole('button', { name: /Começar treino/ }).click();
+
+  await page.getByRole('dialog').getByRole('button', { name: 'Pode usar, de forma anônima' }).click();
+
+  await expect(page.getByRole('button', { name: 'Abrir celular e começar' })).toBeVisible();
+  expect(bodies).toHaveLength(1);
+  expect(bodies[0].telemetryConsent).toBe(true);
 });
 
 test('oferece um link de teclado para pular a navegação', async ({ page }) => {

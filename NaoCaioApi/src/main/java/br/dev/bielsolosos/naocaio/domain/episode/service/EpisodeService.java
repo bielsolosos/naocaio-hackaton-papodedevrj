@@ -143,6 +143,11 @@ public class EpisodeService {
 
     public SessionStateResponse startSession(String slug, String clientToken, UUID draftId, UUID userId,
                                              String campaignSlug) {
+        return startSession(slug, clientToken, draftId, userId, campaignSlug, false);
+    }
+
+    public SessionStateResponse startSession(String slug, String clientToken, UUID draftId, UUID userId,
+                                             String campaignSlug, boolean telemetryConsent) {
         boolean practiceDraft = draftId != null;
 
         EpisodeTemplate episodeTemplate;
@@ -182,7 +187,7 @@ public class EpisodeService {
         for (int retry = 0; retry < 5; retry++) {
             GameSession session = new GameSession(UUID.randomUUID(), episodeTemplate, normalizedClientToken,
                     userId, nextAttemptNumber(normalizedClientToken, episodeTemplate.getId()),
-                    practiceDraft, initialThreadStates);
+                    practiceDraft, telemetryConsent, initialThreadStates);
 
             try {
                 sessionRepository.insert(session);

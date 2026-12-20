@@ -70,7 +70,7 @@ public class AuthService {
         UserAccount user = userRepository.save(new UserAccount(UUID.randomUUID(), email,
                 passwordEncoder.encode(request.password()), name, UserRole.USER));
 
-        eventPublisher.publishEvent(new AppActivityEvent("USER_REGISTERED", "Novo cadastro: " + name + " (" + email + ")"));
+        eventPublisher.publishEvent(new AppActivityEvent("USER_REGISTERED", "Novo cadastro realizado"));
 
         return issueSessionTokens(user, request.clientToken());
     }

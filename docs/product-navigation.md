@@ -17,6 +17,17 @@
 - **Conta:** editar apelido e senha; trocar senha encerra as outras sessões.
 - **Curadoria:** área exclusiva para `MASTER`, para revisar cenários públicos, promovê-los ao catálogo oficial e criar campanhas oficiais.
 
+## Consentimento das decisões anônimas
+
+Antes de iniciar uma partida, o NãoCaio pergunta se as decisões podem ser usadas de forma anônima nas estatísticas da Comunidade. A escolha fica no navegador (`naocaio_telemetry_consent_v1`) e vale para os próximos treinos.
+
+- **Autorizado:** a partida entra no painel, somada às demais. Sem nome, e-mail, telefone ou CPF.
+- **Não autorizado:** o treino funciona igual, mas a partida não entra em nenhuma estatística pública.
+- **Fechar sem responder** equivale a recusar: o botão `Esc` também nega, e o treino começa em seguida.
+- **Mudança de ideia:** a página **Comunidade** tem o botão "Ajustar minha escolha". A alteração vale para os próximos treinos; as partidas anteriores continuam como foram registradas.
+
+Treinar um rascunho no Builder não abre a pergunta: rascunhos já ficam fora das estatísticas.
+
 ## Papéis e visibilidade
 
 | Quem | Pode fazer |

@@ -14,6 +14,7 @@ import { Footer } from './shared/Footer';
 import { useAuth } from './shared/auth/AuthContext';
 import { useFontScale, type FontScale } from './shared/hooks/useFontScale';
 import { UnsavedChangesProvider } from './shared/hooks/useUnsavedChangesGuard';
+import { TelemetryConsentProvider } from './shared/consent/TelemetryConsentContext';
 import type { ReactNode } from 'react';
 
 const LoginPage = lazy(() => import('./features/auth/LoginPage').then((module) => ({ default: module.LoginPage })));
@@ -78,6 +79,7 @@ export function App() {
 
   return (
     <UnsavedChangesProvider>
+    <TelemetryConsentProvider>
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
       <a
         href="#main-content"
@@ -185,6 +187,7 @@ export function App() {
       </main>
       <Footer />
     </div>
+    </TelemetryConsentProvider>
     </UnsavedChangesProvider>
   );
 }

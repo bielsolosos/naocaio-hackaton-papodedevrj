@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { grantTelemetryConsent } from './support/consent';
 
 const campaign = {
   visibility: 'PUBLIC',
@@ -16,6 +17,7 @@ const campaign = {
 };
 
 test('landing abre a campanha e permite iniciar o episódio gratuito com o contexto da jornada', async ({ page }) => {
+  await grantTelemetryConsent(page);
   await page.route('**/api/campaigns**', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 300));
     await route.fulfill({ json: route.request().url().endsWith('/api/campaigns') ? [campaign] : campaign });

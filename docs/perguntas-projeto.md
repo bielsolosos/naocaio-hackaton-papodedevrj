@@ -4,42 +4,41 @@
 
 ## 1. O que motivou você a fazer esse projeto?
 
-Escolhi o **estelionato digital** como problema de Segurança Pública porque ele combina três coisas: crime, prejuízo financeiro e a sensação de legitimidade. A vítima não é roubada — ela entrega o dinheiro achando que está agendo com autorização do banco, do escritório, do hospital ou da prefeitura. Esse é o ponto exato em que a maioria das ações de conscientização falha, e é exatamente onde o material educativo mais comum não chega.
+Escolhi o **estelionato digital** como problema de Segurança Pública por causa de duas histórias da minha família.
 
-A escala na minha região é alta e está crescendo. Petrópolis registrou **1.224 casos de estelionato entre janeiro e abril de 2026**, contra 796 no mesmo período de 2025 — alta de 53,8% no comparativo publicado pelo ISP-RJ e pela Tribuna de Petrópolis (B8). A Câmara de Dirigentes Lojistas de Petrópolis, usando dados da CNDL/SPC Brasil, alerta que **28% das vítimas não conseguem recuperar o dinheiro** (B10).
+A primeira aconteceu no restaurante da minha família, onde eu trabalhava na época. Tivemos um caso pesado de golpe envolvendo o WhatsApp de funcionários clonado, que acabou gerando conflitos com clientes recorrentes. A segunda foi com a minha avó, que caiu em um golpe depois que clonaram o WhatsApp da minha tia. É o tipo de golpe que o episódio `sexta-feira-no-zap` treina: a conta de alguém conhecido, a foto clonada e o pedido do código de verificação.
 
-O que me fez escolher este recorte — e não um golpe genérico de internet — foi o noticiário local. Moro em Petrópolis, na Região Serrana, e o que mais aparece no jornal da cidade não é golpe abstrato: é golpe com **nome de instituição daqui**. Os quatro casos que viraram episódios do NãoCaio:
+O que essas histórias me mostraram é que a vítima não é roubada: ela entrega o dinheiro porque confia. A confiança é o que o golpista usa, e é também o ponto em que a maioria das ações de conscientização não chega.
 
-- **Taxa para liberar valor judicial.** Criminosos usam dados públicos de processos para se passar por advogado e pedir pagamento antecipado ("taxa de desbloqueio") por Pix, para liberar um suposto valor de indenização. A OAB-RJ recebeu mais de mil denúncias em 2025 e lançou cartilha de combate ao golpe (B6, B7).
-- **Doação por Pix em nome da Defesa Civil.** Depois das chuvas, um número desconhecido pedia doações em nome da Secretaria de Defesa Civil, com Pix para pessoa física e foto de perfil copiada de publicação oficial (B9).
-- **Falso fiscal da Vigilância Sanitária.** Alguém se dizendo chefe da Vigilância Sanitária abordou estabelecimentos para cobrar R$ 1.500 por Pix e “facilitar” a visita; o órgão municipal afirmou que não agenda inspeções por telefone nem cobra pagamento para evitar visitas (B11).
-- **Falsa vaga de emprego.** O nome de um empreendimento local foi usado para divulgar vagas falsas; o candidato pagava uma taxa para supostos "exames" e o golpe sumia depois do Pix (B12).
+O problema não é só da minha família. Petrópolis registrou **1.224 casos de estelionato entre janeiro e abril de 2026**, contra 796 no mesmo período de 2025 — alta de 53,8% (B8). E 28% das vítimas de fraude não conseguem recuperar o dinheiro, segundo a CDL de Petrópolis com dados da CNDL/SPC Brasil (B10).
+
+Moro em Petrópolis, na Região Serrana, e no noticiário da cidade o golpe raramente é abstrato: ele usa o nome de uma instituição daqui. Quatro desses casos viraram episódios da campanha Serra Blindada: a taxa antecipada para liberar um valor judicial, cobrada por um falso advogado (B6, B7); a doação por Pix em nome da Defesa Civil (B9); a cobrança de um falso fiscal da Vigilância Sanitária, que pedia Pix para não interditar o estabelecimento (B11); e a falsa vaga de emprego, que cobra do candidato (B12).
 
 Material educativo sobre golpe é abundante, e ainda assim as pessoas caem. A razão, na minha leitura, é que **texto passivo não prepara ninguém para a pressão do momento**: o golpe não chega como texto, chega como conversa com prazo, autoridade e um número que "confirma" a identidade. Por isso o NãoCaio treina a decisão dentro de uma conversa: você recebe a mensagem, investiga as pistas e responde. O veredito só aparece no fim, e **sem culpa** — cair no treino é parte do método, porque a única forma de aprender a desconfiar é errar uma vez em ambiente seguro.
 
 ## 2. Qual o impacto social do seu projeto?
 
-**Quem é afetado.** Estelionato digital atinge desproporcionalmente pessoas idosas e famílias, pequenos comerciantes, trabalhadores informais e quem procura o primeiro emprego. É o público que a campanha local toca: moradores de Petrópolis e da Região Serrana, pessoas com processos na Justiça (que têm dados públicos expostos), lojistas e vendedores que recebem "cobrança de urgência" de suposto fiscal, e jovens em busca de vaga.
+**Quem é afetado e quem usa.** O NãoCaio tem dois públicos. O primeiro é quem está mais exposto: pessoas mais velhas, quem conhece pouco os golpes digitais, famílias, pequenos comerciantes e quem procura emprego. Em Petrópolis, os registros de estelionato cresceram 53,8% no comparativo com o ano anterior (B8). O segundo público é quem se importa com essas pessoas: filhos, netos e colegas que já conhecem o golpe e querem proteger alguém. O projeto nasceu desse segundo lugar — eu queria ajudar a minha avó.
 
-**O que muda na vida dessas pessoas.** O NãoCaio não pede cadastro para o primeiro treino e não cobra nada. A pessoa aprende a fazer quatro coisas que reduzem exposição: conferir quem está do outro lado pelo canal que **já** conhecia (fixo, e-mail, app), olhar o titular da chave Pix antes de transferir, lembrar que **ninguém** legítimo precisa de código de SMS e pressa para decidir, e reconhecer quando uma cobrança é real (boleto, guia, presencial) e quando é chantagem. O Dossiê final entrega a ação concreta e o canal oficial (MED do Pix, delegacia online, 190, órgão competentente), com link para a fonte.
+**O que muda.** A pessoa passa a entender como o golpe funciona, porque vive uma versão segura dele: recebe a mensagem, sente a pressão, investiga e decide. Depois do treino, ela leva quatro hábitos: conferir quem pede pelo canal que já conhecia, olhar o titular da chave Pix antes de transferir, nunca repassar o código de verificação e desconfiar de pressa. O Dossiê mostra ainda o que fazer e qual canal oficial procurar.
 
-**Como o projeto cresce.** O conteúdo é **data-driven**: um episódio é um grafo JSON versionado, validado no back-end (nó inicial, nós órfãos, ciclos, desfechos) e servido por API. Qualquer pessoa com papel `CREATOR` monta cenários e campanhas no Builder; `MASTER` faz a curadoria e promove conteúdo ao catálogo oficial. Campanhas podem ser públicas ou compartilhadas por convite (link `/convite/{token}`) — o modelo "um familiar treina e repassa" já funciona. Publicar conteúdo novo para outro bairro ou outra cidade **não exige reprogramar**: publica-se nova revisão do episódio e a campanha passa a apontar para ela. É por isso que a escalabilidade aqui é de alcance, não de infraestrutura: a mesma stack roda em uma VPS pequena e o conteúdo é o que cresce.
+**Como o projeto cresce.** De dois jeitos, e nenhum deles exige reprogramar o simulador. Pela **comunidade**: quem tem papel `CREATOR` monta episódios e campanhas no Builder e compartilha o link, em campanha pública ou por convite (`/convite/{token}`), no modelo "um familiar treina e repassa". Por **organizações**: com uma conta `CREATOR`, ONGs, escolas e órgãos públicos podem montar trilhas com vários episódios, regionais — como a Serra Blindada, sobre golpes noticiados em Petrópolis — ou de alcance geral. O papel `MASTER` faz a curadoria e promove conteúdo ao catálogo oficial. Publicar conteúdo novo para outro bairro ou outra cidade é criar o episódio e apontar a campanha para ele.
 
-**Como verificar o benefício.** O painel da Comunidade registra, de forma agregada e anônima, decisões tomadas dentro do simulador: taxa de acerto na primeira tentativa, evolução na segunda tentativa, desempenho por cenário, por gatilho psicológico e a taxa de falso alarme (quando a pessoa bloqueia uma mensagem legítima). **Isso mede o treino, não a rua.** O projeto não mede, e não afirma medir, redução de fraude na vida real. Uma verificação de campo exigiria desenho específico (pré/pós com o mesmo grupo, amostra local, acompanhamento de Denúncias), que está fora do escopo desta entrega e está declarado como limitação.
+**Como verificar o benefício.** O projeto já registra, de forma agregada, as decisões tomadas no treino: acerto na primeira tentativa, evolução na segunda, desempenho por cenário e por gatilho psicológico e taxa de falso alarme. A evolução entre tentativas é o sinal mais próximo do benefício esperado. O alcance aparece pelo número de criadores e organizações montando campanhas, pelos episódios publicados pela comunidade e pelo feedback de quem treinou. **Nada disso mede a redução de fraudes na vida real.** Isso exigiria um estudo de antes e depois com o mesmo grupo, que está fora do escopo desta entrega e está declarado como limitação.
 
-**Privacidade.** Não há cadastro obrigatório, não se pedem CPF, nome completo ou telefone real, não se guarda IP e a telemetria é anônima e agregada. Todos os dados de contexto dos episódios são fictícios e identificados como tal.
+**Privacidade.** Jogar não exige conta. Antes do primeiro treino, o NãoCaio pergunta se as decisões podem ser usadas de forma anônima no painel da Comunidade. Quem recusa joga exatamente igual: a partida continua sendo salva para o andamento do treino, mas as decisões não entram em nenhuma estatística pública, e a escolha pode ser mudada depois, em Comunidade. As decisões registradas ficam ligadas a um identificador anônimo, sem nome, e-mail, telefone ou CPF, e a chave Pix digitada na consulta não é guardada. O painel da Comunidade é montado só com partidas em que o uso anônimo foi autorizado. A conta, quando existe, pede apenas apelido, e-mail e senha. O administrador tem à disposição um aviso operacional opcional por webhook do Discord, desligado por padrão, que reporta eventos da plataforma sem identificar pessoas. Todo o conteúdo dos episódios é fictício e identificado como tal.
 
 ## 3. Como o seu projeto funciona?
 
 **Percurso principal.** A pessoa abre a página inicial e escolhe um episódio ou uma campanha. Ao iniciar, recebe um contexto curto (persona, situação e tarefa) e só depois abre o celular simulado. Dentro dele há três aplicativos: **ZapChat** (conversas), **Mensagens** (SMS, incluindo a chegada em tempo real de um código 2FA quando o golpe pede) e **Banco/Pix** (extrato fictício e consulta do titular de uma chave Pix). A pessoa pode abrir a **Lupa de Inspeção** para ver a pista objetiva de um detalhe antes de responder. Cada resposta é validada por uma máquina de estados no back-end: ou avança o grafo, ou encerra o caso com um desfecho. Quando todas as conversas obrigatórias são resolvidas, o **Dossiê** abre em flashcards: red flag destacada, explicação do gatilho psicológico explorado, o que a pessoa acertou ou quase caiu, a orientação prática e a **fonte oficial** (com link). Ao final aparece o placar, o nível de blindagem e a comparação com a tentativa anterior. Pode-se rejogar.
 
-**Decisões de produto.** Golpes e mensagens legítimas convivem no mesmo catálogo (o caso "falsa farmácia" é legítimo e vale tanto quanto os golpes), porque o treino é *discernimento*, não *desconfiança*. O veredito fica bloqueado até o fim, para que a decisão seja real. O tom é o de um amigo calmo: cair não é punido, é diagnosticado.
+**Decisões de produto.** Golpes e mensagens legítimas convivem no mesmo catálogo (o caso "falsa farmácia" é legítimo e vale tanto quanto os golpes), porque o treino é *discernimento*, não *desconfiança*. O veredito fica bloqueado até o fim, para que a decisão seja real. O tom é o de um amigo calmo: cair não é punido, é diagnosticado. Antes de começar, a pessoa decide se autoriza o uso anônimo das suas decisões nas estatísticas da Comunidade; a recusa não muda o treino, apenas retira a partida do painel.
 
 **Tecnologias e por quê.** Back-end em **Java 21 + Spring Boot + Spring Data MongoDB**: o conteúdo é orientado a documento (um episódio = um documento com o grafo inteiro; uma partida = um documento com conversas, eventos e desfechos), o que mantém a partida em uma leitura e versiona revisões sem migração de esquema; `@Version` evita que duas respostas simultâneas sobrescrevam uma decisão. Autenticação por e-mail e senha com **BCrypt**, access token **JWT** e refresh token rotativo, recuperação de senha por **OTP** com entrega por e-mail (Resend em produção). Front-end em **React + TypeScript (`strict`) + Vite + Tailwind**, mobile-first, com ajuste de tamanho de fonte (A-/A/A+) para leitura confortável por pessoas mais velhas. Publicação com **Nginx** servindo o front e encaminhando `/api/` para a API. Testes em **JUnit** e **Playwright**.
 
 **De onde vêm os dados.** Todo o conteúdo das conversas é **sintético**: nomes, números, chaves Pix, valores, fotos de perfil e personas foram inventados para a demonstração e **não representam pessoas reais**. As falas dos golpes reproduzem **padrões** descritos em fontes públicas (CERT.br, OAB-RJ, Banco Central, FEBRABAN, NIC.br, Prefeitura de Petrópolis) e em notícias públicas consultadas e citadas — nenhuma ocorrência real é reconstituída nem apresentada como caso verdadeiro. Os números usados para dimensionar o problema (B8, B10) são públicos e atribuídos à fonte.
 
-**O que já está funcionando.** 6 episódios jogáveis (2 oficiais do projeto e 4 da campanha de parceira fictícia), 2 campanhas públicas no ambiente publicado (a piloto no seed e a Serra Blindada criada pela conta da organização fictícia no Builder), Builder de episódios e de campanhas com validação de grafo e publicação demonstrativa, curadoria com promoção a oficial, feed da Comunidade e painel de métricas agregadas, recuperação de senha por OTP, e a suíte de testes: **70 testes na API** (unitários, integração com MongoDB e E2E de API) e **21 testes de navegador** (Playwright, com API simulada).
+**O que já está funcionando.** 6 episódios jogáveis (2 oficiais do projeto e 4 da campanha de parceira fictícia), 2 campanhas públicas no ambiente publicado (a piloto no seed e a Serra Blindada criada pela conta da organização fictícia no Builder), Builder de episódios e de campanhas com validação de grafo e publicação demonstrativa, curadoria com promoção a oficial, feed da Comunidade e painel de métricas agregadas, consentimento de uso anônimo das decisões antes do primeiro treino, recuperação de senha por OTP, e a suíte de testes: **72 testes na API** (unitários, integração com MongoDB e E2E de API) e **23 testes de navegador** (Playwright, com API simulada).
 
 **Limitações atuais.** Os avatares são SVGs desenhados dentro do front-end (gambiarra assumida, detalhada adiante); a campanha de parceiro é conteúdo de um usuário (não oficial), e seus episódios de comunidade exigem conta fora do link da campanha; o progresso de conclusão dos episódios fica no `localStorage` do navegador e não é certificado; as métricas são do simulador; a sessão regrava o documento a cada alteração e o MongoDB impõe 16 MB por documento; o Compose local expõe o Mongo sem autenticação e não é o desenho de produção; não há integração com feeds de alertas nem upload de material.
 
@@ -53,6 +52,8 @@ Material educativo sobre golpe é abundante, e ainda assim as pessoas caem. A ra
 
 **A experiência.** No ZapChat, a mensagem não vem marcada como golpe. Você pode usar a lupa para investigar quem enviou, consultar o titular da chave Pix no banco simulado e então responder. **Mensagens legítimas também aparecem**: o objetivo é aprender a distinguir, não passar a desconfiar de tudo. Só após resolver as conversas o **Dossiê** mostra o sinal que importava, o gatilho de pressão, a orientação prática e sua fonte oficial. Errou? Pode tentar de novo, sem culpa, e comparar as decisões.
 
+**Como a pessoa chega.** Quase sempre pelo link de outra pessoa. A página da campanha tem botões de WhatsApp, Telegram e cópia de link, e o Dossiê oferece o mesmo compartilhamento: quem abre o link entra no treino sem cadastro e pode repassar para a família. É assim que o treino se espalha — de uma pessoa para quem ela cuida.
+
 ![Página inicial do NãoCaio com o convite para praticar](imagens/inicio.png)
 
 *Figura 1 — A entrada: o convite para praticar e as três etapas (investigar, decidir, entender).*
@@ -65,35 +66,41 @@ Material educativo sobre golpe é abundante, e ainda assim as pessoas caem. A ra
 
 *Figura 3 — A campanha Serra Blindada, com objetivo de aprendizagem e as fontes consultadas.*
 
+![Diálogo de consentimento antes do primeiro treino](imagens/consentimento.png)
+
+*Figura 4 — Antes de começar, a pessoa decide se as decisões entram nas estatísticas anônimas. Quem recusa joga igual.*
+
 ![Introdução do episódio com persona, situação e tarefa](imagens/simulador-introducao.png)
 
-*Figura 4 — Antes do celular: quem é a pessoa, o que está acontecendo e o que precisa ser decidido.*
+*Figura 5 — Antes do celular: quem é a pessoa, o que está acontecendo e o que precisa ser decidido.*
 
 ![Lista de conversas do ZapChat dentro do simulador](imagens/zapchat-lista.png)
 
-*Figura 5 — O ZapChat com as conversas do episódio. Nenhuma delas diz se é golpe.*
+*Figura 6 — O ZapChat com as conversas do episódio. Nenhuma delas diz se é golpe.*
 
 ![Conversa aberta com a pista de inspeção revelada](imagens/zapchat-lupa.png)
 
-*Figura 6 — A Lupa de Inspeção: a pista objetiva (mesma foto, número diferente) antes da decisão.*
+*Figura 7 — A Lupa de Inspeção: a pista objetiva (mesma foto, número diferente) antes da decisão.*
 
 ![Consulta da chave Pix no app do banco mostrando titular desconhecido](imagens/banco-pix.png)
 
-*Figura 7 — O app do Banco/Pix: a chave que o golpe pediu pertence a uma pessoa desconhecida.*
+*Figura 8 — O app do Banco/Pix: a chave que o golpe pediu pertence a uma pessoa desconhecida.*
 
 ![Flashcard do Dossiê com o red flag destacado](imagens/dossie-flashcard.png)
 
-*Figura 8 — O Dossiê: o trecho que denuncia o golpe, o que a pessoa quase fez e a fonte oficial.*
+*Figura 9 — O Dossiê: o trecho que denuncia o golpe, o que a pessoa quase fez e a fonte oficial.*
 
 ![Cartão final do Dossiê com pontuação e comparação com a tentativa anterior](imagens/dossie-resultado.png)
 
-*Figura 9 — O resultado: pontuação, nível de blindagem e comparação com a tentativa anterior.*
+*Figura 10 — O resultado: pontuação, nível de blindagem e comparação com a tentativa anterior.*
 
 ![Painel da Comunidade com as métricas agregadas](imagens/comunidade-estatisticas.png)
 
-*Figura 10 — O painel anônimo: acertos por cenário, evolução entre tentativas e taxa de falso alarme.*
+*Figura 11 — O painel anônimo: acertos por cenário, evolução entre tentativas e taxa de falso alarme.*
 
-**Por que pode alcançar outras pessoas.** Já estão publicados seis episódios jogáveis (dois oficiais e quatro da campanha da parceira fictícia) e duas campanhas. O Builder permite montar novos episódios e percursos sem alterar o código do simulador; a curadoria pode promover cenários ao catálogo oficial. Assim, o mesmo formato pode abordar golpes de outro bairro ou cidade, com conteúdo e fontes adaptados ao contexto local. O painel agrega acertos, rejogadas e falsos alarmes para ajudar a avaliar o aprendizado **dentro do treino**.
+**O que já está rodando.** Seis episódios jogáveis (dois oficiais e quatro da campanha da parceira fictícia), duas campanhas (uma oficial do projeto e uma da parceira), curadoria, Builder para criar cenários e contagem de tentativas. Antes do primeiro treino, a pessoa decide se autoriza o uso anônimo das suas decisões nas estatísticas da Comunidade — quem recusa joga igual e não entra no painel. O próximo passo é abrir o catálogo de avatares no back-end e um fluxo de revisão editorial com parecer humano.
+
+**Por que pode alcançar outras pessoas.** O Builder permite montar novos episódios e percursos sem alterar o código do simulador, e a curadoria promove cenários ao catálogo oficial. Assim, o mesmo formato pode abordar golpes de outro bairro ou outra cidade, com conteúdo e fontes adaptados ao contexto local. O painel agrega acertos, rejogadas e falsos alarmes para ajudar a avaliar o aprendizado **dentro do treino**.
 
 **O limite honesto.** Esses números ainda não demonstram redução de fraudes fora da plataforma. O que a entrega permite verificar hoje é se as pessoas investigam melhor e decidem de forma diferente ao repetir o treino. **Treine seu olhar antes do golpe acontecer.**
 
@@ -104,6 +111,7 @@ Material educativo sobre golpe é abundante, e ainda assim as pessoas caem. A ra
 | `imagens/inicio.png` | Página inicial, com o convite principal e as três etapas |
 | `imagens/campanhas.png` | Lista de campanhas públicas (as duas visíveis) |
 | `imagens/campanha-serra-blindada.png` | Página da campanha Serra Blindada |
+| `imagens/consentimento.png` | Diálogo de consentimento anônimo antes do primeiro treino |
 | `imagens/simulador-introducao.png` | Tela de introdução do episódio (persona, situação, tarefa) |
 | `imagens/zapchat-lista.png` | Lista de conversas dentro do simulador |
 | `imagens/zapchat-lupa.png` | Conversa aberta com a pista da lupa visível |
