@@ -84,6 +84,6 @@ test('conta permite atualizar apelido e senha e revela a Curadoria para MASTER',
   await expect(page.getByRole('status').filter({ hasText: 'As outras sessões foram encerradas' })).toBeVisible();
 
   await moderationLink.click();
-  await expect(page.getByRole('heading', { name: 'Curadoria de cenários' })).toBeVisible();
-  await expect(page.getByText('Versões no sistema')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Administração da Plataforma' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Episódios Publicados & Convites' })).toBeVisible();
 });

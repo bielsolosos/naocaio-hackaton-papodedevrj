@@ -7,7 +7,7 @@ const STORAGE_KEY = 'naocaio_font_scale_v1';
 const SCALE_PX: Record<FontScale, number> = {
   sm: 15,
   md: 16,
-  lg: 19,
+  lg: 20,
 };
 
 function readInitialScale(): FontScale {
@@ -27,6 +27,8 @@ export function useFontScale() {
 
   useEffect(() => {
     document.documentElement.style.fontSize = `${SCALE_PX[scale]}px`;
+    if (scale === 'lg') document.documentElement.dataset.a11y = 'large';
+    else delete document.documentElement.dataset.a11y;
     try {
       localStorage.setItem(STORAGE_KEY, scale);
     } catch {

@@ -74,10 +74,11 @@ export function DossierFlashcards({ dossier, onReplay, campaignUrl, campaignByIn
             type="button"
             onClick={() => goTo(idx)}
             aria-label={`Ir para card ${idx + 1}`}
-            className={`h-2 flex-1 rounded-full transition ${
-              idx <= step ? 'bg-[var(--brand-teal)]' : 'bg-black/15'
-            }`}
-          />
+            aria-current={idx === step ? 'step' : undefined}
+            className="flex min-h-11 flex-1 items-center"
+          >
+            <span aria-hidden="true" className={`h-2 w-full rounded-full ${idx <= step ? 'bg-[var(--brand-teal)]' : 'bg-black/15'}`} />
+          </button>
         ))}
       </div>
 
@@ -85,11 +86,11 @@ export function DossierFlashcards({ dossier, onReplay, campaignUrl, campaignByIn
       {currentCard && (
         <div className="rounded-3xl border border-[var(--border-subtle)] bg-white p-6 shadow-md">
           <div className="flex items-center justify-between gap-2">
-            <span className="rounded-full bg-[var(--bg-canvas)] px-3 py-1 text-xs font-bold text-[var(--ink-primary)]">
+            <span className="rounded-full bg-[var(--bg-canvas)] px-3 py-1 text-sm font-bold text-[var(--ink-primary)]">
               {currentCard.badgeLabel}
             </span>
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
+               className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold ${
                 currentCard.playerSucceeded
                   ? 'bg-[var(--brand-teal-soft)] text-[var(--brand-teal)]'
                   : 'bg-[var(--alert-coral-soft)] text-[var(--alert-coral)]'
@@ -107,7 +108,7 @@ export function DossierFlashcards({ dossier, onReplay, campaignUrl, campaignByIn
           <div className="mt-4 flex items-center gap-3">
             <Avatar id={currentCard.avatarId} size={46} />
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-secondary)]">
+               <p className="text-sm font-semibold uppercase tracking-wide text-[var(--ink-secondary)]">
                 Card {step + 1} de {dossier.cards.length} ·{' '}
                 {currentCard.wasScam ? 'ERA GOLPE' : 'ERA LEGÍTIMO'}
               </p>
@@ -126,7 +127,7 @@ export function DossierFlashcards({ dossier, onReplay, campaignUrl, campaignByIn
             }`}
           >
             “{currentCard.highlightedQuote}”
-            <p className="mt-2 font-mono-code text-[11px] font-bold uppercase tracking-wide text-[var(--alert-coral)]">
+             <p className="mt-2 font-mono-code break-words text-xs font-bold uppercase tracking-wide text-[var(--alert-coral)]">
               Ponto-chave: {currentCard.highlightPhrase}
             </p>
           </blockquote>
@@ -141,12 +142,12 @@ export function DossierFlashcards({ dossier, onReplay, campaignUrl, campaignByIn
             <button
               type="button"
               onClick={() => setShowTip((v) => !v)}
-              className="text-xs font-bold text-[var(--brand-teal)] underline"
+               className="min-h-11 text-left text-sm font-bold text-[var(--brand-teal)] underline"
             >
               {showTip ? 'Ocultar dica prática e fonte oficial' : 'Ver como agir na vida real + fonte oficial'}
             </button>
             {showTip && (
-              <div className="mt-2.5 rounded-2xl bg-[var(--bg-canvas)] p-3.5 text-xs text-[var(--ink-secondary)]">
+               <div className="mt-2.5 rounded-2xl bg-[var(--bg-canvas)] p-3.5 text-sm text-[var(--ink-secondary)]">
                 <p className="leading-relaxed text-[var(--ink-primary)]">
                   {currentCard.realWorldTip}
                 </p>
@@ -154,7 +155,7 @@ export function DossierFlashcards({ dossier, onReplay, campaignUrl, campaignByIn
                   href={currentCard.source.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-2 inline-flex items-center gap-1 font-semibold text-[var(--brand-teal)] underline"
+                   className="mt-2 inline-flex min-h-11 items-center gap-1 break-words font-semibold text-[var(--brand-teal)] underline"
                 >
                   <span>
                     [{currentCard.source.code}] {currentCard.source.organization} —{' '}
@@ -171,7 +172,7 @@ export function DossierFlashcards({ dossier, onReplay, campaignUrl, campaignByIn
       {/* Final Summary Card */}
       {isSummaryStep && (
         <div className="rounded-3xl border border-[var(--border-subtle)] bg-white p-6 shadow-md">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-teal-soft)] px-3 py-1 text-xs font-bold text-[var(--brand-teal)]">
+           <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-teal-soft)] px-3 py-1 text-sm font-bold text-[var(--brand-teal)]">
             <Shield className="h-3.5 w-3.5" />
             Resultado Final · Tentativa #{dossier.attemptNumber}
           </span>
@@ -180,14 +181,14 @@ export function DossierFlashcards({ dossier, onReplay, campaignUrl, campaignByIn
           </h2>
           <p className="mt-2 text-sm text-[var(--ink-secondary)]">{dossier.shieldMessage}</p>
           {delta !== null && (
-            <p className="mt-2 text-xs font-bold text-[var(--brand-teal)]">
+             <p className="mt-2 text-sm font-bold text-[var(--brand-teal)]">
               Comparado à sua tentativa anterior ({dossier.previousScorePct}%):{' '}
               {delta > 0 ? `+${delta}% de evolução!` : delta === 0 ? 'Placar mantido.' : `${delta}%`}
             </p>
           )}
 
           {/* Mini Cartão de Bolso */}
-          <div className="mt-5 rounded-2xl border-2 border-dashed border-[var(--brand-teal)] bg-[var(--brand-teal-soft)]/25 p-4 text-xs">
+           <div className="mt-5 rounded-2xl border-2 border-dashed border-[var(--brand-teal)] bg-[var(--brand-teal-soft)]/25 p-4 text-sm">
             <p className="font-display font-bold text-[var(--ink-primary)]">
               Cartão de Bolso (Canais Oficiais)
             </p>
@@ -218,7 +219,7 @@ export function DossierFlashcards({ dossier, onReplay, campaignUrl, campaignByIn
               <span>Jogar de novo</span>
             </button>
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-[var(--ink-secondary)]">Etapa concluída: participar é uma oportunidade de praticar e conversar; o resultado não garante que alguém reconhecerá todos os golpes no futuro.</p>
+           <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">Etapa concluída: participar é uma oportunidade de praticar e conversar; o resultado não garante que alguém reconhecerá todos os golpes no futuro.</p>
           {nextEpisodeUrl && onContinueCampaign && <button type="button" onClick={onContinueCampaign} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--ink-primary)] px-4 py-3 text-sm font-bold text-white">Continuar para o próximo episódio</button>}
           {campaignUrl && !campaignByInvite && <button type="button" onClick={handleCampaignShare} className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-[var(--brand-teal)] hover:bg-[var(--brand-teal-soft)]"><Share2 className="h-4 w-4"/>{campaignCopied ? 'Link da campanha copiado!' : 'Compartilhar link da campanha'}</button>}
           <Link to={campaignUrl ?? '/campanhas'} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-white px-4 py-3 text-sm font-bold text-[var(--brand-teal)] hover:border-[var(--brand-teal)]">

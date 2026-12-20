@@ -1,10 +1,11 @@
 import { lazy, Suspense } from 'react';
-import { BarChart3, BookOpen, LockKeyhole, LogIn, ShieldCheck, UserCheck, Wrench } from 'lucide-react';
+import { BarChart3, BookOpen, Info, LockKeyhole, LogIn, ShieldCheck, UserCheck, Wrench } from 'lucide-react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BuilderPreview } from './features/builder/BuilderPreview';
 import { CommunityStatsView } from './features/community/CommunityStatsView';
 import { AdminPage } from './features/admin/AdminPage';
 import { LandingPage } from './features/landing/LandingPage';
+import { AboutPage } from './features/about/AboutPage';
 import { CampaignDetailPage, CampaignInvitePage, CampaignListingPage } from './features/campaign/CampaignPages';
 import { CampaignBuilderPage } from './features/campaign/CampaignBuilderPage';
 import { PhoneSimulator } from './features/phone/PhoneSimulator';
@@ -54,6 +55,17 @@ function AccessGate({ children, roles }: { children: ReactNode; roles?: Array<'C
 export function App() {
   const { scale, setScale } = useFontScale();
   const { user } = useAuth();
+  const navItems = [
+    { to: '/campanhas', label: 'Campanhas', desktopLabel: 'Campanhas', mobileLabel: 'Treinos', icon: BookOpen },
+    ...((user?.role === 'CREATOR' || user?.role === 'MASTER')
+      ? [{ to: '/builder', label: 'Criar cenário', desktopLabel: 'Criar', mobileLabel: 'Criar', icon: Wrench }]
+      : []),
+    { to: '/estatisticas', label: 'Comunidade', desktopLabel: 'Comunidade', mobileLabel: 'Painel', icon: BarChart3 },
+    { to: '/sobre', label: 'Sobre o projeto', desktopLabel: 'Sobre', mobileLabel: 'Sobre', icon: Info },
+    ...(user?.role === 'MASTER'
+      ? [{ to: '/admin', label: 'Curadoria', desktopLabel: 'Curadoria', mobileLabel: 'Admin', icon: ShieldCheck }]
+      : []),
+  ];
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `inline-flex items-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold transition sm:px-3.5 ${
@@ -70,39 +82,34 @@ export function App() {
       >
         Pular para o conteúdo
       </a>
-      <header className="sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <Link to="/" aria-label="Início NãoCaio">
-            <Logo />
-          </Link>
+       <header className="sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-white/95 backdrop-blur">
+         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2 lg:gap-3 lg:py-3">
+           <Link to="/" aria-label="Início NãoCaio" className="inline-flex min-h-11 min-w-0 items-center">
+             <Logo />
+           </Link>
 
-          <nav className="flex items-center gap-1.5" aria-label="Navegação principal">
-            <NavLink to="/campanhas" aria-label="Campanhas" className={navClass}>
-              <BookOpen className="h-4 w-4" />
-              <span className="hidden sm:inline">Campanhas</span>
-            </NavLink>
-            {(user?.role === 'CREATOR' || user?.role === 'MASTER') && (
-              <NavLink to="/builder" aria-label="Criar cenário" className={navClass}>
-                <Wrench className="h-4 w-4" />
-                <span className="hidden sm:inline">Criar</span>
-              </NavLink>
-            )}
-            <NavLink to="/estatisticas" aria-label="Comunidade" className={navClass}>
-              <BarChart3 className="h-4 w-4" />
-              <span className="hidden sm:inline">Comunidade</span>
-            </NavLink>
-            {user?.role === 'MASTER' && (
-              <NavLink to="/admin" aria-label="Curadoria" className={navClass}>
-                <ShieldCheck className="h-4 w-4" />
-                <span className="hidden sm:inline">Curadoria</span>
-              </NavLink>
-            )}
-          </nav>
+           <nav className="hidden items-center gap-1.5 lg:flex" aria-label="Navegação principal">
+             {navItems.map(({ to, label, desktopLabel, icon: Icon }) => (
+               <NavLink key={to} to={to} aria-label={label} className={navClass}>
+                 <Icon className="h-4 w-4" aria-hidden="true" />
+                 <span>{desktopLabel}</span>
+               </NavLink>
+             ))}
+           </nav>
 
-          <div className="flex items-center gap-2">
-            {/* Seletor de tamanho de fonte persistido no localStorage */}
-            <div
-              className="inline-flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5"
+           <div className="flex shrink-0 items-center gap-2">
+             <button
+               type="button"
+               aria-label={scale === 'lg' ? 'Voltar à fonte padrão' : 'Ativar fonte maior'}
+               aria-pressed={scale === 'lg'}
+               onClick={() => setScale(scale === 'lg' ? 'md' : 'lg')}
+               className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border text-sm font-bold lg:hidden ${scale === 'lg' ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-white' : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]'}`}
+             >
+               A+
+             </button>
+             {/* Seletor de tamanho de fonte persistido no localStorage */}
+             <div
+               className="hidden items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 lg:inline-flex"
               role="group"
               aria-label="Tamanho da fonte"
             >
@@ -124,26 +131,43 @@ export function App() {
               ))}
             </div>
 
-            <NavLink to="/entrar" aria-label={user ? `Conta de ${user.displayName}` : 'Entrar'} className={navClass}>
+             <NavLink to="/entrar" aria-label={user ? `Conta de ${user.displayName}` : 'Entrar'} className={({ isActive }) => `${navClass({ isActive })} min-h-11 min-w-11 justify-center lg:min-w-0`}>
               {user ? (
                 <>
                   <UserCheck className="h-4 w-4" />
-                  <span className="hidden max-w-28 truncate sm:inline">{user.displayName}</span>
+                   <span className="hidden max-w-28 truncate lg:inline">{user.displayName}</span>
                 </>
               ) : (
                 <>
                   <LogIn className="h-4 w-4" />
-                  <span className="hidden sm:inline">Entrar</span>
+                   <span className="hidden lg:inline">Entrar</span>
                 </>
               )}
             </NavLink>
           </div>
         </div>
-      </header>
+       </header>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-6 focus:outline-none">
+       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navegação principal">
+          <div className="mx-auto flex max-w-5xl gap-0.5 px-2 py-1.5">
+            {navItems.map(({ to, label, mobileLabel, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                aria-label={label.includes(mobileLabel) ? label : `${mobileLabel} — ${label}`}
+                className={({ isActive }) => `flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-xs font-bold ${isActive ? 'bg-[var(--brand-teal-soft)] text-[var(--brand-teal-dark)]' : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-canvas)]'}`}
+              >
+                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span className="text-center leading-tight">{mobileLabel}</span>
+             </NavLink>
+           ))}
+         </div>
+       </nav>
+
+       <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 focus:outline-none lg:py-6">
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/sobre" element={<AboutPage />} />
           <Route path="/campanhas" element={<CampaignListingPage />} />
           <Route path="/campanhas/:slug" element={<CampaignDetailPage />} />
           <Route path="/convite/:token" element={<CampaignInvitePage />} />

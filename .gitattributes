@@ -2,3 +2,4 @@
 NaoCaioWeb/e2e/** -linguist-detectable
 NaoCaioWeb/src/infra/mock/** -linguist-detectable
 NaoCaioWeb/src/features/landing/** -linguist-detectable
+NaoCaioWeb/src/features/about/** -linguist-detectable

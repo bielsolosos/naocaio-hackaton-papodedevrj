@@ -64,3 +64,30 @@ for (const role of ['CREATOR', 'MASTER'] as const) {
     await expect(page.getByRole('heading', { name: 'Área disponível para criadores' })).toHaveCount(0);
   });
 }
+
+test('navegação mobile mantém as áreas acessíveis com fonte maior no perfil MASTER', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await mockApi(page, 'MASTER');
+  await page.addInitScript((user) => {
+    localStorage.setItem('naocaio_auth_v1', JSON.stringify({
+      user, accessToken: 'navigation-access', refreshToken: 'navigation-refresh',
+    }));
+  }, profile('MASTER'));
+  await page.goto('/');
+
+  const navigation = page.getByRole('navigation', { name: 'Navegação principal' });
+  await expect(navigation).toBeVisible();
+  await expect(navigation.getByRole('link', { name: 'Criar cenário' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ativar fonte maior' }).click();
+  await expect(page.getByRole('button', { name: 'Voltar à fonte padrão' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect.poll(() => navigation.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await expect.poll(() => navigation.locator('div').first().evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(await navigation.getByRole('link').evaluateAll((links) => links.every((link) => {
+    const label = link.querySelector('span');
+    return label !== null && label.scrollWidth <= label.clientWidth;
+  }))).toBe(true);
+  await navigation.getByRole('link', { name: 'Admin — Curadoria' }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(navigation.getByRole('link', { name: 'Admin — Curadoria' })).toHaveAttribute('aria-current', 'page');
+});

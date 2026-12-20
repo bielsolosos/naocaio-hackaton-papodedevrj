@@ -1,183 +1,130 @@
-import { useEffect, useState } from "react";
-import {
-  ArrowRight,
-  BarChart3,
-  CheckCircle2,
-  LogIn,
-  MessageSquareWarning,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
-} from "lucide-react";
-import { Link } from "react-router-dom";
-import type { CommunityAnalyticsSummary } from "../../domain/analytics/types";
-import { fetchCommunityAnalytics } from "../../infra/http/HttpAnalyticsAdapter";
-import { useAuth } from "../../shared/auth/AuthContext";
+import { useEffect, useState } from 'react';
+import { ArrowRight, BookOpen, CheckCheck, MessageCircle, Search, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import type { CommunityAnalyticsSummary } from '../../domain/analytics/types';
+import { fetchCommunityAnalytics } from '../../infra/http/HttpAnalyticsAdapter';
+
+const firstEpisode = '/simulador?episode=codigo-que-nao-pedi&campaign=codigos-em-familia';
+
+function TrainingPreview() {
+  return (
+    <div className="landing-phone mx-auto w-full max-w-[360px] rounded-[2rem] bg-[#141824] p-1.5 shadow-2xl sm:p-2" aria-label="Prévia ilustrativa de uma conversa fictícia do treino">
+      <div className="overflow-hidden rounded-[1.6rem] bg-[#efeae2]">
+        <div className="flex items-center justify-between bg-[#075e54] px-4 py-3 text-white">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20"><MessageCircle className="h-5 w-5" aria-hidden="true" /></span>
+            <div>
+              <p className="text-sm font-bold">Rafa — contato novo</p>
+              <p className="text-xs text-emerald-100">Conversa fictícia</p>
+            </div>
+          </div>
+          <CheckCheck className="h-5 w-5 text-emerald-100" aria-hidden="true" />
+        </div>
+        <div className="space-y-3 px-4 py-6">
+          <p className="max-w-[95%] rounded-2xl rounded-tl-sm bg-white p-3 text-sm leading-relaxed text-[#141824] shadow-sm">
+            Oi, sou o Rafa. Chegou um código aí? Me manda rapidinho, por favor.
+          </p>
+          <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-[#fffbeb] p-3 text-[#573b08]">
+            <Search className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p className="text-sm leading-snug">Pista: o SMS diz para não compartilhar o código.</p>
+          </div>
+        </div>
+        <div className="border-t border-[#dedbd4] bg-white px-4 py-3">
+          <p className="text-xs font-bold text-[#4b5565]">O que você faria?</p>
+          <Link to={firstEpisode} className="mt-2 flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[#0f766e] px-3 py-2 text-sm font-bold text-[#0f766e] hover:bg-[#ccfbf1]">
+            Abrir o treino e decidir <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function LandingPage() {
-  const { user } = useAuth();
-  const [summary, setSummary] = useState<CommunityAnalyticsSummary | null>(
-    null,
-  );
-  const [source, setSource] = useState<"api" | "mock">("api");
+  const [summary, setSummary] = useState<CommunityAnalyticsSummary | null>(null);
+  const [source, setSource] = useState<'api' | 'mock'>('api');
 
   useEffect(() => {
     let cancelled = false;
-    fetchCommunityAnalytics().then(({ data, source: src }) => {
-      if (cancelled) return;
-      setSummary(data);
-      setSource(src);
+    fetchCommunityAnalytics().then(({ data, source: origin }) => {
+      if (!cancelled) {
+        setSummary(data);
+        setSource(origin);
+      }
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
   return (
-    <div className="space-y-8">
-      {/* Hero */}
-      <section className="rounded-3xl border border-[var(--border-subtle)] bg-white p-6 shadow-sm sm:p-10">
-        <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-teal-soft)] px-3 py-1 text-xs font-bold text-[var(--brand-teal)]">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Treino prático contra golpes digitais
-            </span>
-
-            <h1 className="font-display mt-4 text-3xl font-extrabold leading-tight tracking-tight text-[var(--ink-primary)] sm:text-4xl">
-              Ajude sua família a praticar como se proteger de golpes digitais.
+    <div className="space-y-10 pb-10 sm:space-y-14">
+      <section className="overflow-hidden rounded-[1.75rem] bg-[#0d4b48] text-white sm:rounded-[2.5rem]">
+        <div className="grid items-center gap-8 px-5 py-8 sm:px-10 sm:py-12 lg:grid-cols-[1fr_0.9fr] lg:gap-10 lg:px-14">
+          <div className="max-w-xl">
+            <h1 className="font-display max-w-[15ch] text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+              Um pedido de código. Uma decisão sua.
             </h1>
-
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--ink-secondary)] sm:text-base">
-              No <strong>NãoCaio</strong>, pais e familiares praticam juntos em um celular simulado com
-              ZapChat, SMS e App do Banco. Mensagens legítimas e golpes reais
-              aparecem misturados — só no Dossiê Final você descobre onde
-              acertou e onde quase caiu.
+            <p className="mt-5 text-base leading-relaxed text-teal-50 sm:text-lg">
+              No NãoCaio, você usa um celular simulado, investiga mensagens e escolhe como agir. No fim, um Dossiê mostra as pistas — sem culpa se errar.
             </p>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link
-                to="/campanhas/codigos-em-familia"
-                className="inline-flex items-center gap-2 rounded-2xl bg-[var(--brand-teal)] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:opacity-95"
-              >
-                <Smartphone className="h-4 w-4" />
-                <span>Começar Códigos em Família</span>
-                <ArrowRight className="h-4 w-4" />
+            <p className="mt-3 text-sm leading-relaxed text-teal-100">As conversas e as pessoas são fictícias. As orientações vêm de fontes públicas.</p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Link to={firstEpisode} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-base font-bold text-[#0d4b48] hover:bg-teal-50">
+                Quero praticar agora <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </Link>
-
-              {user ? (
-                <Link
-                  to="/entrar"
-                  className="inline-flex items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3.5 text-sm font-bold text-[var(--ink-primary)] transition hover:border-[var(--brand-teal)]"
-                >
-                  <CheckCircle2 className="h-4 w-4 text-[var(--brand-teal)]" />
-                  <span>Conectado como {user.displayName}</span>
-                </Link>
-              ) : (
-                <Link
-                  to="/entrar"
-                  className="inline-flex items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-white px-4 py-3.5 text-sm font-bold text-[var(--ink-primary)] transition hover:bg-[var(--bg-canvas)]"
-                >
-                  <LogIn className="h-4 w-4 text-[var(--brand-teal)]" />
-                  <span>Entrar na conta</span>
-                </Link>
-              )}
+              <Link to="/campanhas/codigos-em-familia" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/70 px-5 py-3 text-base font-bold text-white hover:bg-white/10">
+                Quero convidar alguém
+              </Link>
             </div>
+            <p className="mt-4 text-sm text-teal-100">O primeiro treino é gratuito e não exige conta.</p>
           </div>
-
-          {/* Números reais da comunidade */}
-          <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[var(--ink-secondary)]">
-                <BarChart3 className="h-4 w-4 text-[var(--brand-teal)]" />
-                Aprendizado da comunidade
-              </span>
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
-                {source === "api" ? "Dados ao vivo" : "Prévia local"}
-              </span>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-white p-3.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-secondary)]">
-                  1ª Tentativa
-                </p>
-                <p className="font-display mt-1 text-2xl font-extrabold text-[var(--ink-primary)]">
-                  {summary ? `${summary.firstAttemptSuccessPercentage}%` : "--"}
-                </p>
-                <p className="text-[11px] text-[var(--ink-secondary)]">
-                  taxa de acerto
-                </p>
-              </div>
-              <div className="rounded-2xl bg-white p-3.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-secondary)]">
-                  Rejogadas
-                </p>
-                <p className="font-display mt-1 text-2xl font-extrabold text-[var(--brand-teal)]">
-                  {summary?.retrySuccessPercentage
-                    ? `${summary.retrySuccessPercentage}%`
-                    : "--"}
-                </p>
-                <p className="text-[11px] text-[var(--ink-secondary)]">
-                  na tentativa seguinte
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-3 flex items-center justify-between rounded-2xl bg-white px-4 py-3 text-xs">
-              <span className="text-[var(--ink-secondary)]">
-                Decisões registradas
-              </span>
-              <strong className="font-display text-sm text-[var(--ink-primary)]">
-                {summary ? summary.totalDecisions : "--"}
-              </strong>
-            </div>
-
-            <Link
-              to="/estatisticas"
-              className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[var(--brand-teal)] hover:underline"
-            >
-              <span>Ver estatísticas completas por cenário</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+          <div className="relative lg:py-3">
+            <TrainingPreview />
           </div>
         </div>
       </section>
 
-      {/* Como funciona em 3 passos */}
-      <section className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-white p-5">
-          <MessageSquareWarning className="h-5 w-5 text-[var(--alert-coral)]" />
-          <h2 className="font-display mt-3 text-base font-extrabold text-[var(--ink-primary)]">
-            1. Golpes e mensagens reais
-          </h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
-            Nada vem marcado como golpe. Você precisa ler pistas no grupo da
-            família, desconfiar de urgência e não bloquear quem é legítimo.
-          </p>
-        </div>
+      <section aria-labelledby="how-it-works" className="mx-auto max-w-4xl">
+        <h2 id="how-it-works" className="font-display text-2xl font-extrabold text-[var(--ink-primary)] sm:text-3xl">Como funciona o treino</h2>
+        <ol className="mt-6 grid gap-5 sm:grid-cols-3 sm:gap-7">
+          <li className="border-t-2 border-[var(--brand-teal)] pt-4">
+            <span className="text-sm font-bold text-[var(--brand-teal)]">1. Investigue</span>
+            <p className="mt-2 text-base leading-relaxed text-[var(--ink-primary)]">Leia a conversa, abra o SMS e confira as pistas antes de responder.</p>
+          </li>
+          <li className="border-t-2 border-[var(--brand-teal)] pt-4">
+            <span className="text-sm font-bold text-[var(--brand-teal)]">2. Decida</span>
+            <p className="mt-2 text-base leading-relaxed text-[var(--ink-primary)]">Escolha o que faria. Nem toda mensagem é golpe.</p>
+          </li>
+          <li className="border-t-2 border-[var(--brand-teal)] pt-4">
+            <span className="text-sm font-bold text-[var(--brand-teal)]">3. Entenda</span>
+            <p className="mt-2 text-base leading-relaxed text-[var(--ink-primary)]">Veja no Dossiê os sinais e uma orientação prática para situações parecidas.</p>
+          </li>
+        </ol>
+      </section>
 
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-white p-5">
-          <Smartphone className="h-5 w-5 text-[var(--brand-teal)]" />
-          <h2 className="font-display mt-3 text-base font-extrabold text-[var(--ink-primary)]">
-            2. Apps conectados
-          </h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
-            Receba notificações de código 2FA no SMS enquanto conversa no
-            ZapChat e confira o destinatário real da chave Pix no App do Banco.
-          </p>
+      <section className="grid gap-6 rounded-3xl bg-[var(--brand-teal-soft)]/40 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center" aria-labelledby="family-training">
+        <div>
+          <h2 id="family-training" className="font-display text-2xl font-extrabold">Um treino para fazer junto</h2>
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-[var(--ink-secondary)]">A campanha Códigos em Família reúne episódios curtos para praticar e depois conversar com quem você ama, no ritmo de cada pessoa.</p>
         </div>
+        <Link to="/campanhas/codigos-em-familia" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--brand-teal)] px-5 py-3 text-base font-bold text-white hover:bg-[var(--brand-teal-dark)]">
+          <BookOpen className="h-5 w-5" aria-hidden="true" /> Conhecer a campanha
+        </Link>
+      </section>
 
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-white p-5">
-          <Sparkles className="h-5 w-5 text-[var(--brand-teal)]" />
-          <h2 className="font-display mt-3 text-base font-extrabold text-[var(--ink-primary)]">
-            3. Dossiê em Flashcards
-          </h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
-            Ao concluir o episódio, você vê a autópsia frase por frase com dicas
-            práticas e fontes oficiais como CERT.br e Banco Central.
+      <section className="grid gap-5 border-t border-[var(--border-subtle)] pt-7 sm:grid-cols-[1fr_auto] sm:items-center" aria-labelledby="community-learning">
+        <div>
+          <h2 id="community-learning" className="font-display text-xl font-extrabold">O que acontece nos treinos</h2>
+          <p className="mt-1 text-sm text-[var(--ink-secondary)]">Acertos no simulador mostram decisões tomadas aqui; não medem redução de golpes na vida real.</p>
+          <p className="mt-3 text-sm font-semibold text-[var(--ink-primary)]">
+            {summary && summary.totalDecisions > 0
+              ? `${summary.totalDecisions} decisões registradas · ${summary.firstAttemptSuccessPercentage ?? '—'}% de acertos nas primeiras tentativas`
+              : 'As estatísticas aparecem depois das primeiras partidas concluídas.'}
+            {source === 'mock' && ' · prévia local'}
           </p>
         </div>
+        <Link to="/sobre" className="inline-flex items-center gap-2 text-sm font-bold text-[var(--brand-teal)] underline underline-offset-4 hover:text-[var(--brand-teal-dark)]">
+          <ShieldCheck className="h-5 w-5" aria-hidden="true" /> Conheça o projeto <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
       </section>
     </div>
   );

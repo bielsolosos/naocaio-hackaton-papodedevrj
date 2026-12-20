@@ -49,7 +49,8 @@ test('landing abre a campanha e permite iniciar o episódio gratuito com o conte
   await expect(page.getByRole('heading', { name: 'Escolha seu treino' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Começar treino/ })).toBeVisible();
   await page.goto('/');
-  await page.getByRole('link', { name: /Começar Códigos em Família/ }).click();
+  await expect(page.getByRole('link', { name: 'Quero praticar agora' })).toHaveAttribute('href', '/simulador?episode=codigo-que-nao-pedi&campaign=codigos-em-familia');
+  await page.getByRole('link', { name: 'Quero convidar alguém' }).click();
 
   await expect(page.getByRole('status', { name: 'Carregando detalhes da campanha' })).toBeVisible();
   await expect(page.getByRole('heading', { name: campaign.title })).toBeVisible();
@@ -66,4 +67,23 @@ test('landing abre a campanha e permite iniciar o episódio gratuito com o conte
   await page.getByRole('button', { name: 'Abrir celular e começar' }).click();
   await expect(page.getByText(/etapa 1 de 2/)).toBeVisible();
   await expect(page.getByText(/Episódio 1 · O código que eu não pedi/)).toBeVisible();
+});
+
+test('landing apresenta o projeto e mantém as duas entradas legíveis no celular', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+
+  await expect(page.getByRole('heading', { name: 'Um pedido de código. Uma decisão sua.' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Quero praticar agora' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Quero convidar alguém' })).toBeVisible();
+  await expect(page.getByText('Pista: o SMS diz para não compartilhar o código.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Ativar fonte maior' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-a11y', 'large');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.getByRole('link', { name: 'Sobre o projeto' }).click();
+  await expect(page.getByRole('heading', { name: 'Sobre o NãoCaio' })).toBeVisible();
+  await expect(page.getByText(/Gabriel Coutinho \(bielsolosos\)/)).toBeVisible();
+  await expect(page.getByRole('link', { name: /Instagram @papodedevrjj/ })).toHaveAttribute('href', 'https://www.instagram.com/papodedevrjj/');
 });

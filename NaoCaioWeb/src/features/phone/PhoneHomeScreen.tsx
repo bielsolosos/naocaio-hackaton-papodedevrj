@@ -31,7 +31,7 @@ export function PhoneHomeScreen({
             type="button"
             onClick={onOpenDossier}
             disabled={dossierLoading}
-            className="mt-5 w-full rounded-2xl bg-[var(--alert-coral)] p-3 text-xs font-bold text-white shadow-lg disabled:opacity-60"
+             className="mt-5 min-h-11 w-full rounded-2xl bg-[var(--alert-coral)] p-3 text-sm font-bold text-white shadow-lg disabled:opacity-60"
           >
             {dossierLoading ? 'Abrindo Dossiê…' : 'Abrir Flashcards Finais'}
           </button>
@@ -53,7 +53,7 @@ export function PhoneHomeScreen({
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#25D366] shadow-md">
             <MessageCircle className="h-6 w-6" aria-hidden="true" />
           </div>
-          <span className="text-[11px] font-semibold">ZapChat</span>
+           <span className="text-xs font-semibold">ZapChat</span>
         </button>
 
         <button
@@ -70,7 +70,7 @@ export function PhoneHomeScreen({
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#3b82f6] shadow-md">
             <MessageSquareText className="h-6 w-6" aria-hidden="true" />
           </div>
-          <span className="text-[11px] font-semibold">SMS / 2FA</span>
+           <span className="text-xs font-semibold">SMS / 2FA</span>
         </button>
 
         <button
@@ -82,7 +82,7 @@ export function PhoneHomeScreen({
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--brand-teal)] shadow-md">
             <Landmark className="h-6 w-6" aria-hidden="true" />
           </div>
-          <span className="text-[11px] font-semibold">Banco/Pix</span>
+           <span className="text-xs font-semibold">Banco/Pix</span>
         </button>
       </div>
     </div>

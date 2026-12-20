@@ -291,11 +291,35 @@ test('percorre conversa, SMS, consulta Pix, bloqueio seguro e Dossiê', async ({
   await expect(page.getByRole('link', { name: 'Voltar para escolher uma campanha' })).toHaveAttribute('href', '/campanhas');
 });
 
+test('fonte maior mantém pistas e decisões legíveis no celular', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 667 });
+  await mockInteractiveApi(page);
+  await page.goto('/simulador');
+  await page.getByRole('button', { name: 'Ativar fonte maior' }).click();
+  await page.getByRole('button', { name: /Sexta-Feira no Zap/ }).click();
+  await page.getByRole('button', { name: /Começar treino/ }).click();
+  await page.getByRole('button', { name: 'Abrir celular e começar' }).click();
+  await page.getByRole('button', { name: /Número desconhecido/ }).click();
+
+  const choice = page.getByRole('button', { name: 'Perguntar como confirmar pelo canal oficial' });
+  const clue = page.getByRole('button', { name: 'Inspecionar o pedido de código' });
+  await expect(choice).toBeVisible();
+  await expect(clue).toBeVisible();
+  expect(await choice.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(17);
+  expect(await choice.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await clue.click();
+  await expect(page.getByText(/Códigos de verificação não devem ser compartilhados/)).toBeVisible();
+  await choice.click();
+  await expect(page.getByRole('button', { name: /Novo SMS de ZapChat/ })).toBeVisible();
+});
+
 test('permite tentar enviar a resposta novamente após uma falha da API', async ({ page }) => {
   await mockInteractiveApi(page, true);
   await page.goto('/simulador');
   await page.getByRole('button', { name: /Sexta-Feira no Zap/ }).click();
   await page.getByRole('button', { name: /Começar treino/ }).click();
+  await page.getByRole('button', { name: 'Abrir celular e começar' }).click();
   await page.getByRole('button', { name: /Número desconhecido/ }).click();
 
   const reply = page.getByRole('button', { name: 'Perguntar como confirmar pelo canal oficial' });
@@ -367,7 +391,7 @@ test('cria e edita um ponto no fluxo do Builder', async ({ page }) => {
         id: 'builder-user',
         email: 'builder@example.com',
         displayName: 'Criador E2E',
-        role: 'USER',
+        role: 'CREATOR',
         totalSessions: 0,
         completedSessions: 0,
       },
@@ -380,7 +404,7 @@ test('cria e edita um ponto no fluxo do Builder', async ({ page }) => {
         id: 'builder-user',
         email: 'builder@example.com',
         displayName: 'Criador E2E',
-        role: 'USER',
+        role: 'CREATOR',
         totalSessions: 0,
         completedSessions: 0,
       } });

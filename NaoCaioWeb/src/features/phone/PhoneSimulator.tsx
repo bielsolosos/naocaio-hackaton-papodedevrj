@@ -573,7 +573,7 @@ export function PhoneSimulator() {
             {backendMode === 'api' ? 'Java API' : 'Demo Local'}
           </span>
         </div>
-        <p className="mt-1 text-sm text-[var(--ink-secondary)]">{session.episodeSubtitle}</p>
+         <p className="mt-1 text-base text-[var(--ink-secondary)]">{session.episodeSubtitle}</p>
 
         {requestedDraftId && (
           <p className="mt-2 inline-block rounded-full bg-[var(--brand-teal-soft)] px-3 py-1 text-[11px] font-bold text-[var(--brand-teal)]">
@@ -614,7 +614,10 @@ export function PhoneSimulator() {
         </div>
       )}
 
-      <div className="relative w-full max-w-[390px]">
+       <div role="status" aria-live="polite" className="sr-only">
+         {smsPush ? `Novo SMS de ${smsPush.sender}. Abra as mensagens para conferir.` : ''}
+       </div>
+       <div className="relative w-full max-w-[390px]">
         {smsPush && (
           <button
             type="button"

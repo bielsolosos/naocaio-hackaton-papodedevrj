@@ -37,7 +37,7 @@ export function Logo({ size = 34, showWordmark = true }: LogoProps) {
           <span className="font-display text-xl font-extrabold tracking-tight text-[var(--ink-primary)]">
             Não<span className="text-[var(--brand-teal)]">Caio</span>
           </span>
-          <span className="text-[11px] font-medium tracking-wide text-[var(--ink-secondary)]">
+          <span className="hidden text-[11px] font-medium tracking-wide text-[var(--ink-secondary)] lg:block">
             SIMULADOR ANTI-GOLPE
           </span>
         </div>
