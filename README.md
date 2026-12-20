@@ -2,15 +2,10 @@
 
 **Hackathon de Natal — Papo de Dev RJ · 2026**
 **Tema:** Segurança Pública
-
 **Participante:** Gabriel Coutinho (bielsolosos)
-
 **Área de atuação:** Desenvolvedor Full-Stack
-
 **Formato da entrega:** aplicação web
-
 **Pitch:** descritivo com prints em [`docs/perguntas-projeto.md`](docs/perguntas-projeto.md)
-
 **Perfil para divulgação:** Linkedin: https://www.linkedin.com/in/gabriel-coutinho-0763922a1/ Instagram: @bielsolosos
 
 ## Sobre o projeto
