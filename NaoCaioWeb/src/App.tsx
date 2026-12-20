@@ -10,6 +10,7 @@ import { CampaignDetailPage, CampaignInvitePage, CampaignListingPage } from './f
 import { CampaignBuilderPage } from './features/campaign/CampaignBuilderPage';
 import { PhoneSimulator } from './features/phone/PhoneSimulator';
 import { Logo } from './shared/Logo';
+import { Footer } from './shared/Footer';
 import { useAuth } from './shared/auth/AuthContext';
 import { useFontScale, type FontScale } from './shared/hooks/useFontScale';
 import { UnsavedChangesProvider } from './shared/hooks/useUnsavedChangesGuard';
@@ -166,7 +167,7 @@ export function App() {
          </div>
        </nav>
 
-       <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 focus:outline-none lg:py-6">
+       <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl px-4 pb-6 pt-5 focus:outline-none lg:py-6">
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/sobre" element={<AboutPage />} />
@@ -182,6 +183,7 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <Footer />
     </div>
     </UnsavedChangesProvider>
   );
