@@ -10,18 +10,17 @@
 
 ## Sobre o projeto
 
-Estelionato digital é um problema de Segurança Pública porque não parece golpe: a vítima entrega o dinheiro achando que está agindo com autorização do banco, do escritório, da clínica ou da prefeitura. No recorte escolhido — Petrópolis e a Região Serrana do Rio de Janeiro — o problema é visível e crescente: foram **1.224 casos de estelionato de janeiro a abril de 2026**, contra 796 no mesmo período de 2025, alta de 53,8% (referência B8). E o golpe local não é genérico: ele usa o nome de instituição da cidade — o advogado, a Defesa Civil, a vigilância sanitária, o shopping (B6, B9, B11, B12).
+Golpe digital não começa com um desconhecido pedindo dinheiro. Começa com uma mensagem que parece vir de gente confiável: o advogado com uma taxa para liberar, a Defesa Civil pedindo uma doação, o fiscal que cobra para não interditar a loja. Em Petrópolis, foram **1.224 casos de estelionato entre janeiro e abril de 2026**, 53,8% a mais que no mesmo período de 2025 ([B8](docs/perguntas-projeto.md#bibliografia)). E 28% das vítimas de fraude não recuperam o dinheiro, segundo a CDL de Petrópolis com dados da CNDL/SPC Brasil ([B10](docs/perguntas-projeto.md#bibliografia)).
 
-O **NãoCaio** é um simulador de celular onde a pessoa treina antes de cair. Você conversa no ZapChat, investiga pistas com a lupa de inspeção, olha o titular da chave Pix no app do banco e decide como responder. Golpes e mensagens legítimas convivem no mesmo catálogo, porque o que se treina é discernimento, não desconfiança. Só quando todas as decisões acabam, o **Dossiê** abre: o trecho que denunciava o golpe, o gatilho psicológico explorado, o que a pessoa acertou ou quase fez, a orientação prática e a fonte oficial.
+O **NãoCaio** é um simulador de celular para treinar essa hora. Você recebe a mensagem, investiga com a lupa, confere o titular da chave Pix no banco e decide o que responder. No meio dos golpes chegam mensagens de verdade, porque o treino é de discernimento, não de desconfiar de tudo. Só no fim o **Dossiê** mostra o que era golpe, qual era o sinal, o que te pressionou e o que fazer na vida real, com a fonte oficial.
 
-O tom é o de um amigo calmo: cair no treino não é punido, é diagnosticado. Nenhum cadastro é necessário para o primeiro treino.
-
-**O que foi entregue:** aplicação web completa (front-end + API + banco), com 6 episódios jogáveis, Builder de episódios e de campanhas, curadoria com promoção ao catálogo oficial, painel da Comunidade com métricas agregadas, contas com papéis e recuperação de senha por OTP — e 70 testes de API e 21 testes de navegador.
+Começar não pede cadastro e errar não custa nada. O público é quem mais recebe esse tipo de mensagem — famílias, pequenos comércios e quem procura emprego — e o treino é curto e feito para ser enviado por link: depois de praticar, você chama a família pelo WhatsApp.
 
 ## Acesso à entrega
 
-- **Aplicação publicada:** https://hacakton-coisadedevrj.bielsolosos.dev.br
-  - Simulador: `/simulador` · Campanhas: `/campanhas` · Comunidade: `/estatisticas`
+- **Aplicação publicada:** https://hacakton-coisadedevrj.bielsolosos.dev.br (página inicial)
+  - Atalhos: simulador em `/simulador` · campanhas em `/campanhas` · métricas da Comunidade em `/estatisticas`
+- **Hospedagem:** VPS da HostGator, com o mesmo `docker-compose.yml` deste repositório. O acesso público passa por um túnel da Cloudflare; a VPS só expõe a porta de SSH.
 - **Código-fonte:** https://github.com/bielsolosos/hackaton-papodedevrj
 
 ## Versão entregue
@@ -73,34 +72,64 @@ A versão apresentada, o código e os materiais desta pasta devem permanecer ina
 ## Tecnologias utilizadas
 
 - **Back-end:** Java 21, Spring Boot 4.1, Spring Data MongoDB, Spring Security, JJWT, BCrypt, Lombok, JUnit 5 e JaCoCo.
-- **Banco:** MongoDB 8.0 — coleções `episode_templates` (conteúdo versionado), `game_sessions` (uma partida por documento), `campaigns`, `campaign_memberships`, `users`, `refresh_tokens`, `email_login_otps` e `app_configs`.
+- **Banco:** MongoDB 8.0.
 - **Front-end:** React 19, TypeScript (`strict`), Vite 6, Tailwind CSS 4, React Router 7, React Hook Form + Zod, Axios, lucide-react.
-- **Infraestrutura:** Docker Compose, Nginx (front-end estático e proxy de `/api/`), Playwright para os testes de navegador.
+- **Infraestrutura:** Docker Compose, Nginx (front-end estático e proxy de `/api/`), Playwright para os testes de navegador e Cloudflare Tunnel no acesso público.
+
+**Por que MongoDB.** O plano inicial era SQLite, pelo baixo consumo de memória, mas a integração com Java e Spring pedia conversões demais e foi abandonada antes de entrar no repositório. A primeira versão implementada usou PostgreSQL com Spring Data JDBC, por familiaridade. O problema apareceu na modelagem: para guardar um episódio, que é um grafo de conversas, e uma partida, seriam 4 tabelas com JSON em colunas ou cerca de 12 tabelas relacionais com consultas complexas. Como o conteúdo já é um documento, o MongoDB guardou cada episódio e cada partida em um único documento. A validação do grafo continua em Java e a concorrência é resolvida com versionamento otimista. O desenho dos documentos e as medições estão em [docs/mongo-mvp.md](docs/mongo-mvp.md).
 
 ## Como executar e testar
 
-**Pré-requisitos:** Docker com Compose (ou Podman com `podman compose`) e, para a suíte de testes da API, JDK 21 e Maven (via `./mvnw`).
+Para avaliar, basta usar a [versão publicada](#acesso-à-entrega): não é preciso instalar nada. Os passos abaixo servem para rodar o projeto na sua máquina, de duas formas.
 
-**Subir a aplicação completa (na raiz do repositório):**
+**Opção 1 — sem Docker.** Você precisa de JDK 21, MongoDB 8 na porta padrão (`27017`) e Node.js 22.
+
+API, no primeiro terminal:
+
+```bash
+cd NaoCaioApi
+./mvnw spring-boot:run
+```
+
+Sem nenhum arquivo de configuração, a API sobe em http://localhost:8080 usando `mongodb://localhost:27017/naocaio` e cria sozinha os índices e os episódios oficiais. Se o seu MongoDB estiver em outra porta, crie o `.env` da API a partir do exemplo e ajuste a conexão:
+
+```bash
+cd NaoCaioApi
+cp .env.example .env   # edite MONGODB_URI; o arquivo é ignorado pelo Git
+./mvnw spring-boot:run
+```
+
+Front-end, no segundo terminal:
+
+```bash
+cd NaoCaioWeb
+npm ci
+npm run dev
+```
+
+Abra http://localhost:5173: o servidor de desenvolvimento encaminha `/api` para a API na porta `8080`.
+
+**Opção 2 — Docker ou Podman Compose.** É o mesmo `docker-compose.yml` usado na publicação e sobe MongoDB, API e o front-end com Nginx, a partir da raiz do repositório:
 
 ```bash
 cp .env.example .env   # ajuste se necessário
-docker compose up -d --build
+docker compose up -d --build      # com Podman: podman compose up -d --build
 ```
 
-- Simulador: http://localhost:3000/simulador
-- Campanhas: http://localhost:3000/campanhas
+- Aplicação: http://localhost:3000 (o simulador fica em `/simulador`)
 - API: http://localhost:8080/api/episodes
-- MongoDB local: `mongodb://localhost:27019/naocaio` (exposto apenas em 127.0.0.1)
+- MongoDB: `mongodb://localhost:27019/naocaio` (exposto apenas em 127.0.0.1)
+
+A suíte de testes da API também pede JDK 21 e Maven; o Maven é baixado pelo próprio `./mvnw`.
 
 **Testes da API (unitários, integração com MongoDB e E2E de API):**
 
 ```bash
 cd NaoCaioApi
-MONGODB_URI=mongodb://localhost:27019/naocaio_mongo_test ./mvnw clean verify
+MONGODB_URI=mongodb://localhost:27017/naocaio_mongo_test ./mvnw clean verify
 ```
 
-O banco de teste é separado e os testes removem apenas os documentos que criam. O relatório HTML de cobertura fica em `NaoCaioApi/target/site/jacoco/index.html`.
+Os testes precisam de um MongoDB disponível: troque para a porta `27019` se estiver usando o do Compose. O banco de teste é separado e os testes removem apenas os documentos que criam. O relatório HTML de cobertura fica em `NaoCaioApi/target/site/jacoco/index.html`.
 
 **Front-end:**
 
@@ -121,7 +150,7 @@ PARTNER_EMAIL=guardachuvadaserra@exemplo.com \
 ./scripts/registrar-conteudo-parceiro.sh
 ```
 
-O script é idempotente (o que já existe é preservado) e liga a autoria do conteúdo à conta da empresa parceira quando ela existe no banco. O caminho equivalente pela interface é: a conta da empresa parceira (`CREATOR`) cria os episódios no Builder, monta a campanha com eles e publica — sem passar pela curadoria.
+Use em `MONGODB_URI` a porta do seu MongoDB (`27017` na instalação local, `27019` no Compose). O script precisa do `mongosh` instalado na máquina ou de um container do MongoDB em execução. Ele é idempotente (o que já existe é preservado) e liga a autoria do conteúdo à conta da empresa parceira quando ela existe no banco. O caminho equivalente pela interface é: a conta da empresa parceira (`CREATOR`) cria os episódios no Builder, monta a campanha com eles e publica — sem passar pela curadoria.
 
 **Publicação no servidor:** `deploy.sh` atualiza o repositório na VPS, derruba os containers e sobe a stack com o build novo. O conteúdo já publicado no banco não é reescrito: o seed só cria o que ainda não existe. Em uma base que já tenha a campanha piloto criada antes desta versão, rode uma vez o update abaixo para deixá-la oficial com o organizador do projeto:
 
@@ -131,13 +160,18 @@ mongosh "mongodb://127.0.0.1:27019/naocaio" --eval 'db.campaigns.updateOne({_id:
 
 ## Percurso para avaliação
 
-1. Abra https://hacakton-coisadedevrj.bielsolosos.dev.br/campanhas e escolha **Serra Blindada**.
-2. Abra a campanha e clique em **Começar primeiro episódio**. Não é preciso criar conta: o primeiro treino é gratuito e liberado.
-3. Leia a introdução (persona, situação, tarefa) e clique em **Abrir celular e começar**.
-4. No ZapChat, abra a conversa do golpe, use a **lupa de inspeção** no detalhe suspeito e responda. Observe o SMS de 2FA chegando em tempo real na conversa que pede código e a consulta da chave Pix no app do banco.
-5. Resolva as conversas restantes (inclusive a mensagem legítima, que é legítima de verdade) e abra o **Dossiê**: ali estão o red flag, o gatilho, a orientação e a fonte.
-6. Feche o cartão final e compare a pontuação com a tentativa anterior; depois siga para o próximo episódio da campanha.
-7. Para ver as métricas agregadas, entre em uma conta e abra **Comunidade**.
+Este é o caminho principal do produto: alguém recebe o link, treina e repassa adiante. Tudo abaixo acontece na [versão publicada](https://hacakton-coisadedevrj.bielsolosos.dev.br).
+
+1. **Chegar pelo link.** Abra a página inicial e clique em **Campanhas**. Há duas campanhas públicas: **Códigos em Família** e **Serra Blindada**.
+2. **Treinar sem conta.** Abra **Serra Blindada** e clique em **Começar primeiro episódio**. Não é preciso criar conta. Leia a introdução (persona, situação, tarefa) e clique em **Abrir celular e começar**.
+3. **Investigar e decidir.** No ZapChat, abra a conversa, use a **lupa de inspeção** no detalhe suspeito e responda. Quando a conversa pedir um código, veja o SMS de 2FA chegar em tempo real; quando pedir um Pix, consulte o titular da chave no app do banco.
+4. **Ler o Dossiê.** Resolva as conversas restantes, inclusive a mensagem legítima, que é legítima de verdade. Só então o **Dossiê** abre, com o red flag, o gatilho, a orientação e a fonte. O cartão final mostra a pontuação e a comparação com a tentativa anterior.
+5. **Compartilhar.** Na página da campanha, clique em **Convidar alguém da família** ou use **WhatsApp**, **Telegram** e **Copiar link**. O Dossiê também oferece esses três botões, apontando para a campanha. Abra o link copiado em uma janela anônima do navegador: o treino começa sem cadastro, como aconteceria com quem o recebeu.
+6. **Criar conta e ver a Comunidade.** Crie uma conta e abra **Comunidade** para ver as métricas agregadas: acerto na primeira tentativa, evolução na segunda, desempenho por cenário e por gatilho, e taxa de falso alarme.
+7. **Montar conteúdo.** Com a conta de demonstração `CREATOR`, abra **Criar** para montar um episódio no Builder e testá-lo no celular antes de publicar, e **Criar → campanha** para reunir episódios em uma campanha pública ou por convite. Numa campanha por convite, o criador recebe um link `/convite/…`, e quem o abre precisa entrar em uma conta para participar.
+8. **Curadoria.** Com a conta de demonstração `MASTER`, abra **Curadoria** para promover um episódio da comunidade ao catálogo oficial.
+
+As credenciais das contas de demonstração vão no e-mail de submissão, e não neste repositório. Capturas dessas telas ficam em [`docs/imagens/`](docs/imagens/).
 
 Demonstrações com dados fictícios ficam separadas das métricas reais: os cenários, nomes, chaves e valores dos episódios são sintéticos e identificados como tal; os números do painel são decisões agregadas registradas no próprio simulador.
 
@@ -218,6 +252,16 @@ O documento de [entendimento do projeto](docs/perguntas-projeto.md) traz as quat
 - **Modelo de dados.** A partida regrava o documento a cada alteração, e o MongoDB impõe 16 MB por documento: o modelo é para partidas curtas, não é um event store.
 - **Infraestrutura local.** O Compose expõe o Mongo apenas em 127.0.0.1 e sem autenticação; para produção, credenciais, backup, HTTPS e readiness check da API ainda precisam ser definidos fora do repositório.
 - **Sem integração com feeds de alertas.** O radar de golpes em alta descrito no desenho original não está implementado: hoje o conteúdo é escrito e revisado à mão.
+
+**Próximos passos**
+
+- **Avatares no back-end:** expor um catálogo (`GET /api/avatars`) para o Builder escolher e, depois, permitir avatares próprios com armazenamento de objetos, sem novo deploy do front-end.
+- **Revisão editorial:** exigir parecer humano, referências consultáveis e identificação de conteúdo fictício antes de qualquer publicação pública.
+- **Radar de golpes em alta:** ler feeds públicos de alerta para sugerir novos episódios a partir do que está acontecendo.
+- **Mais conteúdo:** expandir o catálogo para outros tipos de golpe e para outras cidades, usando o Builder e as campanhas.
+- **Progresso na conta:** guardar o progresso dos episódios na conta, e não apenas no navegador.
+- **Verificação de impacto:** desenhar um estudo de antes e depois com o mesmo grupo para medir se o treino muda decisões fora do simulador.
+- **Infraestrutura de produção:** definir credenciais e backup do MongoDB, HTTPS e verificação de prontidão da API antes de o proxy enviar tráfego.
 
 ## Materiais complementares
 

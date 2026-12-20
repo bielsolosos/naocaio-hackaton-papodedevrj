@@ -39,19 +39,19 @@ Material educativo sobre golpe é abundante, e ainda assim as pessoas caem. A ra
 
 **De onde vêm os dados.** Todo o conteúdo das conversas é **sintético**: nomes, números, chaves Pix, valores, fotos de perfil e personas foram inventados para a demonstração e **não representam pessoas reais**. As falas dos golpes reproduzem **padrões** descritos em fontes públicas (CERT.br, OAB-RJ, Banco Central, FEBRABAN, NIC.br, Prefeitura de Petrópolis) e em notícias públicas consultadas e citadas — nenhuma ocorrência real é reconstituída nem apresentada como caso verdadeiro. Os números usados para dimensionar o problema (B8, B10) são públicos e atribuídos à fonte.
 
-**O que já está funcionando.** 6 episódios oficiais jogáveis, 2 campanhas públicas no ambiente publicado (a piloto no seed e a Serra Blindada criada pela conta da organização fictícia no Builder), Builder de episódios e de campanhas com validação de grafo e publicação demonstrativa, curadoria com promoção a oficial, feed da Comunidade e painel de métricas agregadas, recuperação de senha por OTP, e a suíte de testes: **70 testes na API** (unitários, integração com MongoDB e E2E de API) e **21 testes de navegador** (Playwright, com API simulada).
+**O que já está funcionando.** 6 episódios jogáveis (2 oficiais do projeto e 4 da campanha de parceira fictícia), 2 campanhas públicas no ambiente publicado (a piloto no seed e a Serra Blindada criada pela conta da organização fictícia no Builder), Builder de episódios e de campanhas com validação de grafo e publicação demonstrativa, curadoria com promoção a oficial, feed da Comunidade e painel de métricas agregadas, recuperação de senha por OTP, e a suíte de testes: **70 testes na API** (unitários, integração com MongoDB e E2E de API) e **21 testes de navegador** (Playwright, com API simulada).
 
 **Limitações atuais.** Os avatares são SVGs desenhados dentro do front-end (gambiarra assumida, detalhada adiante); a campanha de parceiro é conteúdo de um usuário (não oficial), e seus episódios de comunidade exigem conta fora do link da campanha; o progresso de conclusão dos episódios fica no `localStorage` do navegador e não é certificado; as métricas são do simulador; a sessão regrava o documento a cada alteração e o MongoDB impõe 16 MB por documento; o Compose local expõe o Mongo sem autenticação e não é o desenho de produção; não há integração com feeds de alertas nem upload de material.
 
 ## 4. Faça o pitch do seu projeto
 
-> Descritivo com prints. As imagens ficam em [`docs/imagens/`](imagens/) e foram capturadas da versão publicada.
+> Descritivo com prints. As imagens devem ser capturadas da versão publicada e salvas em [`docs/imagens/`](imagens/) antes da submissão.
 
-**O problema.** Em Petrópolis, o estelionato cresceu 53,8% em um ano: 1.224 casos de janeiro a abril de 2026, contra 796 no mesmo período de 2025 (B8). Boa parte das vítimas não recupera o dinheiro (B10). E o golpe local não é genérico: ele usa o nome de uma instituição da cidade — o advogado, a Defesa Civil, a vigilância sanitária, o shopping.
+**O problema.** Imagine receber uma mensagem do seu suposto advogado: há um valor judicial para liberar, mas você precisa pagar uma taxa por Pix agora. O nome parece familiar, a conversa soa urgente e a decisão acontece antes de você conseguir checar. Esse padrão foi noticiado em Petrópolis (B6, B7). Na cidade, foram registrados **1.224 casos de estelionato entre janeiro e abril de 2026**, contra 796 no mesmo período de 2025 — aumento de 53,8% (B8). O golpe usa a confiança em instituições e pessoas conhecidas para transformar uma conversa em prejuízo.
 
-**A solução.** O NãoCaio é um simulador de celular onde a pessoa treina antes de cair. Na campanha Serra Blindada, quatro episódios recriam golpes noticiados em Petrópolis: a taxa para liberar valor judicial, a doação por Pix em nome da Defesa Civil, o falso fiscal que promete não interditar a loja e a vaga de emprego que cobra do candidato.
+**A solução.** O **NãoCaio** troca o aviso passivo por uma decisão praticada em segurança. É um simulador de celular, aberto sem cadastro no primeiro treino, com conversas fictícias inspiradas em padrões documentados. Na campanha **Serra Blindada**, quatro episódios treinam situações noticiadas em Petrópolis: falso advogado, doação por Pix em nome da Defesa Civil, falso fiscal e falsa vaga de emprego (B6, B9, B11, B12). A parceira que assina a campanha, Guarda-Chuva da Serra, é fictícia; não representa os órgãos citados.
 
-**Como funciona.** Você conversa no ZapChat, investiga com a lupa de inspeção, olha o titular da chave Pix no app do banco e decide. Só depois de resolver tudo, o Dossiê revela o que era golpe, o que era legítimo, o gatilho psicológico e a orientação com a fonte oficial. Sem culpa: cair é parte do método, e a segunda tentativa aparece na tela.
+**A experiência.** No ZapChat, a mensagem não vem marcada como golpe. Você pode usar a lupa para investigar quem enviou, consultar o titular da chave Pix no banco simulado e então responder. **Mensagens legítimas também aparecem**: o objetivo é aprender a distinguir, não passar a desconfiar de tudo. Só após resolver as conversas o **Dossiê** mostra o sinal que importava, o gatilho de pressão, a orientação prática e sua fonte oficial. Errou? Pode tentar de novo, sem culpa, e comparar as decisões.
 
 ![Página inicial do NãoCaio com o convite para praticar](imagens/inicio.png)
 
@@ -93,9 +93,9 @@ Material educativo sobre golpe é abundante, e ainda assim as pessoas caem. A ra
 
 *Figura 10 — O painel anônimo: acertos por cenário, evolução entre tentativas e taxa de falso alarme.*
 
-**O que já está rodando.** Seis episódios jogáveis (dois oficiais e quatro da campanha de parceiro), duas campanhas (uma oficial do projeto e uma da parceira), curadoria, Builder para criar cenários e contagem de tentativas. O próximo passo é abrir o catálogo de avatares no back-end e um fluxo de revisão editorial com parecer humano.
+**Por que pode alcançar outras pessoas.** Já estão publicados seis episódios jogáveis (dois oficiais e quatro da campanha da parceira fictícia) e duas campanhas. O Builder permite montar novos episódios e percursos sem alterar o código do simulador; a curadoria pode promover cenários ao catálogo oficial. Assim, o mesmo formato pode abordar golpes de outro bairro ou cidade, com conteúdo e fontes adaptados ao contexto local. O painel agrega acertos, rejogadas e falsos alarmes para ajudar a avaliar o aprendizado **dentro do treino**.
 
-**A ressalva honesta.** Os números do painel medem decisões dentro do simulador. Não medem, e não prometem medir, a redução de golpes na rua. É para isso que a campanha existe: treinar primeiro, medir depois, com honestidade.
+**O limite honesto.** Esses números ainda não demonstram redução de fraudes fora da plataforma. O que a entrega permite verificar hoje é se as pessoas investigam melhor e decidem de forma diferente ao repetir o treino. **Treine seu olhar antes do golpe acontecer.**
 
 ### Legenda dos prints
 
