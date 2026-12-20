@@ -21,7 +21,7 @@ public class CampaignSeedInitializer implements ApplicationRunner {
                         return;
                 repository.insert(new Campaign("codigos-em-familia", "Um código chegou. Você sabe por quê?",
                                 "Uma experiência rápida para reconhecer pedidos suspeitos de códigos de verificação e proteger suas contas.",
-                                "Familiares que compartilham conteúdos com pais e avós", "ConectaBairro", true, 8,
+                                "Familiares que compartilham conteúdos com pais e avós", "NãoCaio", false, 8,
                                 List.of("codigo-que-nao-pedi", "sexta-feira-no-zap"),
                                 List.of(
                                                 new Campaign.Source("Autenticação", "CERT.br",
@@ -35,6 +35,6 @@ public class CampaignSeedInitializer implements ApplicationRunner {
                                 List.of("Reconhecer pedidos inesperados de códigos de verificação.",
                                                 "Nunca compartilhar códigos recebidos por SMS.",
                                                 "Confirmar pedidos por um canal oficial e avisar a família."),
-                                true, false, null, CampaignVisibility.PUBLIC, null));
+                                        true, true, null, CampaignVisibility.PUBLIC, null));
         }
 }

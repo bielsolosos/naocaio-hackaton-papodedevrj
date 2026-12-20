@@ -168,6 +168,7 @@ export function PhoneSimulator() {
       setAuthRequiredMsg(null);
       setBootError(null);
       const sessionKey = targetDraftId ? `draft:${targetDraftId}` : targetSlug;
+      const campaignContextSlug = campaign && campaign.episodeSlugs.includes(targetSlug) ? campaign.slug : undefined;
       const installSession = (snapshot: SessionSnapshot) => {
         saveSessionMeta(snapshot.sessionId, sessionKey);
         setSession(snapshot);
@@ -188,11 +189,11 @@ export function PhoneSimulator() {
            } catch (error) {
              if (!(error instanceof ApiError && error.status === 404)) throw error;
              saveSessionMeta(null);
-             snap = await httpEpisodeRepository.startSession(targetSlug, targetDraftId);
+             snap = await httpEpisodeRepository.startSession(targetSlug, targetDraftId, campaignContextSlug);
           }
         } else {
           saveSessionMeta(null);
-          snap = await httpEpisodeRepository.startSession(targetSlug, targetDraftId);
+          snap = await httpEpisodeRepository.startSession(targetSlug, targetDraftId, campaignContextSlug);
         }
          installSession(snap);
       } catch (err) {
@@ -213,7 +214,7 @@ export function PhoneSimulator() {
       setDossier(null);
       setScreen({ kind: 'zap-list' });
     },
-    [requestedSlug, requestedDraftId],
+    [requestedSlug, requestedDraftId, campaign],
   );
 
   useEffect(() => {
@@ -365,7 +366,8 @@ export function PhoneSimulator() {
     }
 
     const selectedEpisode = catalog.find((item) => item.slug === selectedSlug);
-    const selectedEpisodeIsLocked = Boolean(selectedEpisode && !selectedEpisode.official && !isAuthenticated);
+    const campaignCoversSelected = Boolean(campaign && campaign.episodeSlugs.includes(selectedSlug));
+    const selectedEpisodeIsLocked = Boolean(selectedEpisode && !selectedEpisode.official && !isAuthenticated && !campaignCoversSelected);
     const orderedCatalog = [...catalog].sort((a, b) => Number(b.official) - Number(a.official));
 
     return (
@@ -391,7 +393,7 @@ export function PhoneSimulator() {
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {orderedCatalog.map((episode) => {
                 const active = episode.slug === selectedSlug;
-                const locked = !episode.official && !isAuthenticated;
+                const locked = !episode.official && !isAuthenticated && !(campaign && campaign.episodeSlugs.includes(episode.slug));
                 const cardContent = (
                   <>
                     <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${episode.official ? 'bg-[var(--brand-teal-soft)] text-[var(--brand-teal)]' : 'bg-[var(--bg-canvas)] text-[var(--ink-secondary)]'}`}>

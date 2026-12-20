@@ -42,12 +42,13 @@ O episódio `doacao-em-nome-da-defesa-civil` reproduz o padrão descrito na not�
 
 ## Como o conteúdo entra no produto
 
-Esta campanha é **conteúdo de parceiro**: ela não faz parte do seed da aplicação. O caminho normal é a própria interface:
+Esta campanha é **conteúdo de parceiro**: ela não faz parte do seed da aplicação e não é uma campanha oficial. O caminho normal é a própria interface:
 
 1. A empresa parceira fictícia **Guarda-Chuva da Serra** tem uma conta com papel `CREATOR`.
-2. Os 4 episódios são criados no **Builder** por essa conta (os arquivos JSON em `conteudo-parceiro/serra-blindada/` são a fonte do conteúdo, para não digitar o grafo à mão).
-3. A curadoria (`MASTER`) **promove** os episódios ao catálogo oficial. Sem essa promoção eles continuam como conteúdo da comunidade e exigem login para jogar.
-4. A mesma conta cria a **campanha** no Builder, escolhe os 4 episódios na ordem e publica.
+2. Os 4 episódios são criados no **Builder** por essa conta (os arquivos JSON em `conteudo-parceiro/serra-blindada/` são a fonte do conteúdo, para não digitar o grafo à mão) e publicados como conteúdo da comunidade.
+3. A mesma conta cria a **campanha** no Builder com os 4 episódios na ordem e publica. A regra do produto aceita episódios **oficiais ou de autoria do próprio dono da campanha**, então não é preciso passar pela curadoria.
+
+Como os episódios são da comunidade, a pessoa sem conta joga pelo **link da campanha** — o percurso aberto a partir da campanha libera os episódios anônimos. Fora da campanha, o episódio da comunidade continua exigindo login.
 
 Para registrar tudo de uma vez, existe o script `scripts/registrar-conteudo-parceiro.sh`, que insere os 4 episódios e a campanha direto no MongoDB a partir dos JSONs, de forma idempotente e ligando a autoria à conta da empresa parceira:
 
@@ -61,7 +62,7 @@ O seed da aplicação continua responsável apenas pelo conteúdo do projeto (os
 
 ### Recriar a campanha pela interface
 
-Caso o banco seja perdido, a campanha é recriada em poucos minutos:
+Caso o banco seja perdido, a campanha é recriada em poucos minutos. Antes, os 4 episódios precisam existir e estar publicados — pelo Builder ou pelo script acima:
 
 1. Cadastre a conta da organização em `/entrar` → **Criar conta**, com apelido "Guarda-Chuva da Serra".
 2. Entre com a conta `MASTER`, abra **Curadoria** (`/admin`), seção **IAM**, e mude o papel da conta para `CREATOR`.
@@ -91,11 +92,11 @@ Caso o banco seja perdido, a campanha é recriada em poucos minutos:
    - "Falso chefe da Vigilância Sanitária tenta dar golpe em clínica da cidade" — Tribuna de Petrópolis (B11)
    - "Pátio Petrópolis alerta para divulgação de falsas vagas de emprego em nome do empreendimento" — Tribuna de Petrópolis (B12)
    - "Defesa Civil — canais oficiais" — Prefeitura de Petrópolis (B13)
-7. Salve o rascunho e clique em **Publicar nesta demonstração**. A campanha aparece na lista pública e em **Minhas campanhas** da conta.
+7. Salve o rascunho e clique em **Publicar campanha**. A campanha aparece na lista pública e em **Minhas campanhas** da conta.
 
 ## Limites desta campanha
 
-- **Sem revisão editorial formal.** A campanha é publicada pelo fluxo demonstrativo, marcada como sem revisão editorial, sem alegar curadoria. As fontes são conferidas e citadas, mas não houve parecer de um órgão real sobre o conteúdo.
+- **Campanha de usuário, não oficial.** A campanha é da empresa parceira fictícia, publicada pelo Builder; não é campanha oficial do projeto, e fora do link da campanha os episódios da comunidade exigem conta. As fontes são conferidas e citadas, mas não houve parecer de um órgão real sobre o conteúdo.
 - **Não mede impacto real.** O painel mostra decisões tomadas dentro do simulador (acerto por cenário, por tentativa, por gatilho). Isso não é redução de fraude na vida real.
 - **Progresso local.** Concluir episódios fica no `localStorage` do navegador; não é certificado e não é registrado na conta, exceto a participação em campanha por convite.
 - **Cobertura restrita.** Quatro situações de uma cidade. Golpes de outros tipos (golpe do amor, fraude em marketplace, golpe do investimento) continuam fora do catálogo.

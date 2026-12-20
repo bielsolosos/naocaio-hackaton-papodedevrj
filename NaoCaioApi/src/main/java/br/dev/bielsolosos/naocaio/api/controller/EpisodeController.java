@@ -41,8 +41,9 @@ public class EpisodeController {
                 : "sexta-feira-no-zap";
         String token = request != null ? request.clientToken() : null;
         UUID draftId = request != null ? request.draftId() : null;
+        String campaignSlug = request != null ? request.campaignSlug() : null;
         UUID userId = user != null ? user.getId() : null;
-        return episodeService.startSession(slug, token, draftId, userId);
+        return episodeService.startSession(slug, token, draftId, userId, campaignSlug);
     }
 
     @GetMapping("/sessions/{sessionId}")

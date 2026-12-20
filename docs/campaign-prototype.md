@@ -7,7 +7,7 @@
 O protótipo testa uma nova porta de entrada para o NãoCaio: uma pessoa da família compartilha um treino curto com alguém próximo, e essa pessoa pratica como reconhecer pedidos de códigos de verificação e agir com segurança.
 
 - **Campanha piloto:** “Um código chegou. Você sabe por quê?”
-- **Organização apresentada:** ConectaBairro — personagem fictício criado para a demonstração, sem vínculo ou endosso de uma organização real.
+- **Organização apresentada:** NãoCaio — a própria equipe do projeto (versão inicial do protótipo usava um organizador fictício chamado ConectaBairro).
 - **Público:** familiares que compartilham o treino com pais e avós.
 - **Fontes de orientação:** materiais públicos do CERT.br e NIC.br, ligados na página da campanha.
 
@@ -22,7 +22,7 @@ Um episódio pode continuar independente, ser testado no Builder ou aparecer no 
 ## Percurso implementado
 
 1. A landing apresenta o convite para praticar em família.
-2. `/campanhas` lista campanhas públicas; `/campanhas/codigos-em-familia` apresenta público, organizador fictício, objetivos, fontes e sequência.
+2. `/campanhas` lista campanhas públicas; `/campanhas/codigos-em-familia` apresenta público, organização, objetivos, fontes e sequência.
 3. O primeiro episódio abre no simulador sem exigir conta. Uma introdução apresenta a persona, a situação e a tarefa antes de liberar o celular; durante o jogo fica só uma indicação discreta da etapa da campanha.
 4. O Dossiê explica o caso e permite compartilhar a campanha ou continuar para o episódio seguinte.
 5. O progresso de episódios concluídos fica no `localStorage` deste navegador, apenas para orientar a jornada demonstrativa.
@@ -36,7 +36,7 @@ Um episódio pode continuar independente, ser testado no Builder ou aparecer no 
 
 O episódio `codigo-que-nao-pedi` trabalha a decisão de não repassar um código de verificação recebido inesperadamente, mesmo quando outra pessoa cria urgência. As fontes apoiam a orientação geral; a narrativa e os personagens são sintéticos. A campanha não configura a conta da pessoa nem prova que ela reconhecerá golpes fora do simulador.
 
-As métricas atuais de jogo indicam ações dentro dos episódios, não redução de fraudes ou impacto causal. O progresso de conclusão de cada episódio ainda é local ao navegador e não é um certificado verificável; a **participação** na campanha por convite é vinculada à conta e persiste no MongoDB. O protótipo não oferece cadastro de empresas, painel de organizações, ingestão de alertas, geração por IA nem fluxo de aprovação editorial. A publicação demonstrativa é marcada como **sem revisão editorial** tanto no Builder quanto na página pública; o campo `reviewed` não declara aprovação que não ocorreu. Só episódios oficiais públicos entram nas campanhas nesta versão: a **campanha** por convite não aparece no catálogo, mas os episódios reutilizados continuam disponíveis no catálogo geral. O link pode ser encaminhado, então o convite não limita o acesso a uma lista fechada de pessoas. As campanhas associam slugs, não revisões exatas dos episódios.
+As métricas atuais de jogo indicam ações dentro dos episódios, não redução de fraudes ou impacto causal. O progresso de conclusão de cada episódio ainda é local ao navegador e não é um certificado verificável; a **participação** na campanha por convite é vinculada à conta e persiste no MongoDB. O protótipo não oferece cadastro de empresas, painel de organizações, ingestão de alertas nem geração por IA. Campanhas não têm fluxo de revisão editorial: a campanha piloto é oficial do projeto e campanhas criadas por usuários aparecem como campanhas da comunidade. Uma campanha de usuário aceita episódios oficiais ou de sua própria autoria, publicados e visíveis; campanhas oficiais, criadas por MASTER, aceitam apenas episódios oficiais. A **campanha** por convite não aparece no catálogo, mas os episódios reutilizados continuam disponíveis no catálogo geral.
 
 ## Curadoria e possíveis próximos passos
 

@@ -19,9 +19,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 import br.dev.bielsolosos.naocaio.domain.analytics.repository.CommunityStatsRepository;
+import br.dev.bielsolosos.naocaio.domain.campaign.model.Campaign;
+import br.dev.bielsolosos.naocaio.domain.campaign.repository.CampaignRepository;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,6 +40,7 @@ class EpisodeServiceAccessTest {
     @Mock EpisodeCatalogService catalog;
     @Mock EpisodeTemplateRepository templates;
     @Mock CommunityStatsRepository stats;
+    @Mock CampaignRepository campaigns;
     @Mock ApplicationEventPublisher eventPublisher;
     @InjectMocks EpisodeService service;
 
@@ -64,6 +68,29 @@ class EpisodeServiceAccessTest {
         EpisodeTemplate community = template(EpisodeTemplate.Visibility.PUBLIC, false, UUID.randomUUID());
         when(catalog.getEpisodeTemplate("community-scenario")).thenReturn(community);
         assertThatThrownBy(() -> service.startSession("community-scenario", "anonymous-client", null, null))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(error -> assertThat(((ResponseStatusException) error).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
+    }
+
+    @Test
+    void anonymousCanPlayCommunityEpisodeOnlyThroughTheLinkOfAPublishedCampaignThatContainsIt() {
+        UUID authorId = UUID.randomUUID();
+        EpisodeTemplate community = template(EpisodeTemplate.Visibility.PUBLIC, false, authorId);
+        when(catalog.getEpisodeTemplate("community-scenario")).thenReturn(community);
+        when(catalog.getEpisodeTemplate(community.getId())).thenReturn(community);
+        when(sessions.findFirstByClientTokenAndEpisodeIdOrderByAttemptNumberDesc(anyString(), any(UUID.class)))
+                .thenReturn(Optional.empty());
+
+        Campaign containing = new Campaign("serra-blindada", "Serra", "Descrição", "Público", "Parceira", true, 10,
+                List.of("community-scenario"), List.of(), List.of(), true, false, null);
+        when(campaigns.findBySlugAndPublishedTrue("serra-blindada")).thenReturn(Optional.of(containing));
+        var started = service.startSession("community-scenario", "anonymous-client", null, null, "serra-blindada");
+        assertThat(started.totalDecisionCount()).isEqualTo(3);
+
+        Campaign other = new Campaign("outra", "Outra", "Descrição", "Público", "Parceira", true, 10,
+                List.of("outro-episodio"), List.of(), List.of(), true, false, null);
+        when(campaigns.findBySlugAndPublishedTrue("outra")).thenReturn(Optional.of(other));
+        assertThatThrownBy(() -> service.startSession("community-scenario", "anonymous-client", null, null, "outra"))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(error -> assertThat(((ResponseStatusException) error).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
     }

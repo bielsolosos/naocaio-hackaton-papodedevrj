@@ -20,7 +20,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-/** Demo publishing has no editorial approval; published campaigns remain immutable. */
+/**
+ * Publicação direta de campanhas pelo dono da campanha. Uma campanha de usuário
+ * aceita episódios oficiais ou de sua própria autoria; uma campanha oficial,
+ * criada por MASTER, aceita apenas episódios oficiais. Campanhas publicadas
+ * permanecem imutáveis.
+ */
 @Service
 @RequiredArgsConstructor
 public class CampaignBuilderService {
@@ -38,15 +43,16 @@ public class CampaignBuilderService {
         return toOwnerResponse(owned(userId, slug));
     }
 
-    public BuilderCampaignResponse createDraft(UUID userId, CampaignWriteRequest request) {
-        String slug = validate(request);
+    public BuilderCampaignResponse createDraft(UUID userId, boolean master, CampaignWriteRequest request) {
+        boolean campaignOfficial = master && request != null && request.effectiveOfficial();
+        String slug = validate(request, userId, campaignOfficial);
         if (slug.equals("codigos-em-familia") || repository.existsById(slug)) {
             throw new BusinessRuleException("Este slug já está em uso. Escolha outro slug.");
         }
         Campaign draft = new Campaign(slug, request.title().trim(), request.description().trim(),
                 request.audience().trim(), request.organizerName().trim(), true, request.estimatedMinutes(),
                 normalizedEpisodes(request.episodeSlugs()), sources(request), trimmed(request.learningGoals()),
-                false, false, userId, request.effectiveVisibility(), null);
+                false, campaignOfficial, userId, request.effectiveVisibility(), null);
         try {
             return toOwnerResponse(repository.insert(draft));
         } catch (DuplicateKeyException ex) {
@@ -54,19 +60,20 @@ public class CampaignBuilderService {
         }
     }
 
-    public BuilderCampaignResponse updateDraft(UUID userId, String slug, CampaignWriteRequest request) {
+    public BuilderCampaignResponse updateDraft(UUID userId, boolean master, String slug, CampaignWriteRequest request) {
         Campaign current = owned(userId, slug);
         if (current.isPublished()) {
             throw new BusinessRuleException("Campanhas publicadas são imutáveis.");
         }
-        String requestedSlug = validate(request);
+        boolean campaignOfficial = master && request != null && request.effectiveOfficial();
+        String requestedSlug = validate(request, current.getAuthorUserId(), campaignOfficial);
         if (!current.getSlug().equals(requestedSlug)) {
             throw new BusinessRuleException("O slug da campanha não pode ser alterado.");
         }
         Campaign updated = current.withContent(request.title().trim(), request.description().trim(),
                 request.audience().trim(), request.organizerName().trim(), request.estimatedMinutes(),
                 normalizedEpisodes(request.episodeSlugs()), sources(request), trimmed(request.learningGoals()),
-                request.effectiveVisibility());
+                request.effectiveVisibility(), campaignOfficial);
         return toOwnerResponse(repository.save(updated));
     }
 
@@ -76,7 +83,7 @@ public class CampaignBuilderService {
             throw new BusinessRuleException("Campanha já publicada.");
         }
         // Recheck at publication time: episode visibility and official status may have changed.
-        validateEpisodes(current.getEpisodeSlugs());
+        validateEpisodes(current.getEpisodeSlugs(), current.getAuthorUserId(), current.isOfficial());
         byte[] random = new byte[32];
         if (current.getVisibility() == CampaignVisibility.UNLISTED) RANDOM.nextBytes(random);
         String token = current.getVisibility() == CampaignVisibility.UNLISTED
@@ -97,7 +104,7 @@ public class CampaignBuilderService {
         return campaign;
     }
 
-    private String validate(CampaignWriteRequest request) {
+    private String validate(CampaignWriteRequest request, UUID ownerUserId, boolean campaignOfficial) {
         if (request == null) throw new BusinessRuleException("Informe a campanha.");
         String slug = normalizeSlug(request.slug());
         required(request.title(), "título");
@@ -114,7 +121,7 @@ public class CampaignBuilderService {
             throw new BusinessRuleException("Informe ao menos um episódio.");
         }
         for (String episodeSlug : request.episodeSlugs()) normalizeSlug(episodeSlug);
-        validateEpisodes(normalizedEpisodes(request.episodeSlugs()));
+        validateEpisodes(normalizedEpisodes(request.episodeSlugs()), ownerUserId, campaignOfficial);
         if (request.sources() == null || request.sources().isEmpty()) {
             throw new BusinessRuleException("Informe ao menos uma fonte.");
         }
@@ -132,13 +139,21 @@ public class CampaignBuilderService {
         return slug;
     }
 
-    private void validateEpisodes(List<String> slugs) {
+    private void validateEpisodes(List<String> slugs, UUID ownerUserId, boolean campaignOfficial) {
         for (String slug : slugs) {
             EpisodeTemplate latest = episodes.findFirstBySlugAndStatusOrderByRevisionDesc(slug,
                     EpisodeTemplate.Status.PUBLISHED).orElse(null);
-            if (latest == null || latest.getEffectiveVisibility() != EpisodeTemplate.Visibility.PUBLIC
-                    || !latest.isOfficial()) {
-                throw new BusinessRuleException("O episódio " + slug + " deve ter uma revisão publicada, pública e oficial.");
+            boolean visible = latest != null
+                    && latest.getEffectiveVisibility() != EpisodeTemplate.Visibility.PRIVATE;
+            if (!visible) {
+                throw new BusinessRuleException("O episódio " + slug + " precisa estar publicado e visível (público ou por link).");
+            }
+            if (campaignOfficial) {
+                if (!latest.isOfficial()) {
+                    throw new BusinessRuleException("A campanha oficial só aceita episódios oficiais; " + slug + " não é oficial.");
+                }
+            } else if (!latest.isOfficial() && (ownerUserId == null || !ownerUserId.equals(latest.getAuthorUserId()))) {
+                throw new BusinessRuleException("O episódio " + slug + " precisa ser oficial ou de sua autoria.");
             }
         }
     }

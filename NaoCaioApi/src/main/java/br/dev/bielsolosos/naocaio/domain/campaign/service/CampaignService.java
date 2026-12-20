@@ -28,11 +28,14 @@ public class CampaignService {
     public CampaignSummary getPublished(String slug, UUID userId) {
         Campaign campaign = repository.findBySlugAndPublishedTrue(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("Campanha não encontrada"));
+
         boolean joined = userId != null && memberships.existsById(new CampaignMembership(userId, slug).id());
-        if (campaign.getVisibility() == CampaignVisibility.UNLISTED && !joined
-                && (userId == null || !userId.equals(campaign.getAuthorUserId()))) {
+
+        if (campaign.getVisibility() == CampaignVisibility.UNLISTED && !joined && (userId == null || !userId.equals(campaign.getAuthorUserId()))) {
+
             throw new ResourceNotFoundException("Campanha não encontrada");
         }
+        
         return userId == null ? toSummary(campaign) : toSummary(campaign).withJoined(joined);
     }
 
@@ -73,6 +76,6 @@ public class CampaignService {
                 campaign.getAudience(), campaign.getOrganizerName(), campaign.isOrganizerFictional(),
                 campaign.getEstimatedMinutes(), campaign.getEpisodeSlugs(),
                 campaign.getSources().stream().map(s -> new CampaignSummary.Source(s.title(), s.organization(), s.url())).toList(),
-                campaign.getLearningGoals(), campaign.isPublished(), campaign.isReviewed(), campaign.getVisibility(), null);
+                campaign.getLearningGoals(), campaign.isPublished(), campaign.isOfficial(), campaign.getVisibility(), null);
     }
 }

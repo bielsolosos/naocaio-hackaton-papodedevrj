@@ -5,6 +5,7 @@ import br.dev.bielsolosos.naocaio.core.exception.BusinessRuleException;
 import br.dev.bielsolosos.naocaio.core.exception.ResourceNotFoundException;
 import br.dev.bielsolosos.naocaio.domain.analytics.repository.CommunityStatsRepository;
 import br.dev.bielsolosos.naocaio.domain.analytics.repository.CommunityStatsRepository.EpisodePlayStatistics;
+import br.dev.bielsolosos.naocaio.domain.campaign.repository.CampaignRepository;
 import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition;
 import br.dev.bielsolosos.naocaio.domain.episode.model.EpisodeTemplate;
 import br.dev.bielsolosos.naocaio.domain.episode.gameplay.EpisodeDefinition.*;
@@ -64,6 +65,7 @@ public class EpisodeService {
     private final EpisodeCatalogService catalogService;
     private final EpisodeTemplateRepository templateRepository;
     private final CommunityStatsRepository communityStatsRepository;
+    private final CampaignRepository campaignRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final EpisodeStateMachine stateMachine = new EpisodeStateMachine();
 
@@ -132,10 +134,15 @@ public class EpisodeService {
     }
 
     public SessionStateResponse startSession(String slug, String clientToken) {
-        return startSession(slug, clientToken, null, null);
+        return startSession(slug, clientToken, null, null, null);
     }
 
     public SessionStateResponse startSession(String slug, String clientToken, UUID draftId, UUID userId) {
+        return startSession(slug, clientToken, draftId, userId, null);
+    }
+
+    public SessionStateResponse startSession(String slug, String clientToken, UUID draftId, UUID userId,
+                                             String campaignSlug) {
         boolean practiceDraft = draftId != null;
 
         EpisodeTemplate episodeTemplate;
@@ -151,12 +158,12 @@ public class EpisodeService {
             }
         } else {
             episodeTemplate = catalogService.getEpisodeTemplate(slug);
-            if (!episodeTemplate.isOfficial() && userId == null) {
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                        "Faça login para jogar episódios criados pela comunidade.");
+            if (!episodeTemplate.isOfficial() && userId == null && !playedThroughCampaign(slug, campaignSlug)) {
+
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Faça login para jogar episódios criados pela comunidade.");
             }
-            if (episodeTemplate.getEffectiveVisibility() == EpisodeTemplate.Visibility.PRIVATE
-                    && (userId == null || !userId.equals(episodeTemplate.getAuthorUserId()))) {
+            
+            if (episodeTemplate.getEffectiveVisibility() == EpisodeTemplate.Visibility.PRIVATE && (userId == null || !userId.equals(episodeTemplate.getAuthorUserId()))) {
                 throw new BusinessRuleException("Este episódio é privado e só pode ser jogado pelo autor.");
             }
         }
@@ -516,6 +523,20 @@ public class EpisodeService {
                         session.getClientToken(), session.getEpisodeId(), session.getAttemptNumber())
                 .map(GameSessionRepository.ScoreView::getScorePct)
                 .orElse(null);
+    }
+
+    /**
+     * Episódio de comunidade pode ser aberto sem cadastro quando a pessoa veio
+     * pelo link de uma campanha publicada que o inclui.
+     */
+    private boolean playedThroughCampaign(String episodeSlug, String campaignSlug) {
+        if (campaignSlug == null || campaignSlug.isBlank()) {
+            return false;
+        }
+        return campaignRepository.findBySlugAndPublishedTrue(campaignSlug.trim())
+                .filter(campaign -> campaign.getEpisodeSlugs() != null
+                        && campaign.getEpisodeSlugs().contains(episodeSlug))
+                .isPresent();
     }
 
     /** O @Version recusa quem tenta sobrescrever a decisão de outra aba. */

@@ -8,6 +8,7 @@ const campaign = {
   audience: 'Familiares que compartilham conteúdos com pais e avós',
   organizerName: 'ConectaBairro',
   organizerFictional: true,
+  official: true,
   estimatedMinutes: 8,
   episodeSlugs: ['codigo-que-nao-pedi', 'sexta-feira-no-zap'],
   sources: [{ title: 'Autenticação', organization: 'CERT.br', url: 'https://cartilha.cert.br/fasciculos/#autenticacao' }],
@@ -55,7 +56,8 @@ test('landing abre a campanha e permite iniciar o episódio gratuito com o conte
 
   await expect(page.getByRole('status', { name: 'Carregando detalhes da campanha' })).toBeVisible();
   await expect(page.getByRole('heading', { name: campaign.title })).toBeVisible();
-  await expect(page.getByText('ConectaBairro · personagem fictício')).toBeVisible();
+  await expect(page.getByText('ConectaBairro · organização fictícia')).toBeVisible();
+  await expect(page.getByText('Campanha oficial')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Convidar alguém da família' })).toBeVisible();
   const share = page.getByRole('region', { name: 'Compartilhar campanha' });
   await expect(share.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', /wa\.me\/\?text=.*codigos-em-familia/);

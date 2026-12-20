@@ -32,13 +32,13 @@ public class CampaignBuilderController {
     @PostMapping("/draft")
     public BuilderCampaignResponse createDraft(@AuthenticationPrincipal AuthenticatedUser user,
                                        @RequestBody CampaignWriteRequest request) {
-        return service.createDraft(user.getId(), request);
+        return service.createDraft(user.getId(), user.getRole() == UserRole.MASTER, request);
     }
 
     @PutMapping("/{slug}")
     public BuilderCampaignResponse updateDraft(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String slug,
                                        @RequestBody CampaignWriteRequest request) {
-        return service.updateDraft(user.getId(), slug, request);
+        return service.updateDraft(user.getId(), user.getRole() == UserRole.MASTER, slug, request);
     }
 
     @PostMapping("/{slug}/publish-demo")

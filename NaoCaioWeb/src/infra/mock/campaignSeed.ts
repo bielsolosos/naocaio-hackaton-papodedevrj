@@ -16,5 +16,5 @@ export const localCampaigns: Campaign[] = [{
   ],
   learningGoals: ['Conversar em família antes de agir diante de pedidos urgentes.', 'Praticar como conferir mensagens e proteger códigos de confirmação.', 'Reconhecer canais oficiais para pedir ajuda.'],
   published: true,
-  reviewed: false,
+  official: false,
 }];

@@ -29,7 +29,7 @@ export interface ScenarioIntro {
 }
 
 export interface EpisodeRepository {
-  startSession(episodeSlug?: string, draftId?: string): Promise<SessionSnapshot>;
+  startSession(episodeSlug?: string, draftId?: string, campaignSlug?: string): Promise<SessionSnapshot>;
   getSessionState(sessionId: string): Promise<SessionSnapshot>;
   openZapThread(sessionId: string, threadId: string): Promise<ActiveZapThread>;
   replyToThread(sessionId: string, threadId: string, choiceId: string): Promise<ReplyResult>;

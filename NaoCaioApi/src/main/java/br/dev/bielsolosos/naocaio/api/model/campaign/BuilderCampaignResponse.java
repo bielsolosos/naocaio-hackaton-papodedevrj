@@ -9,12 +9,12 @@ import java.util.List;
 public record BuilderCampaignResponse(String slug, String title, String description, String audience,
                                       String organizerName, boolean organizerFictional, int estimatedMinutes,
                                       List<String> episodeSlugs, List<CampaignSummary.Source> sources,
-                                      List<String> learningGoals, boolean published, boolean reviewed,
+                                      List<String> learningGoals, boolean published, boolean official,
                                       CampaignVisibility visibility, String inviteToken) {
     public static BuilderCampaignResponse from(CampaignSummary summary, String inviteToken) {
         return new BuilderCampaignResponse(summary.slug(), summary.title(), summary.description(), summary.audience(),
                 summary.organizerName(), summary.organizerFictional(), summary.estimatedMinutes(),
                 summary.episodeSlugs(), summary.sources(), summary.learningGoals(), summary.published(),
-                summary.reviewed(), summary.visibility(), inviteToken);
+                summary.official(), summary.visibility(), inviteToken);
     }
 }

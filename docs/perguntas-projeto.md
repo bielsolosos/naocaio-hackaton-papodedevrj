@@ -41,7 +41,7 @@ Material educativo sobre golpe é abundante, e ainda assim as pessoas caem. A ra
 
 **O que já está funcionando.** 6 episódios oficiais jogáveis, 2 campanhas públicas no ambiente publicado (a piloto no seed e a Serra Blindada criada pela conta da organização fictícia no Builder), Builder de episódios e de campanhas com validação de grafo e publicação demonstrativa, curadoria com promoção a oficial, feed da Comunidade e painel de métricas agregadas, recuperação de senha por OTP, e a suíte de testes: **70 testes na API** (unitários, integração com MongoDB e E2E de API) e **21 testes de navegador** (Playwright, com API simulada).
 
-**Limitações atuais.** Os avatares são SVGs desenhados dentro do front-end (gambiarra assumida, detalhada adiante); a publicação de cenários e campanhas é demonstrativa, sem revisão editorial formal; o progresso de conclusão dos episódios fica no `localStorage` do navegador e não é certificado; as métricas são do simulador; a sessão regrava o documento a cada alteração e o MongoDB impõe 16 MB por documento; o Compose local expõe o Mongo sem autenticação e não é o desenho de produção; não há integração com feeds de alertas nem upload de material.
+**Limitações atuais.** Os avatares são SVGs desenhados dentro do front-end (gambiarra assumida, detalhada adiante); a campanha de parceiro é conteúdo de um usuário (não oficial), e seus episódios de comunidade exigem conta fora do link da campanha; o progresso de conclusão dos episódios fica no `localStorage` do navegador e não é certificado; as métricas são do simulador; a sessão regrava o documento a cada alteração e o MongoDB impõe 16 MB por documento; o Compose local expõe o Mongo sem autenticação e não é o desenho de produção; não há integração com feeds de alertas nem upload de material.
 
 ## 4. Faça o pitch do seu projeto
 
@@ -93,7 +93,7 @@ Material educativo sobre golpe é abundante, e ainda assim as pessoas caem. A ra
 
 *Figura 10 — O painel anônimo: acertos por cenário, evolução entre tentativas e taxa de falso alarme.*
 
-**O que já está rodando.** Seis episódios oficiais, duas campanhas, curadoria, Builder para criar cenários e contagem de tentativas. O próximo passo é abrir o catálogo de avatares no back-end e um fluxo de revisão editorial com parecer humano.
+**O que já está rodando.** Seis episódios jogáveis (dois oficiais e quatro da campanha de parceiro), duas campanhas (uma oficial do projeto e uma da parceira), curadoria, Builder para criar cenários e contagem de tentativas. O próximo passo é abrir o catálogo de avatares no back-end e um fluxo de revisão editorial com parecer humano.
 
 **A ressalva honesta.** Os números do painel medem decisões dentro do simulador. Não medem, e não prometem medir, a redução de golpes na rua. É para isso que a campanha existe: treinar primeiro, medir depois, com honestidade.
 

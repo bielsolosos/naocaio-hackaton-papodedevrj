@@ -51,13 +51,20 @@ A versão apresentada, o código e os materiais desta pasta devem permanecer ina
 - **4 episódios de conteúdo de parceiro** — a campanha **Serra Blindada**, publicada pela empresa parceira fictícia **Guarda-Chuva da Serra**: `taxa-para-liberar-processo` (falso advogado), `doacao-em-nome-da-defesa-civil` (coleta falsa depois das chuvas), `vistoria-surpresa-no-comercio` (falso fiscal) e `vaga-que-pede-pagamento` (falsa vaga de emprego). O alvo do treino é duplo: quem recebe esses pedidos — a família, o comércio, quem procura emprego — e a própria instituição, que precisa reconhecer a falsificação quando ela é usada de isca.
 - **2 campanhas públicas no ambiente publicado:** **Códigos em Família** (piloto do projeto, percurso curto para treinar em casa) e **Serra Blindada** (campanha da empresa parceira, montada pela própria conta dela no Builder).
 
-**Sobre o conteúdo de parceiro:** os 4 episódios da Serra Blindada **já estão cadastrados no ambiente publicado**, criados pela conta da empresa parceira e promovidos pela curadoria. O seed da aplicação traz apenas os 2 episódios do projeto, então **em uma instalação local os 4 ainda não vêm junto** — para registrá-los a partir dos JSONs do repositório, use o script da seção "Como executar e testar". O passo a passo pela interface está em [docs/campanha-serra-blindada.md](docs/campanha-serra-blindada.md).
+**Sobre o conteúdo de parceiro:** os 4 episódios da Serra Blindada **já estão cadastrados no ambiente publicado**, criados pela conta da empresa parceira. Eles não são oficiais: são conteúdo da comunidade, de autoria da parceira, e ficam jogáveis sem cadastro pelo link da campanha Serra Blindada. O seed da aplicação traz apenas os 2 episódios do projeto, então **em uma instalação local os 4 ainda não vêm junto** — para registrá-los a partir dos JSONs do repositório, use o script da seção "Como executar e testar". O passo a passo pela interface está em [docs/campanha-serra-blindada.md](docs/campanha-serra-blindada.md).
+
+**Regras de acesso e publicação**
+
+- **Episódio oficial** (promovido pela curadoria) é jogável sem cadastro. **Episódio da comunidade** exige conta — a exceção é abrir pelo link de uma campanha publicada que o inclui, que libera o episódio para quem ainda não tem conta.
+- **Campanha de usuário** (como a Serra Blindada) aparece na lista pública e é jogada pelo próprio percurso, sem cadastro; fora do link da campanha, o episódio da comunidade segue pedindo conta.
+- **Campanha oficial** é criada por `MASTER` e fica aberta para todos, contendo apenas episódios oficiais.
+- **Conteúdo de uma campanha**: episódios oficiais **ou** de autoria do próprio dono da campanha (publicados, públicos ou por link). É isso que permite à empresa parceira montar a campanha com os episódios dela sem passar pela curadoria.
 
 **Construção e curadoria**
 
 - **Builder de episódios**: grafo montado por formulário, validação no back-end (nó inicial, nós órfãos, ciclos, desfechos válidos) e teste direto no celular antes de publicar.
-- **Builder de campanhas**: sequência de episódios, público, fontes, objetivos de aprendizagem e visibilidade (privado, por link ou comunidade).
-- **Curadoria (`MASTER`)**: painel de cenários da comunidade e promoção ao catálogo oficial.
+- **Builder de campanhas**: sequência de episódios oficiais ou do próprio autor, público, fontes, objetivos de aprendizagem, visibilidade (pública ou por convite) e, para `MASTER`, a opção de criar campanha oficial.
+- **Curadoria (`MASTER`)**: painel de cenários da comunidade, promoção ao catálogo oficial e criação de campanhas oficiais.
 
 **Comunidade e contas**
 
@@ -119,9 +126,13 @@ PARTNER_EMAIL=guardachuvadaserra@exemplo.com \
 ./scripts/registrar-conteudo-parceiro.sh
 ```
 
-O script é idempotente (o que já existe é preservado) e liga a autoria do conteúdo à conta da empresa parceira quando ela existe no banco. O caminho equivalente pela interface é: a conta da empresa parceira cria os episódios no Builder, a curadoria (`MASTER`) os promove ao catálogo oficial — sem isso ficam como conteúdo da comunidade e exigem login para jogar — e a mesma conta monta e publica a campanha.
+O script é idempotente (o que já existe é preservado) e liga a autoria do conteúdo à conta da empresa parceira quando ela existe no banco. O caminho equivalente pela interface é: a conta da empresa parceira (`CREATOR`) cria os episódios no Builder, monta a campanha com eles e publica — sem passar pela curadoria.
 
-**Publicação no servidor:** `deploy.sh` atualiza o repositório na VPS, derruba os containers e sobe a stack com o build novo. O conteúdo já publicado no banco não é reescrito: o seed só cria o que ainda não existe.
+**Publicação no servidor:** `deploy.sh` atualiza o repositório na VPS, derruba os containers e sobe a stack com o build novo. O conteúdo já publicado no banco não é reescrito: o seed só cria o que ainda não existe. Em uma base que já tenha a campanha piloto criada antes desta versão, rode uma vez o update abaixo para deixá-la oficial com o organizador do projeto:
+
+```bash
+mongosh "mongodb://127.0.0.1:27019/naocaio" --eval 'db.campaigns.updateOne({_id:"codigos-em-familia"},{$set:{organizerName:"NãoCaio",organizerFictional:false,official:true,reviewed:false}})'
+```
 
 ## Percurso para avaliação
 
@@ -207,7 +218,6 @@ O documento de [entendimento do projeto](docs/perguntas-projeto.md) traz as quat
 
 - **Métricas do simulador, não da rua.** O painel mostra decisões tomadas dentro do treino. Não mede, e não promete medir, redução de golpes na vida real. Verificação de campo exigiria desenho específico de estudo, fora do escopo desta entrega.
 - **Avatares desenhados no front-end (gambiarra assumida).** Os avatares são SVGs inline em `NaoCaioWeb/src/shared/Avatar.tsx` e o back-end guarda apenas o texto do `avatarId` do episódio. Os modelos do Builder usam ids que não tinham desenho e passavam a aparecer sem avatar; hoje caem num avatar neutro, mas continua sendo um acoplamento do front com o conteúdo. **Isso não estava mapeado no desenho original e apareceu de última hora.** O caminho certo é um catálogo no back-end (`GET /api/avatars`) com o Builder escolhendo a partir dele, e depois um armazenamento de objetos (S3/R2) para permitir avatares próprios sem novo deploy do front — fica para a próxima versão, junto com o fluxo editorial.
-- **Publicação demonstrativa, sem revisão editorial formal.** Cenários e campanhas podem ser publicados sem parecer humano; a própria interface marca a publicação como "sem revisão editorial". Antes de uso fora da demonstração, a publicação pública precisa exigir revisão humana e fontes consultáveis.
 - **Progresso local.** Concluir episódios fica no `localStorage` do navegador: não é certificado e não é vinculado à conta (exceto a participação em campanha por convite).
 - **Cobertura de conteúdo.** Seis episódios e uma cidade. Golpes de marketplace, golpe do amor, golpes de investimento e outros continuam fora do catálogo.
 - **Modelo de dados.** A partida regrava o documento a cada alteração, e o MongoDB impõe 16 MB por documento: o modelo é para partidas curtas, não é um event store.

@@ -4,7 +4,7 @@ const publicCampaign = {
   slug: 'codigos-em-familia', title: 'Códigos em família', description: 'Pratique com sua família.',
   audience: 'Famílias', organizerName: 'ConectaBairro', organizerFictional: true, estimatedMinutes: 8,
   episodeSlugs: ['codigo-que-nao-pedi'], sources: [], learningGoals: ['Conferir o código'],
-  published: true, reviewed: false, visibility: 'PUBLIC',
+  published: true, official: false, visibility: 'PUBLIC',
 };
 const invitedCampaign = {
   ...publicCampaign, slug: 'teste-por-convite', title: 'Treino por convite', visibility: 'UNLISTED',

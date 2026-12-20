@@ -15,16 +15,16 @@
 - **Comunidade:** feed comunitário e resultados agregados, acessíveis a qualquer pessoa logada (`USER`, `CREATOR` ou `MASTER`). O item permanece visível para visitantes, com convite para entrar.
 - **Criar:** Builder de episódios e campanhas, visível apenas para `CREATOR` e `MASTER`.
 - **Conta:** editar apelido e senha; trocar senha encerra as outras sessões.
-- **Curadoria:** área exclusiva para `MASTER`, para revisar cenários públicos e promover os que entram no catálogo oficial.
+- **Curadoria:** área exclusiva para `MASTER`, para revisar cenários públicos, promovê-los ao catálogo oficial e criar campanhas oficiais.
 
 ## Papéis e visibilidade
 
 | Quem | Pode fazer |
 | --- | --- |
-| Pessoa sem conta | Jogar episódios oficiais, ler o Dossiê e consultar campanhas públicas. Para abrir Comunidade, precisa entrar. |
+| Pessoa sem conta | Jogar episódios oficiais e campanhas oficiais, ler o Dossiê e consultar campanhas públicas. Abrir o link de uma campanha publicada também libera os episódios dela sem conta. Para abrir Comunidade, precisa entrar. |
 | `USER` | Tudo do acesso público, além de participar da Comunidade e guardar campanhas recebidas por convite. |
-| `CREATOR` | Tudo de `USER`, além de criar episódios e campanhas. |
-| `MASTER` | Tudo de `CREATOR`, além de acessar Curadoria e promover cenários públicos da Comunidade a oficiais. |
+| `CREATOR` | Tudo de `USER`, além de criar episódios e campanhas; uma campanha pode usar episódios oficiais ou de sua própria autoria. |
+| `MASTER` | Tudo de `CREATOR`, além de acessar Curadoria, promover cenários públicos da Comunidade a oficiais e criar campanhas oficiais. |
 
 Os cenários começam como **rascunhos privados**. Ao publicar, a pessoa escolhe explicitamente:
 
@@ -33,6 +33,8 @@ Os cenários começam como **rascunhos privados**. Ao publicar, a pessoa escolhe
 - **Comunidade:** aparece publicamente na Comunidade; exige login para jogar.
 
 Somente cenários com visibilidade Comunidade aparecem no feed para contas logadas. Promoção a oficial é uma ação separada, reservada ao papel MASTER. As métricas anônimas resumidas da landing continuam públicas; o feed de episódios comunitários requer login.
+
+Episódios oficiais são jogáveis sem cadastro; episódios da comunidade exigem conta, exceto quando abertos pelo link de uma campanha publicada que os contenha. Uma campanha de usuário aceita episódios oficiais ou do próprio autor e aparece na lista pública; uma campanha oficial, criada por `MASTER`, aceita apenas episódios oficiais e fica aberta a todos.
 
 ## Testes do fluxo no navegador
 

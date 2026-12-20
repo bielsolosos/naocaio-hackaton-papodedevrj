@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('criador monta rascunho e publica campanha demonstrativa sem alegar revisão', async ({ page }) => {
+test('criador monta rascunho com episódio oficial e publica a campanha', async ({ page }) => {
   const campaigns: Array<Record<string, unknown>> = [];
   let drafted = false;
   let published = false;
@@ -19,16 +19,18 @@ test('criador monta rascunho e publica campanha demonstrativa sem alegar revisã
       await route.fulfill({ json: { id: 'creator-e2e', email: 'creator@naocaio.test', displayName: 'Criador E2E', role: 'CREATOR' } });
     } else if (pathname === '/api/episodes' && method === 'GET') {
       await route.fulfill({ json: [{ id: 'official-1', slug: 'codigo-que-nao-pedi', title: 'O código que eu não pedi', subtitle: 'Pratique antes de compartilhar códigos.', official: true }] });
+    } else if (pathname === '/api/builder/episodes' && method === 'GET') {
+      await route.fulfill({ json: [] });
     } else if (pathname === '/api/builder/campaigns' && method === 'GET') {
       await route.fulfill({ json: campaigns });
     } else if (pathname === '/api/builder/campaigns/draft' && method === 'POST') {
       drafted = true;
       const body = route.request().postDataJSON() as Record<string, unknown>;
-      campaigns.push({ ...body, published: false, reviewed: false });
+      campaigns.push({ ...body, published: false, official: false });
       await route.fulfill({ json: campaigns[0] });
     } else if (pathname === '/api/builder/campaigns/treino-em-familia/publish-demo' && method === 'POST') {
       published = true;
-      campaigns[0] = { ...campaigns[0], published: true, reviewed: false };
+      campaigns[0] = { ...campaigns[0], published: true, official: false };
       await route.fulfill({ json: campaigns[0] });
     } else {
       await route.fulfill({ status: 404, json: { detail: 'Rota não mockada no teste.' } });
@@ -37,7 +39,7 @@ test('criador monta rascunho e publica campanha demonstrativa sem alegar revisã
 
   await page.goto('/builder/campanhas');
   await expect(page.getByRole('heading', { name: 'Montar campanha' })).toBeVisible();
-  await expect(page.getByRole('note')).toContainText('sem aprovação editorial');
+  await expect(page.getByRole('note')).toContainText('episódios oficiais ou de sua própria autoria');
   await page.getByLabel('Identificador (slug)').fill('treino-em-familia');
   await page.getByLabel('Título', { exact: true }).fill('Vamos conferir este código?');
   await page.getByLabel('Descrição').fill('Um treino curto para conversar com a família.');
@@ -59,8 +61,8 @@ test('criador monta rascunho e publica campanha demonstrativa sem alegar revisã
     return event.defaultPrevented;
   })).toBe(false);
 
-  await page.getByRole('button', { name: 'Publicar nesta demonstração' }).click();
-  await expect(page.getByRole('status')).toContainText('sem revisão editorial');
+  await page.getByRole('button', { name: 'Publicar campanha' }).click();
+  await expect(page.getByRole('status')).toContainText('publicada.');
   await expect(page.getByRole('link', { name: 'Ver campanha pública' })).toBeVisible();
   expect(published).toBe(true);
 });
@@ -75,7 +77,7 @@ test('campanha não salva pede confirmação ao sair e aviso nativo no reload', 
   await page.route('**/api/**', async (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname === '/api/users/me') await route.fulfill({ json: { id: 'creator-e2e', email: 'creator@naocaio.test', displayName: 'Criador E2E', role: 'CREATOR' } });
-    else if (pathname === '/api/builder/campaigns' || pathname === '/api/episodes') await route.fulfill({ json: [] });
+    else if (pathname === '/api/builder/campaigns' || pathname === '/api/builder/episodes' || pathname === '/api/episodes') await route.fulfill({ json: [] });
     else await route.fulfill({ status: 404, json: { detail: 'Rota não simulada' } });
   });
   await page.goto('/builder');

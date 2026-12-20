@@ -26,7 +26,7 @@ public class Campaign {
     private List<Source> sources;
     private List<String> learningGoals;
     private boolean published;
-    private boolean reviewed;
+    private boolean official;
     private UUID authorUserId;
     private CampaignVisibility visibility;
     @Indexed(unique = true, sparse = true)
@@ -37,7 +37,7 @@ public class Campaign {
     public Campaign(String slug, String title, String description, String audience, String organizerName,
                     boolean organizerFictional, int estimatedMinutes, List<String> episodeSlugs,
                     List<Source> sources, List<String> learningGoals, boolean published,
-                     boolean reviewed, UUID authorUserId, CampaignVisibility visibility, String inviteToken) {
+                     boolean official, UUID authorUserId, CampaignVisibility visibility, String inviteToken) {
         this.slug = slug;
         this.title = title;
         this.description = description;
@@ -49,7 +49,7 @@ public class Campaign {
         this.sources = sources;
         this.learningGoals = learningGoals;
         this.published = published;
-        this.reviewed = reviewed;
+        this.official = official;
         this.authorUserId = authorUserId;
         this.visibility = visibility == null ? CampaignVisibility.PUBLIC : visibility;
         this.inviteToken = inviteToken;
@@ -58,9 +58,9 @@ public class Campaign {
     public Campaign(String slug, String title, String description, String audience, String organizerName,
                     boolean organizerFictional, int estimatedMinutes, List<String> episodeSlugs,
                     List<Source> sources, List<String> learningGoals, boolean published,
-                    boolean reviewed, UUID authorUserId) {
+                    boolean official, UUID authorUserId) {
         this(slug, title, description, audience, organizerName, organizerFictional, estimatedMinutes,
-                episodeSlugs, sources, learningGoals, published, reviewed, authorUserId, CampaignVisibility.PUBLIC, null);
+                episodeSlugs, sources, learningGoals, published, official, authorUserId, CampaignVisibility.PUBLIC, null);
     }
 
     // Older Mongo documents predate visibility and are public.
@@ -70,14 +70,14 @@ public class Campaign {
 
     public Campaign withContent(String title, String description, String audience, String organizerName,
                                 int estimatedMinutes, List<String> episodeSlugs, List<Source> sources,
-                                 List<String> learningGoals, CampaignVisibility visibility) {
+                                 List<String> learningGoals, CampaignVisibility visibility, boolean official) {
         return new Campaign(slug, title, description, audience, organizerName, true,
-                estimatedMinutes, episodeSlugs, sources, learningGoals, false, false, authorUserId, visibility, null);
+                estimatedMinutes, episodeSlugs, sources, learningGoals, false, official, authorUserId, visibility, null);
     }
 
     public Campaign publishDemo(String token) {
         return new Campaign(slug, title, description, audience, organizerName, organizerFictional,
-                estimatedMinutes, episodeSlugs, sources, learningGoals, true, false, authorUserId,
+                estimatedMinutes, episodeSlugs, sources, learningGoals, true, official, authorUserId,
                 getVisibility(), getVisibility() == CampaignVisibility.UNLISTED ? token : null);
     }
 

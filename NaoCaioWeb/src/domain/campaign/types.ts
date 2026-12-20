@@ -16,11 +16,12 @@ export interface CampaignWriteRequest {
   episodeSlugs: string[];
   sources: CampaignSource[];
   learningGoals: string[];
+  official?: boolean;
 }
 
 export interface Campaign extends CampaignWriteRequest {
   published: boolean;
-  reviewed: boolean;
+  official: boolean;
   joined?: boolean;
   inviteToken?: string;
 }

@@ -52,7 +52,7 @@ export class LocalEpisodeAdapter implements EpisodeRepository {
   private smsInbox: SmsMessage[] = [];
   private cachedDossier: FinalDossier | null = null;
 
-  async startSession(_episodeSlug = 'sexta-feira-no-zap'): Promise<SessionSnapshot> {
+  async startSession(_episodeSlug = 'sexta-feira-no-zap', _draftId?: string, _campaignSlug?: string): Promise<SessionSnapshot> {
     this.sessionId = `local-${Math.random().toString(36).slice(2, 10)}`;
     this.states = new Map();
     this.smsInbox = INITIAL_SMS_MESSAGES.map((m) => ({ ...m }));

@@ -38,7 +38,7 @@ class CampaignServiceTest {
         assertThat(result.getFirst().episodeSlugs()).containsExactly("codigo-que-nao-pedi", "sexta-feira-no-zap");
         assertThat(result.getFirst().sources()).extracting("url").containsExactly("https://example.org/source");
         assertThat(result.getFirst().published()).isTrue();
-        assertThat(result.getFirst().reviewed()).isFalse();
+        assertThat(result.getFirst().official()).isFalse();
         verify(repository).findByPublishedTrueOrderByTitleAsc();
     }
 
