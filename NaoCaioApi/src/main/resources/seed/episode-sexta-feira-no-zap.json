@@ -211,9 +211,9 @@
       "triggers": ["ROUBO_2FA", "AUTORIDADE", "URGENCIA"],
       "source": {
         "code": "B1",
-        "title": "Cartilha de Segurança para Internet — Clonagem de Mensageiros e 2FA",
+        "title": "Cartilha de Segurança para Internet — Fascículo Golpes: Não se Deixe Enganar",
         "organization": "CERT.br / NIC.br",
-        "url": "https://cartilha.cert.br/golpes/"
+        "url": "https://cartilha.cert.br/fasciculos/#golpes"
       },
       "startNodeId": "n1",
       "nodes": {

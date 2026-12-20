@@ -5,7 +5,15 @@ export type AvatarId =
   | 'familia-group'
   | 'clinica'
   | 'farmacia'
-  | 'tia-cida';
+  | 'tia-cida'
+  | 'advogado'
+  | 'defesa-civil'
+  | 'vizinha'
+  | 'vizinhos-group'
+  | 'fiscal'
+  | 'contador'
+  | 'loja'
+  | 'rh';
 
 export type TriggerType =
   | 'URGENCIA'
@@ -13,7 +21,10 @@ export type TriggerType =
   | 'VINCULO_EMOCIONAL'
   | 'ROUBO_2FA'
   | 'FOTO_CLONADA'
-  | 'FALSO_ALARME';
+  | 'FALSO_ALARME'
+  | 'FAMILIARIDADE'
+  | 'GANANCIA'
+  | 'MEDO';
 
 export type CaseOutcome =
   | 'SAFE_BLOCKED'

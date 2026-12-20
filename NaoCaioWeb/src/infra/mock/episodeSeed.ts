@@ -56,6 +56,9 @@ export const TRIGGER_LABELS: Record<TriggerType, string> = {
   ROUBO_2FA: 'Roubo de Código 2FA',
   FOTO_CLONADA: 'Foto Clonada',
   FALSO_ALARME: 'Discernimento (Legítimo)',
+  FAMILIARIDADE: 'Falsa Familiaridade',
+  GANANCIA: 'Expectativa de Ganho',
+  MEDO: 'Medo',
 };
 
 export const INITIAL_SMS_MESSAGES: SmsMessage[] = [

@@ -1,0 +1,52 @@
+{
+  "slug": "serra-blindada",
+  "title": "Serra Blindada: golpes noticiados em Petrópolis",
+  "description": "Quatro episódios inspirados em golpes noticiados em Petrópolis: taxa para liberar valor de processo, doação por Pix em nome da Defesa Civil, falso fiscal e vaga de emprego que cobra do candidato. As conversas são fictícias; as orientações vêm de fontes públicas.",
+  "audience": "Moradores de Petrópolis e da Região Serrana: famílias, pessoas com processo na Justiça, pequenos comerciantes e quem procura emprego",
+  "organizerName": "Guarda-Chuva da Serra",
+  "organizerFictional": true,
+  "estimatedMinutes": 16,
+  "episodeSlugs": [
+    "taxa-para-liberar-processo",
+    "doacao-em-nome-da-defesa-civil",
+    "vistoria-surpresa-no-comercio",
+    "vaga-que-pede-pagamento"
+  ],
+  "sources": [
+    {
+      "title": "Petropolitanos são vítimas do golpe do falso advogado, que cresce em todo o país",
+      "organization": "Tribuna de Petrópolis",
+      "url": "https://tribunadepetropolis.com.br/noticias/petropolitanos-sao-vitimas-do-golpe-do-falso-advogado-que-cresce-em-todo-o-pais/"
+    },
+    {
+      "title": "Cartilha de combate ao golpe do falso advogado",
+      "organization": "OAB-RJ",
+      "url": "https://www.oabrj.org.br/sites/default/files/cartilha_de_combate_ao_golpe_do_falso_advogado.pdf"
+    },
+    {
+      "title": "Suspeita de aplicar golpe pedindo dinheiro em nome da Defesa Civil é encaminhada para a delegacia",
+      "organization": "Tribuna de Petrópolis",
+      "url": "https://tribunadepetropolis.com.br/noticias/suspeita-de-aplicar-golpe-pedindo-dinheiro-em-nome-da-defesa-civil-e-encaminhada-para-a-delegacia/"
+    },
+    {
+      "title": "Falso chefe da Vigilância Sanitária tenta dar golpe em clínica da cidade",
+      "organization": "Tribuna de Petrópolis",
+      "url": "https://tribunadepetropolis.com.br/noticias/falso-chefe-da-vigilancia-sanitaria-tenta-dar-golpe-em-clinica-da-cidade/"
+    },
+    {
+      "title": "Pátio Petrópolis alerta para divulgação de falsas vagas de emprego em nome do empreendimento",
+      "organization": "Tribuna de Petrópolis",
+      "url": "https://tribunadepetropolis.com.br/noticias/patio-petropolis-alerta-para-divulgacao-de-falsas-vagas-de-emprego-em-nome-do-empreendimento/"
+    },
+    {
+      "title": "Defesa Civil — canais oficiais",
+      "organization": "Prefeitura de Petrópolis",
+      "url": "https://www.petropolis.rj.gov.br/index.php/defesa-civil"
+    }
+  ],
+  "learningGoals": [
+    "Confirmar pedidos de dinheiro por um canal que você já conhecia antes da mensagem chegar.",
+    "Reconhecer quando alguém usa o nome de um órgão público ou de um profissional para pedir Pix.",
+    "Desconfiar de pagamento antecipado em troca de dinheiro, vaga ou benefício prometido."
+  ]
+}

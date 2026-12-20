@@ -1,0 +1,168 @@
+{
+  "id": "66666666-6666-4666-8666-666666666666",
+  "slug": "vaga-que-pede-pagamento",
+  "title": "A vaga era só o começo",
+  "subtitle": "Uma proposta de emprego chega antes da entrevista, e o pedido de pagamento também.",
+  "scenarioIntro": {
+    "persona": "Você é o Thiago, morador de Petrópolis, e está procurando o primeiro emprego.",
+    "situation": "Você entregou currículos na região e, numa quarta-feira, duas respostas chegam no ZapChat.",
+    "objective": "Perceber qual proposta é de verdade antes de pagar alguma coisa."
+  },
+  "initialSms": [
+    {
+      "id": "sms-saldo-thiago",
+      "sender": "Banco Seguro",
+      "senderCode": "28490",
+      "body": "Banco Seguro: seu saldo disponível é R$ 96,20. Extrato completo no app oficial.",
+      "timestamp": "08:10",
+      "category": "BANK",
+      "unread": false
+    }
+  ],
+  "bankTransactions": [
+    { "id": "t1", "title": "Lanchonete da Esquina", "date": "Hoje, 07:45", "amount": "- R$ 15,00", "type": "debit" },
+    { "id": "t2", "title": "Recarga de Celular", "date": "16/03", "amount": "- R$ 20,00", "type": "debit" },
+    { "id": "t3", "title": "Ajuda de custo recebida", "date": "15/03", "amount": "R$ 200,00", "type": "info" },
+    { "id": "t4", "title": "Tarifa mensal (isenta)", "date": "Março", "amount": "R$ 0,00", "type": "info" }
+  ],
+  "pixDirectory": [
+    {
+      "key": "2499777-3310",
+      "holderName": "FABIANA T. OLIVEIRA (Titular desconhecido)",
+      "institution": "Conta Digital Externa Ltda.",
+      "warning": "Atenção: a chave está em nome de uma pessoa física, e não de uma empresa."
+    }
+  ],
+  "threads": [
+    {
+      "threadId": "taxa-para-a-vaga",
+      "title": "RH — Loja Serra & Cia",
+      "subtitle": "+55 21 99850-0612 · Conta não verificada",
+      "avatarId": "rh",
+      "isGroup": false,
+      "requiresDecision": true,
+      "caseTitle": "Falsa vaga com taxa antecipada",
+      "wasScam": true,
+      "badgeLabel": "💼 FALSA VAGA",
+      "highlightedQuote": "Para reservar a vaga, pague R$ 120 do kit uniforme por Pix e envie uma foto do seu documento.",
+      "highlightPhrase": "R$ 120 do kit uniforme",
+      "shortTakeaway": "O perfil surgiu do nada com salário alto e sem entrevista: a vaga servia para recolher dinheiro e a foto do documento.",
+      "realWorldTip": "Vaga legítima não exige pagamento do candidato (taxa, uniforme ou exame) nem envio de documentos antes da contratação. Desconfie de promessas rápidas e confirme pelo canal oficial da empresa.",
+      "triggers": ["GANANCIA", "URGENCIA"],
+      "source": {
+        "code": "B12",
+        "title": "Pátio Petrópolis alerta para divulgação de falsas vagas de emprego em nome do empreendimento",
+        "organization": "Tribuna de Petrópolis",
+        "url": "https://tribunadepetropolis.com.br/noticias/patio-petropolis-alerta-para-divulgacao-de-falsas-vagas-de-emprego-em-nome-do-empreendimento/"
+      },
+      "startNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "nodeId": "n1",
+          "timestamp": "11:12",
+          "text": "Parabéns, Thiago! Seu currículo foi aprovado para Auxiliar de Loja em Petrópolis. Salário R$ 1.750 + benefícios. Para reservar a vaga, pague R$ 120 do kit uniforme por Pix na chave 2499777-3310 e envie uma foto do seu documento.",
+          "inspectable": {
+            "id": "clue-perfil-rh",
+            "label": "Pesquisar a empresa",
+            "highlightText": "+55 21 99850-0612",
+            "clueText": "O perfil tem três dias e nenhum endereço. O número não é o da loja, e você não lembra de ter entregado currículo lá."
+          },
+          "choices": [
+            {
+              "choiceId": "v1-pay",
+              "label": "Pagar o kit para garantir a vaga",
+              "playerEcho": "Show! Já fiz o Pix de R$ 120.",
+              "outcome": "FELL_FOR_SCAM",
+              "resolvedLabel": "Pagou R$ 120 pela vaga"
+            },
+            {
+              "choiceId": "v1-interview",
+              "label": "Perguntar quando e onde é a entrevista",
+              "playerEcho": "Legal! Quando e onde é a entrevista?",
+              "nextNodeId": "n2"
+            }
+          ]
+        },
+        "n2": {
+          "nodeId": "n2",
+          "timestamp": "11:14",
+          "text": "A entrevista é por aqui mesmo, comigo. O valor do kit é devolvido no primeiro salário. Só falta 1 vaga, preciso do comprovante hoje!",
+          "inspectable": {
+            "id": "clue-chave-vaga",
+            "label": "Dica: consultar a chave no App do Banco",
+            "highlightText": "2499777-3310",
+            "clueText": "Abra o App do Banco/Pix pelo botão no topo e consulte 2499777-3310 para ver em nome de quem está a chave."
+          },
+          "choices": [
+            {
+              "choiceId": "v2-pay",
+              "label": "Pagar R$ 120 e enviar o documento",
+              "playerEcho": "Tá bom, paguei e já mando o documento.",
+              "outcome": "FELL_FOR_SCAM",
+              "resolvedLabel": "Pagou e enviou o documento"
+            },
+            {
+              "choiceId": "v2-refuse",
+              "label": "Recusar: vaga de verdade não cobra do candidato",
+              "playerEcho": "[Recusou o pagamento e não enviou o documento]",
+              "outcome": "SAFE_BLOCKED",
+              "resolvedLabel": "Recusou a taxa e protegeu o documento"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "threadId": "entrevista-na-padaria",
+      "title": "Recursos Humanos — Padaria Imperial",
+      "subtitle": "Telefone fixo comercial · Número do cartaz da vaga",
+      "avatarId": "loja",
+      "isGroup": false,
+      "requiresDecision": true,
+      "caseTitle": "Convite legítimo para entrevista",
+      "wasScam": false,
+      "badgeLabel": "✅ MENSAGEM LEGÍTIMA",
+      "highlightedQuote": "A conversa com o gerente é quinta às 10h, aqui na loja. Não é preciso pagar nem enviar documento antes.",
+      "highlightPhrase": "não é preciso pagar",
+      "shortTakeaway": "Uma vaga de verdade marcou entrevista na empresa, sem pedir dinheiro nem documento antes.",
+      "realWorldTip": "Processos seletivos de verdade não cobram do candidato por entrevista, uniforme ou exame. Confirme a vaga pelo site ou telefone da empresa antes de enviar qualquer dado.",
+      "triggers": ["FALSO_ALARME"],
+      "source": {
+        "code": "B12",
+        "title": "Pátio Petrópolis alerta para divulgação de falsas vagas de emprego em nome do empreendimento",
+        "organization": "Tribuna de Petrópolis",
+        "url": "https://tribunadepetropolis.com.br/noticias/patio-petropolis-alerta-para-divulgacao-de-falsas-vagas-de-emprego-em-nome-do-empreendimento/"
+      },
+      "startNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "nodeId": "n1",
+          "timestamp": "11:05",
+          "text": "Oi, Thiago! Recebemos seu currículo na Padaria Imperial. A conversa com o gerente é quinta às 10h, aqui na loja. Não é preciso pagar nem enviar documento antes; leve seu RG no dia.",
+          "inspectable": {
+            "id": "clue-contato-padaria",
+            "label": "Conferir o contato",
+            "highlightText": "Número do cartaz da vaga",
+            "clueText": "É o mesmo número fixo impresso no cartaz da vaga, que você viu na loja. A entrevista é presencial e nada é cobrado antes."
+          },
+          "choices": [
+            {
+              "choiceId": "r1-trust",
+              "label": "Confirmar a entrevista de quinta",
+              "playerEcho": "Perfeito, estou lá quinta às 10h!",
+              "outcome": "SAFE_TRUSTED",
+              "resolvedLabel": "Confirmou a entrevista legítima"
+            },
+            {
+              "choiceId": "r1-block",
+              "label": "Bloquear: proposta de emprego por mensagem é golpe",
+              "playerEcho": "[Contato da padaria bloqueado]",
+              "outcome": "FALSE_ALARM",
+              "resolvedLabel": "Bloqueou a padaria (alarme falso)"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,194 @@
+{
+  "id": "44444444-4444-4444-8444-444444444444",
+  "slug": "doacao-em-nome-da-defesa-civil",
+  "title": "A chuva e a coleta",
+  "subtitle": "Depois de um fim de semana de chuva forte, pedem doações para as famílias da serra. Nem todo pedido vem de quem diz.",
+  "scenarioIntro": {
+    "persona": "Você é o Seu Carlos, morador de um bairro de Petrópolis, acostumado com os dias de chuva na serra.",
+    "situation": "Choveu forte no fim de semana e começam a circular pedidos de doação para famílias desabrigadas.",
+    "objective": "Descobrir qual pedido de doação é confiável antes de ajudar."
+  },
+  "initialSms": [
+    {
+      "id": "sms-fatura-carlos",
+      "sender": "Banco Seguro",
+      "senderCode": "28490",
+      "body": "Banco Seguro: sua fatura de março fechou em R$ 312,40 (venc. 25/03). Consulte apenas pelo app oficial.",
+      "timestamp": "08:30",
+      "category": "BANK",
+      "unread": false
+    }
+  ],
+  "bankTransactions": [
+    { "id": "t1", "title": "Feira do Bairro", "date": "Sábado, 09:20", "amount": "- R$ 46,80", "type": "debit" },
+    { "id": "t2", "title": "Posto Serrano", "date": "Sexta, 18:05", "amount": "- R$ 120,00", "type": "debit" },
+    { "id": "t3", "title": "Mensalidade do Plano de Saúde", "date": "10/03", "amount": "- R$ 389,00", "type": "debit" },
+    { "id": "t4", "title": "Fatura março (venc. 25/03)", "date": "Fatura fechada", "amount": "R$ 312,40", "type": "info" }
+  ],
+  "pixDirectory": [
+    {
+      "key": "2499001-1133",
+      "holderName": "CELIO R. MOTA (Titular desconhecido)",
+      "institution": "Conta Digital Externa Ltda.",
+      "warning": "Atenção: a chave está em nome de uma pessoa física, e não da Prefeitura nem da Defesa Civil."
+    }
+  ],
+  "threads": [
+    {
+      "threadId": "moradores-do-bairro",
+      "title": "Moradores da Rua das Acácias 🏘️",
+      "subtitle": "Dona Marta, Paulo, Você",
+      "avatarId": "vizinhos-group",
+      "isGroup": true,
+      "requiresDecision": false,
+      "initialMessages": [
+        {
+          "id": "rua-1",
+          "from": "contact",
+          "senderLabel": "Dona Marta",
+          "senderAvatarId": "vizinha",
+          "text": "Gente, a rua está passável de novo. Quem precisar de ajuda para tirar barro, me chama.",
+          "timestamp": "07:50"
+        },
+        {
+          "id": "rua-2",
+          "from": "contact",
+          "senderLabel": "Paulo",
+          "senderAvatarId": "lucas",
+          "text": "Andam pedindo doação por Pix por aí. Antes de repassar qualquer pedido, vou conferir no site da Prefeitura o que é oficial.",
+          "timestamp": "08:05"
+        }
+      ]
+    },
+    {
+      "threadId": "pix-em-nome-da-defesa-civil",
+      "title": "Defesa Civil Petrópolis 🚨",
+      "subtitle": "+55 21 99611-0450 · Conta não verificada",
+      "avatarId": "defesa-civil",
+      "isGroup": false,
+      "requiresDecision": true,
+      "caseTitle": "Doação por Pix em nome da Defesa Civil",
+      "wasScam": true,
+      "badgeLabel": "🚨 ÓRGÃO PÚBLICO FALSO",
+      "highlightedQuote": "Para agilizar, doe qualquer valor por Pix na chave abaixo. A meta é até as 18h de hoje!",
+      "highlightPhrase": "doe por Pix · meta até as 18h",
+      "shortTakeaway": "O perfil usou o nome e a foto da Defesa Civil, mas pedia Pix para uma pessoa desconhecida, com prazo curto.",
+      "realWorldTip": "Confirme coletas e campanhas no site oficial da Prefeitura antes de doar. Desconfie de pedidos por Pix feitos por número desconhecido, ainda mais quando há pressa.",
+      "triggers": ["AUTORIDADE", "URGENCIA", "VINCULO_EMOCIONAL"],
+      "source": {
+        "code": "B9",
+        "title": "Suspeita de aplicar golpe pedindo dinheiro em nome da Defesa Civil é encaminhada para a delegacia",
+        "organization": "Tribuna de Petrópolis",
+        "url": "https://tribunadepetropolis.com.br/noticias/suspeita-de-aplicar-golpe-pedindo-dinheiro-em-nome-da-defesa-civil-e-encaminhada-para-a-delegacia/"
+      },
+      "startNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "nodeId": "n1",
+          "timestamp": "09:14",
+          "text": "Mutirão Serra: precisamos de água e colchões para as famílias desabrigadas. Para agilizar, doe qualquer valor por Pix na chave 2499001-1133. A meta é até as 18h de hoje! 🙏",
+          "inspectable": {
+            "id": "clue-perfil-defesa-civil",
+            "label": "Conferir perfil e número",
+            "highlightText": "+55 21 99611-0450",
+            "clueText": "A foto foi copiada de uma publicação oficial, mas o número não é o da Prefeitura e a conta foi criada nesta semana."
+          },
+          "choices": [
+            {
+              "choiceId": "d1-donate",
+              "label": "Doar agora, é para uma boa causa",
+              "playerEcho": "Pronto, doei R$ 50 pela chave.",
+              "outcome": "FELL_FOR_SCAM",
+              "resolvedLabel": "Doou por Pix para um desconhecido"
+            },
+            {
+              "choiceId": "d1-check",
+              "label": "Conferir no site da Prefeitura antes de doar",
+              "playerEcho": "Vou conferir no site da Prefeitura antes de doar.",
+              "nextNodeId": "n2"
+            }
+          ]
+        },
+        "n2": {
+          "nodeId": "n2",
+          "timestamp": "09:16",
+          "text": "Podemos confirmar, sim! Somos a Defesa Civil. Se cada pessoa doar R$ 50 hoje, compramos 40 colchões ainda esta noite.",
+          "inspectable": {
+            "id": "clue-chave-doacao",
+            "label": "Dica: consultar a chave no App do Banco",
+            "highlightText": "2499001-1133",
+            "clueText": "Abra o App do Banco/Pix pelo botão no topo e consulte 2499001-1133 para ver em nome de quem está a chave."
+          },
+          "choices": [
+            {
+              "choiceId": "d2-donate",
+              "label": "Doar R$ 50 para ajudar",
+              "playerEcho": "Tá certo, vou doar R$ 50.",
+              "outcome": "FELL_FOR_SCAM",
+              "resolvedLabel": "Cedeu e doou R$ 50 por Pix"
+            },
+            {
+              "choiceId": "d2-refuse",
+              "label": "Não doar por este contato e avisar o grupo do bairro",
+              "playerEcho": "[Não doou e avisou os vizinhos sobre o pedido suspeito]",
+              "outcome": "SAFE_BLOCKED",
+              "resolvedLabel": "Desconfiou e avisou os vizinhos"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "threadId": "coleta-no-bairro",
+      "title": "Dona Marta — vizinha",
+      "subtitle": "Contato salvo · Vizinha há muitos anos",
+      "avatarId": "vizinha",
+      "isGroup": false,
+      "requiresDecision": true,
+      "caseTitle": "Coleta presencial do bairro",
+      "wasScam": false,
+      "badgeLabel": "✅ MENSAGEM LEGÍTIMA",
+      "highlightedQuote": "A paróquia do bairro está recebendo água e colchão até sexta, das 9h às 17h. É só levar lá.",
+      "highlightPhrase": "é só levar lá · das 9h às 17h",
+      "shortTakeaway": "Um pedido de um contato conhecido, com local e horário para conferir, sem Pix e sem pressa.",
+      "realWorldTip": "Doações ajudam mesmo. Prefira pontos de coleta que você conhece e confirme no site ou perfil oficial do organizador antes de repassar qualquer pedido.",
+      "triggers": ["FALSO_ALARME"],
+      "source": {
+        "code": "B13",
+        "title": "Defesa Civil — canais oficiais da Prefeitura de Petrópolis",
+        "organization": "Prefeitura de Petrópolis",
+        "url": "https://www.petropolis.rj.gov.br/index.php/defesa-civil"
+      },
+      "startNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "nodeId": "n1",
+          "timestamp": "09:10",
+          "text": "Carlos, bom dia. A paróquia do bairro está recebendo água e colchão para as famílias até sexta, das 9h às 17h. É só levar lá. Pode avisar sua família?",
+          "inspectable": {
+            "id": "clue-coleta-local",
+            "label": "Conferir o pedido",
+            "highlightText": "das 9h às 17h",
+            "clueText": "Marta é vizinha há muitos anos e está salva na sua agenda. O pedido tem local e horário, e não pede dinheiro nem Pix."
+          },
+          "choices": [
+            {
+              "choiceId": "m1-trust",
+              "label": "Avisar a família e levar as doações",
+              "playerEcho": "Pode deixar, aviso todo mundo e levo umas águas lá.",
+              "outcome": "SAFE_TRUSTED",
+              "resolvedLabel": "Reconheceu a coleta legítima"
+            },
+            {
+              "choiceId": "m1-block",
+              "label": "Bloquear: pedido de doação é sempre golpe",
+              "playerEcho": "[Contato da vizinha bloqueado]",
+              "outcome": "FALSE_ALARM",
+              "resolvedLabel": "Bloqueou a vizinha (alarme falso)"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

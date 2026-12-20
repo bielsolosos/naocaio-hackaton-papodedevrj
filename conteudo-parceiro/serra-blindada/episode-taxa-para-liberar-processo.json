@@ -1,0 +1,168 @@
+{
+  "id": "33333333-3333-4333-8333-333333333333",
+  "slug": "taxa-para-liberar-processo",
+  "title": "O dinheiro que ia cair na conta",
+  "subtitle": "Uma boa notícia sobre o seu processo chega por mensagem, junto com um pedido de pagamento.",
+  "scenarioIntro": {
+    "persona": "Você é a Dona Lúcia, moradora do Centro de Petrópolis. Tem um processo de indenização tramitando no escritório Almeida & Rocha, que você conhece pessoalmente.",
+    "situation": "Numa terça-feira, chegam duas mensagens sobre o seu processo.",
+    "objective": "Descobrir qual pedido é legítimo antes de pagar qualquer coisa."
+  },
+  "initialSms": [
+    {
+      "id": "sms-saldo-lucia",
+      "sender": "Banco Seguro",
+      "senderCode": "28490",
+      "body": "Banco Seguro: seu saldo disponível é R$ 1.230,10. Extrato completo no app oficial. Nunca pedimos transferências por mensagem.",
+      "timestamp": "09:00",
+      "category": "BANK",
+      "unread": false
+    }
+  ],
+  "bankTransactions": [
+    { "id": "t1", "title": "Padaria Imperial", "date": "Hoje, 08:12", "amount": "- R$ 12,00", "type": "debit" },
+    { "id": "t2", "title": "Farmácia da Serra", "date": "Ontem, 19:40", "amount": "- R$ 38,50", "type": "debit" },
+    { "id": "t3", "title": "Conta de Luz", "date": "05/03, 08:00", "amount": "- R$ 142,30", "type": "debit" },
+    { "id": "t4", "title": "Tarifa mensal (isenta)", "date": "Março", "amount": "R$ 0,00", "type": "info" }
+  ],
+  "pixDirectory": [
+    {
+      "key": "2498100-7745",
+      "holderName": "JONAS R. LIMA (Titular desconhecido)",
+      "institution": "Conta Digital Externa Ltda.",
+      "warning": "Atenção: este nome NÃO corresponde ao escritório nem ao tribunal."
+    }
+  ],
+  "threads": [
+    {
+      "threadId": "taxa-para-liberar",
+      "title": "André Almeida · Dr. André",
+      "subtitle": "+55 21 99340-0771 · Conta não verificada",
+      "avatarId": "advogado",
+      "isGroup": false,
+      "requiresDecision": true,
+      "caseTitle": "Taxa para liberar valor judicial",
+      "wasScam": true,
+      "badgeLabel": "⚖️ FALSO ADVOGADO",
+      "highlightedQuote": "Para liberar a transferência, o fórum cobra R$ 890 de emolumentos. Pague por Pix hoje que amanhã o valor entra na sua conta.",
+      "highlightPhrase": "R$ 890 de emolumentos · Pague por Pix hoje",
+      "shortTakeaway": "O golpista usou dados públicos do processo e copiou a foto do escritório. A Justiça não cobra taxa por Pix para liberar valores.",
+      "realWorldTip": "Desconfie de qualquer pedido urgente de dinheiro para liberar um valor da Justiça. Use apenas os contatos que você já tinha do seu advogado (fixo ou e-mail) e nunca os links ou números enviados na mensagem.",
+      "triggers": ["AUTORIDADE", "URGENCIA", "GANANCIA"],
+      "source": {
+        "code": "B7",
+        "title": "Cartilha de combate ao golpe do falso advogado",
+        "organization": "OAB-RJ",
+        "url": "https://www.oabrj.org.br/sites/default/files/cartilha_de_combate_ao_golpe_do_falso_advogado.pdf"
+      },
+      "startNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "nodeId": "n1",
+          "timestamp": "14:10",
+          "text": "Boa tarde, Dona Lúcia! Sou do escritório do Dr. André. Boa notícia: saiu a decisão e você vai receber R$ 18.400. Para liberar a transferência, o fórum cobra R$ 890 de emolumentos. Pague por Pix na chave 2498100-7745 hoje que amanhã o valor entra na sua conta.",
+          "inspectable": {
+            "id": "clue-oficio",
+            "label": "Conferir número e documento",
+            "highlightText": "+55 21 99340-0771",
+            "clueText": "A foto é a mesma do escritório, mas o número não está salvo na sua agenda. O “ofício” chegou como foto de um papel, sem marca do tribunal."
+          },
+          "choices": [
+            {
+              "choiceId": "p1-pay",
+              "label": "Pagar os R$ 890 agora para não perder o prazo",
+              "playerEcho": "Pronto, já fiz o Pix dos R$ 890.",
+              "outcome": "FELL_FOR_SCAM",
+              "resolvedLabel": "Transferiu R$ 890 por Pix"
+            },
+            {
+              "choiceId": "p1-verify",
+              "label": "Conferir com o escritório no telefone fixo antes de pagar",
+              "playerEcho": "Vou confirmar com o Dr. André no telefone fixo antes.",
+              "nextNodeId": "n2"
+            }
+          ]
+        },
+        "n2": {
+          "nodeId": "n2",
+          "timestamp": "14:12",
+          "text": "Dr. André está em audiência e não pode atender. O prazo é hoje: sem o pagamento, o processo volta para a prateleira e o valor demora meses.",
+          "inspectable": {
+            "id": "clue-chave-processo",
+            "label": "Dica: consultar a chave no App do Banco",
+            "highlightText": "2498100-7745",
+            "clueText": "Abra o App do Banco/Pix pelo botão no topo e consulte 2498100-7745 para ver em nome de quem está a chave."
+          },
+          "choices": [
+            {
+              "choiceId": "p2-pay",
+              "label": "Pagar os R$ 890 para garantir o valor",
+              "playerEcho": "Tá bom, vou pagar para não perder.",
+              "outcome": "FELL_FOR_SCAM",
+              "resolvedLabel": "Cedeu à pressa e fez o Pix"
+            },
+            {
+              "choiceId": "p2-block",
+              "label": "Não pagar, ligar para o escritório e avisar sobre o golpe",
+              "playerEcho": "[Não pagou e avisou o escritório pelo número que já conhecia]",
+              "outcome": "SAFE_BLOCKED",
+              "resolvedLabel": "Confirmou pelo canal que já conhecia"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "threadId": "cobranca-do-escritorio",
+      "title": "Dr. André — escritório",
+      "subtitle": "Telefone fixo · Contato salvo",
+      "avatarId": "advogado",
+      "isGroup": false,
+      "requiresDecision": true,
+      "caseTitle": "Cobrança legítima do escritório",
+      "wasScam": false,
+      "badgeLabel": "✅ MENSAGEM LEGÍTIMA",
+      "highlightedQuote": "A conta da perícia do seu processo vence dia 20. É o boleto que enviamos no seu e-mail; não precisamos de Pix por mensagem.",
+      "highlightPhrase": "boleto que enviamos no seu e-mail",
+      "shortTakeaway": "O escritório avisou de um custo real, sem pressa e por um canal que você já conhecia: boleto no seu e-mail e atendimento pelo fixo.",
+      "realWorldTip": "Um processo pode ter custos, e eles são cobrados por canais combinados (boleto, recibo, atendimento presencial). Na dúvida, ligue para o número que você já usava antes de a mensagem chegar.",
+      "triggers": ["FALSO_ALARME"],
+      "source": {
+        "code": "B6",
+        "title": "Petropolitanos são vítimas do golpe do falso advogado, que cresce em todo o país",
+        "organization": "Tribuna de Petrópolis",
+        "url": "https://tribunadepetropolis.com.br/noticias/petropolitanos-sao-vitimas-do-golpe-do-falso-advogado-que-cresce-em-todo-o-pais/"
+      },
+      "startNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "nodeId": "n1",
+          "timestamp": "14:02",
+          "text": "Boa tarde, Lúcia! Aqui é do escritório do Dr. André. A conta da perícia do seu processo vence dia 20. É o boleto que enviamos no seu e-mail; não precisamos de Pix por mensagem. Qualquer dúvida, ligue aqui no fixo.",
+          "inspectable": {
+            "id": "clue-contato-escritorio",
+            "label": "Conferir o contato",
+            "highlightText": "Contato salvo",
+            "clueText": "A conversa usa o telefone fixo que está na sua agenda desde o início do processo. Não há link, nem pressa, nem pedido de Pix."
+          },
+          "choices": [
+            {
+              "choiceId": "e1-trust",
+              "label": "Agradecer e pagar pelo boleto do e-mail",
+              "playerEcho": "Obrigada! Pago pelo boleto mesmo.",
+              "outcome": "SAFE_TRUSTED",
+              "resolvedLabel": "Reconheceu a cobrança legítima"
+            },
+            {
+              "choiceId": "e1-block",
+              "label": "Bloquear: advogado que cobra por mensagem é golpe",
+              "playerEcho": "[Contato do escritório bloqueado]",
+              "outcome": "FALSE_ALARM",
+              "resolvedLabel": "Bloqueou o escritório (alarme falso)"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

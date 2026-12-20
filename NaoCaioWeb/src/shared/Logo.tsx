@@ -16,7 +16,7 @@ export function Logo({ size = 34, showWordmark = true }: LogoProps) {
         className="shrink-0"
       >
         <path
-          d="M 28 134 L 80 186 L 166 64"
+          d="M 26 132 L 78 184 L 164 62"
           fill="none"
           stroke="#0F766E"
           strokeWidth="28"
@@ -24,13 +24,13 @@ export function Logo({ size = 34, showWordmark = true }: LogoProps) {
           strokeLinejoin="round"
         />
         <path
-          d="M 224 64 L 164 149"
+          d="M 222 62 L 172 148"
           fill="none"
           stroke="#D9483B"
           strokeWidth="28"
           strokeLinecap="round"
         />
-        <circle cx="138" cy="186" r="15" fill="#D9483B" />
+        <circle cx="153" cy="181" r="15" fill="#D9483B" />
       </svg>
       {showWordmark && (
         <div className="flex flex-col leading-none">

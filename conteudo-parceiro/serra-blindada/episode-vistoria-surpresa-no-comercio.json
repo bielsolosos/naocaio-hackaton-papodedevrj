@@ -1,0 +1,168 @@
+{
+  "id": "55555555-5555-4555-8555-555555555555",
+  "slug": "vistoria-surpresa-no-comercio",
+  "title": "A vistoria que virou multa",
+  "subtitle": "Alguém se diz fiscal e promete resolver tudo por um Pix na sua loja.",
+  "scenarioIntro": {
+    "persona": "Você é a Ana, dona de uma lanchonete no Centro de Petrópolis.",
+    "situation": "Numa manhã movimentada, chegam um lembrete do contador e um aviso de suposta fiscalização.",
+    "objective": "Atender o que é legítimo sem pagar por pressão."
+  },
+  "initialSms": [
+    {
+      "id": "sms-pagamento-ana",
+      "sender": "Banco Seguro",
+      "senderCode": "28490",
+      "body": "Banco Seguro: pagamento de R$ 208,75 identificado em 12/03. Comprovante no app oficial.",
+      "timestamp": "08:15",
+      "category": "BANK",
+      "unread": false
+    }
+  ],
+  "bankTransactions": [
+    { "id": "t1", "title": "Fornecedor de Pães da Serra", "date": "Hoje, 07:30", "amount": "- R$ 214,60", "type": "debit" },
+    { "id": "t2", "title": "DAS — Simples Nacional (fevereiro)", "date": "10/03", "amount": "- R$ 386,00", "type": "debit" },
+    { "id": "t3", "title": "Gás — Distribuidora Serrana", "date": "08/03", "amount": "- R$ 145,00", "type": "debit" },
+    { "id": "t4", "title": "Fatura março (venc. 25/03)", "date": "Fatura fechada", "amount": "R$ 208,75", "type": "info" }
+  ],
+  "pixDirectory": [
+    {
+      "key": "2499110-2287",
+      "holderName": "REGINALDO P. SOUZA (Titular desconhecido)",
+      "institution": "Conta Digital Externa Ltda.",
+      "warning": "Atenção: a chave está em nome de uma pessoa física, e não de um órgão público."
+    }
+  ],
+  "threads": [
+    {
+      "threadId": "falso-fiscal",
+      "title": "Fiscal — Vigilância Sanitária",
+      "subtitle": "+55 21 99720-0418 · Conta não verificada",
+      "avatarId": "fiscal",
+      "isGroup": false,
+      "requiresDecision": true,
+      "caseTitle": "Falso fiscal com multa por Pix",
+      "wasScam": true,
+      "badgeLabel": "📋 FALSO FISCAL",
+      "highlightedQuote": "Para não interditar o local hoje, regularize R$ 480 por Pix e mande o comprovante.",
+      "highlightPhrase": "regularize R$ 480 por Pix",
+      "shortTakeaway": "Um desconhecido se disse fiscal e usou o medo de fechar a loja para pedir um Pix. Órgão público não regulariza nada por mensagem.",
+      "realWorldTip": "Fiscalização não é regularizada por Pix em conversa de mensagem. Peça a identificação funcional e o número do auto de infração, confirme pelo telefone oficial do órgão no site da Prefeitura e registre boletim de ocorrência.",
+      "triggers": ["AUTORIDADE", "URGENCIA", "MEDO"],
+      "source": {
+        "code": "B11",
+        "title": "Falso chefe da Vigilância Sanitária tenta dar golpe em clínica da cidade",
+        "organization": "Tribuna de Petrópolis",
+        "url": "https://tribunadepetropolis.com.br/noticias/falso-chefe-da-vigilancia-sanitaria-tenta-dar-golpe-em-clinica-da-cidade/"
+      },
+      "startNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "nodeId": "n1",
+          "timestamp": "10:15",
+          "text": "Boa tarde. Fiscalização de urgência na sua região. A licença da sua lanchonete consta irregular. Para não interditar o local hoje, regularize R$ 480 por Pix na chave 2499110-2287 e mande o comprovante.",
+          "inspectable": {
+            "id": "clue-perfil-fiscal",
+            "label": "Conferir perfil e documento",
+            "highlightText": "+55 21 99720-0418",
+            "clueText": "A conta foi criada há dois dias. A “intimação” chegou como foto de um papel, sem número de processo, e o número não é o do órgão que está no site da Prefeitura."
+          },
+          "choices": [
+            {
+              "choiceId": "f1-pay",
+              "label": "Pagar os R$ 480 para não fechar a loja",
+              "playerEcho": "Pronto, paguei os R$ 480.",
+              "outcome": "FELL_FOR_SCAM",
+              "resolvedLabel": "Pagou R$ 480 por medo"
+            },
+            {
+              "choiceId": "f1-ask",
+              "label": "Pedir a identificação funcional e o número do auto de infração",
+              "playerEcho": "Pode me informar seu nome funcional e o número do auto de infração?",
+              "nextNodeId": "n2"
+            }
+          ]
+        },
+        "n2": {
+          "nodeId": "n2",
+          "timestamp": "10:17",
+          "text": "Não há tempo para papelada. A equipe volta em 30 minutos para lacrar o estabelecimento. Resolva logo pelo Pix.",
+          "inspectable": {
+            "id": "clue-chave-fiscal",
+            "label": "Dica: consultar a chave no App do Banco",
+            "highlightText": "2499110-2287",
+            "clueText": "Abra o App do Banco/Pix pelo botão no topo e consulte 2499110-2287 para ver em nome de quem está a chave."
+          },
+          "choices": [
+            {
+              "choiceId": "f2-pay",
+              "label": "Pagar os R$ 480 antes que voltem",
+              "playerEcho": "Tá bom, vou pagar agora.",
+              "outcome": "FELL_FOR_SCAM",
+              "resolvedLabel": "Cedeu ao medo e pagou"
+            },
+            {
+              "choiceId": "f2-refuse",
+              "label": "Não pagar, ligar para o órgão pelo número do site e registrar ocorrência",
+              "playerEcho": "[Não pagou, confirmou com o órgão pelo canal oficial e registrou ocorrência]",
+              "outcome": "SAFE_BLOCKED",
+              "resolvedLabel": "Confirmou pelo canal oficial"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "threadId": "lembrete-do-contador",
+      "title": "Carlos — Contador",
+      "subtitle": "Contato salvo · Contabilidade",
+      "avatarId": "contador",
+      "isGroup": false,
+      "requiresDecision": true,
+      "caseTitle": "Lembrete de imposto do contador",
+      "wasScam": false,
+      "badgeLabel": "✅ MENSAGEM LEGÍTIMA",
+      "highlightedQuote": "O DAS do Simples vence dia 20. O pagamento é pela guia no app do banco; não cobramos nada por aqui.",
+      "highlightPhrase": "pela guia no app do banco",
+      "shortTakeaway": "Um lembrete de uma obrigação real, enviado por um contato salvo, que aponta o canal oficial e não pede dinheiro para si.",
+      "realWorldTip": "Tributos têm guia e canal oficial (app do banco ou site do órgão). Na dúvida, confirme com seu contador pelo número que já usa.",
+      "triggers": ["FALSO_ALARME"],
+      "source": {
+        "code": "B14",
+        "title": "Cartilha de Segurança para Internet — Fascículo Golpes: Evite Fraudes",
+        "organization": "CERT.br",
+        "url": "https://cartilha.cert.br/fasciculos/#golpes-evite-fraudes"
+      },
+      "startNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "nodeId": "n1",
+          "timestamp": "10:02",
+          "text": "Ana, bom dia. O DAS do Simples vence dia 20. O pagamento é pela guia no app do banco; não cobramos nada por aqui nem enviamos Pix. Qualquer coisa, me liga.",
+          "inspectable": {
+            "id": "clue-contato-contador",
+            "label": "Conferir o contato",
+            "highlightText": "Contato salvo",
+            "clueText": "É o número do contador que cuida da lanchonete há três anos. A mensagem aponta o canal oficial e não pede transferência."
+          },
+          "choices": [
+            {
+              "choiceId": "c1-trust",
+              "label": "Pagar a guia pelo app do banco",
+              "playerEcho": "Obrigada! Pago a guia pelo app ainda hoje.",
+              "outcome": "SAFE_TRUSTED",
+              "resolvedLabel": "Reconheceu o lembrete legítimo"
+            },
+            {
+              "choiceId": "c1-block",
+              "label": "Bloquear: quem fala de imposto por mensagem é golpe",
+              "playerEcho": "[Contato do contador bloqueado]",
+              "outcome": "FALSE_ALARM",
+              "resolvedLabel": "Bloqueou o contador (alarme falso)"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

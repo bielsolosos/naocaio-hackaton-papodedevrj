@@ -2,20 +2,20 @@
   <title id="naocaio-logo-title">NãoCaio — Duplo Check sob Suspeita</title>
   <!-- Primeiro check: confiança e verificação (45° exato no braço esquerdo) -->
   <path
-    d="M 28 134 L 80 186 L 166 64"
+    d="M 26 132 L 78 184 L 164 62"
     fill="none"
     stroke="#0F766E"
     stroke-width="28"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
-  <!-- Segundo check transformado em exclamação de suspeita -->
+  <!-- Segundo check transformado em exclamação de suspeita (ponto alinhado ao próprio traço) -->
   <path
-    d="M 224 64 L 164 149"
+    d="M 222 62 L 172 148"
     fill="none"
     stroke="#D9483B"
     stroke-width="28"
     stroke-linecap="round"
   />
-  <circle cx="138" cy="186" r="15" fill="#D9483B" />
+  <circle cx="153" cy="181" r="15" fill="#D9483B" />
 </svg>

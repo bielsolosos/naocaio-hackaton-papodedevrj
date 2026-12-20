@@ -1,5 +1,7 @@
 # Protótipo de campanhas — NãoCaio
 
+> Esta página descreve a campanha piloto "Códigos em Família". A segunda campanha pública, com golpes noticiados em Petrópolis, está em [campanha-serra-blindada.md](campanha-serra-blindada.md).
+
 ## Objetivo
 
 O protótipo testa uma nova porta de entrada para o NãoCaio: uma pessoa da família compartilha um treino curto com alguém próximo, e essa pessoa pratica como reconhecer pedidos de códigos de verificação e agir com segurança.
