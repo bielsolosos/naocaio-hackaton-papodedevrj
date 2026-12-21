@@ -24,7 +24,7 @@ Um episódio pode continuar independente, ser testado no Builder ou aparecer no 
 1. A landing apresenta o convite para praticar em família.
 2. `/campanhas` lista campanhas públicas; `/campanhas/codigos-em-familia` apresenta público, organização, objetivos, fontes e sequência.
 3. O primeiro episódio abre no simulador sem exigir conta. Uma introdução apresenta a persona, a situação e a tarefa antes de liberar o celular; durante o jogo fica só uma indicação discreta da etapa da campanha.
-4. O Dossiê explica o caso e permite compartilhar a campanha ou continuar para o episódio seguinte.
+4. O Dossiê explica o caso e permite compartilhar o link direto do episódio, preservando o contexto da campanha, ou continuar para o episódio seguinte.
 5. O progresso de episódios concluídos fica no `localStorage` deste navegador, apenas para orientar a jornada demonstrativa.
 6. A página de Comunidade destaca campanhas antes de manter o feed de episódios independentes.
 7. Contas `CREATOR` e `MASTER` podem acessar `/builder/campanhas`, montar e editar seus próprios rascunhos com episódios oficiais publicados, fontes e objetivos, e publicar diretamente **apenas nesta demonstração**.

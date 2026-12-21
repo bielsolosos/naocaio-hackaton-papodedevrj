@@ -20,13 +20,14 @@ interface DossierFlashcardsProps {
   dossier: FinalDossier;
   onReplay: () => void;
   campaignUrl?: string;
+  shareEpisodeUrl: string;
   campaignByInvite?: boolean;
   nextEpisodeUrl?: string;
   onContinueCampaign?: () => void;
   onCampaignComplete?: () => void;
 }
 
-export function DossierFlashcards({ dossier, onReplay, campaignUrl, campaignByInvite = false, nextEpisodeUrl, onContinueCampaign, onCampaignComplete }: DossierFlashcardsProps) {
+export function DossierFlashcards({ dossier, onReplay, campaignUrl, shareEpisodeUrl, campaignByInvite = false, nextEpisodeUrl, onContinueCampaign, onCampaignComplete }: DossierFlashcardsProps) {
   const { isAuthenticated } = useAuth();
   // index 0..cards.length-1 = flashcards; cards.length = final summary card
   const [step, setStep] = useState(0);
@@ -180,7 +181,7 @@ export function DossierFlashcards({ dossier, onReplay, campaignUrl, campaignByIn
             </p>
           </div>
 
-           {!campaignByInvite && <div className="mt-5"><h3 className="font-display mb-3 text-lg font-bold">Convide alguém para praticar</h3><ShareLinks url={campaignUrl ?? '/campanhas'} title="Treine com o NãoCaio" message="Vamos praticar juntos como reconhecer mensagens suspeitas?" primaryLabel="Compartilhar…" /></div>}
+           {!campaignByInvite && <div className="mt-5"><h3 className="font-display mb-3 text-lg font-bold">Convide alguém para praticar</h3><ShareLinks url={shareEpisodeUrl} title="Treine com o NãoCaio" message="Vamos praticar juntos como reconhecer mensagens suspeitas?" primaryLabel="Compartilhar…" /></div>}
            <div className="mt-5 flex flex-wrap gap-2.5">
             <button
               type="button"

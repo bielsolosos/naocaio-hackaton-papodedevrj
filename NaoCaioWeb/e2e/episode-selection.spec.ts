@@ -291,7 +291,34 @@ test('percorre conversa, SMS, consulta Pix, bloqueio seguro e Dossiê', async ({
   await expect(page.getByText(/Bloqueou o contato sem compartilhar o código/)).toBeVisible();
   await page.getByRole('button', { name: /Abrir Flashcards da Autópsia/ }).click();
   await expect(page.getByRole('heading', { name: /100% — Escudo de Ouro/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', /simulador%3Fepisode%3Dsexta-feira-no-zap/);
+  await expect(page.getByRole('link', { name: /Telegram/ })).toHaveAttribute('href', /simulador%3Fepisode%3Dsexta-feira-no-zap/);
   await expect(page.getByRole('link', { name: 'Voltar para escolher uma campanha' })).toHaveAttribute('href', '/campanhas');
+});
+
+test('link de episódio oficial abre o mesmo treino diretamente', async ({ page }) => {
+  await grantTelemetryConsent(page);
+  await mockApi(page);
+  await page.goto('/simulador?episode=sexta-feira-no-zap');
+  await expect(page.getByRole('button', { name: 'Abrir celular e começar' })).toBeVisible();
+});
+
+test('convite no Dossiê preserva o episódio e a campanha no link compartilhado', async ({ page }) => {
+  await grantTelemetryConsent(page);
+  await mockInteractiveApi(page);
+  await page.route('**/api/campaigns/codigos-em-familia', async (route: Route) => {
+    await route.fulfill({ json: {
+      slug: 'codigos-em-familia', title: 'Códigos em Família', episodeSlugs: ['sexta-feira-no-zap'], visibility: 'PUBLIC',
+    } });
+  });
+  await page.goto('/simulador?episode=sexta-feira-no-zap&campaign=codigos-em-familia');
+  await page.getByRole('button', { name: 'Abrir celular e começar' }).click();
+  await page.getByRole('button', { name: /Número desconhecido/ }).click();
+  await page.getByRole('button', { name: 'Perguntar como confirmar pelo canal oficial' }).click();
+  await page.getByRole('button', { name: 'Não compartilhar e bloquear o contato' }).click();
+  await page.getByRole('button', { name: /Abrir Flashcards da Autópsia/ }).click();
+  await expect(page.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', /simulador%3Fepisode%3Dsexta-feira-no-zap%26campaign%3Dcodigos-em-familia/);
+  await expect(page.getByRole('link', { name: 'Voltar para a campanha' })).toHaveAttribute('href', '/campanhas/codigos-em-familia');
 });
 
 test('fonte maior mantém pistas e decisões legíveis no celular', async ({ page }) => {

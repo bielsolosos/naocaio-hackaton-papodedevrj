@@ -70,6 +70,7 @@ export function PhoneSimulator() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedSlug = searchParams.get('episode') || 'sexta-feira-no-zap';
+  const hasEpisodeLink = searchParams.has('episode');
   const requestedDraftId = searchParams.get('draftId') || undefined;
   const campaignSlug = searchParams.get('campaign') || undefined;
 
@@ -244,11 +245,13 @@ export function PhoneSimulator() {
       void bootSession(true, requestedSlug);
     } else if (saved?.episodeSlug === requestedSlug) {
       void bootSession();
+    } else if (hasEpisodeLink && catalog.some((item) => item.slug === requestedSlug && item.official)) {
+      void bootSession(true, requestedSlug);
     } else if (requestedSlug !== 'sexta-feira-no-zap' && !catalog.some((item) => item.slug === requestedSlug)) {
       // Deep links to unlisted episodes are intentionally absent from the public catalog.
       void bootSession(true, requestedSlug);
     }
-  }, [bootSession, campaign, campaignSlug, campaignError, catalog, catalogLoaded, catalogError, requestedDraftId, requestedSlug]);
+  }, [bootSession, campaign, campaignSlug, campaignError, catalog, catalogLoaded, catalogError, hasEpisodeLink, requestedDraftId, requestedSlug]);
 
   const markCampaignEpisodeComplete = useCallback(() => {
     if (!campaign) return;
@@ -334,7 +337,8 @@ export function PhoneSimulator() {
   }
 
   if (dossier) {
-    return <DossierFlashcards dossier={dossier} onReplay={() => void bootSession(true)} campaignUrl={campaign ? `/campanhas/${campaign.slug}` : undefined} campaignByInvite={campaign?.visibility === 'UNLISTED'} nextEpisodeUrl={nextCampaignEpisodeSlug && campaign ? `/simulador?episode=${encodeURIComponent(nextCampaignEpisodeSlug)}&campaign=${encodeURIComponent(campaign.slug)}` : undefined} onContinueCampaign={continueCampaign} onCampaignComplete={markCampaignEpisodeComplete} />;
+    const shareEpisodeUrl = `/simulador?episode=${encodeURIComponent(requestedSlug)}${campaign ? `&campaign=${encodeURIComponent(campaign.slug)}` : ''}`;
+    return <DossierFlashcards dossier={dossier} onReplay={() => void bootSession(true)} campaignUrl={campaign ? `/campanhas/${campaign.slug}` : undefined} shareEpisodeUrl={shareEpisodeUrl} campaignByInvite={campaign?.visibility === 'UNLISTED'} nextEpisodeUrl={nextCampaignEpisodeSlug && campaign ? `/simulador?episode=${encodeURIComponent(nextCampaignEpisodeSlug)}&campaign=${encodeURIComponent(campaign.slug)}` : undefined} onContinueCampaign={continueCampaign} onCampaignComplete={markCampaignEpisodeComplete} />;
   }
 
   if (session && showEpisodeIntro) {

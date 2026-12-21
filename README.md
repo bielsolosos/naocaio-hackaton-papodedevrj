@@ -25,7 +25,7 @@ Começar não pede cadastro e errar não custa nada. O público é quem mais rec
 
 ## Versão entregue
 
-**Identificação da versão:** [`entrega-1.0`](https://github.com/bielsolosos/hackaton-papodedevrj/tree/entrega-1.0) — tag do commit registrado no Git que está no ar e neste repositório.
+**Identificação da versão:** [`entrega-1.1`](https://github.com/bielsolosos/hackaton-papodedevrj/tree/entrega-1.1) — tag do commit entregue, com o link do Dossiê apontando para o episódio compartilhado.
 
 A versão apresentada, o código e os materiais desta pasta devem permanecer inalterados entre 21 e 25/12/2026.
 
@@ -138,7 +138,7 @@ Os testes precisam de um MongoDB disponível: troque para a porta `27019` se est
 cd NaoCaioWeb
 npm ci
 npm run build     # verificação de tipos + build
-npm run test:e2e  # 23 testes de navegador com API simulada, sem MongoDB
+npm run test:e2e  # 25 testes de navegador com API simulada, sem MongoDB
 ```
 
 **Registrar o conteúdo de parceiro localmente (opcional):**
@@ -167,7 +167,7 @@ Este é o caminho principal do produto: alguém recebe o link, treina e repassa 
 2. **Treinar sem conta.** Abra **Serra Blindada** e clique em **Começar primeiro episódio**. Não é preciso criar conta. Na primeira vez, o NãoCaio pergunta se as suas decisões podem entrar nas estatísticas da Comunidade, de forma anônima: respondendo "Prefiro não usar", o treino continua igual e a partida não entra no painel. Leia a introdução (persona, situação, tarefa) e clique em **Abrir celular e começar**.
 3. **Investigar e decidir.** No ZapChat, abra a conversa, use a **lupa de inspeção** no detalhe suspeito e responda. Quando a conversa pedir um Pix, consulte o titular da chave no app do banco e veja que ela está em nome de um desconhecido. O código de 2FA que chega em tempo real no aplicativo de mensagens é do episódio oficial *Sexta-Feira no Zap*, jogável pelo catálogo.
 4. **Ler o Dossiê.** Resolva as conversas restantes, inclusive a mensagem legítima, que é legítima de verdade. Só então o **Dossiê** abre, com o red flag, o gatilho, a orientação e a fonte. O cartão final mostra a pontuação e a comparação com a tentativa anterior.
-5. **Compartilhar.** Na página da campanha, clique em **Convidar alguém da família** ou use **WhatsApp**, **Telegram** e **Copiar link**. O Dossiê também oferece esses três botões, apontando para a campanha. Abra o link copiado em uma janela anônima do navegador: o treino começa sem cadastro, como aconteceria com quem o recebeu.
+5. **Compartilhar.** Na página da campanha, clique em **Convidar alguém da família** ou use **WhatsApp**, **Telegram** e **Copiar link** para enviar a campanha. No Dossiê, esses botões convidam para **o episódio que você acabou de jogar**, preservando a campanha quando houver. Abra o link em uma janela anônima: ele leva diretamente à introdução desse treino, sem cadastro quando aberto por campanha pública.
 6. **Criar conta e ver a Comunidade.** Crie uma conta e abra **Comunidade** para ver as métricas agregadas: acerto na primeira tentativa, evolução na segunda, desempenho por cenário e por gatilho, e taxa de falso alarme.
 7. **Montar conteúdo.** Com a conta de demonstração `CREATOR`, abra **Criar** para montar um episódio no Builder e testá-lo no celular antes de publicar, e **Criar → campanha** para reunir episódios em uma campanha pública ou por convite. Numa campanha por convite, o criador recebe um link `/convite/…`, e quem o abre precisa entrar em uma conta para participar.
 8. **Curadoria.** Com a conta de demonstração `MASTER`, abra **Curadoria** para promover um episódio da comunidade ao catálogo oficial.
@@ -232,7 +232,7 @@ NaoCaioWeb/                   # front-end React + TypeScript
     infra/mock/               # seeds locais usadas nos testes
     features/                 # landing, phone, campaign, builder, community, admin, auth
     shared/                   # componentes base, logo, avatares, hooks, consentimento de telemetria
-  e2e/                        # 23 testes de navegador (Playwright)
+  e2e/                        # 25 testes de navegador (Playwright)
 docker-compose.yml
 deploy.sh
 .env.example
