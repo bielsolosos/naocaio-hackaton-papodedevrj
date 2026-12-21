@@ -66,7 +66,7 @@ Material educativo sobre golpe é abundante, e ainda assim as pessoas caem. A ra
 4. **Investigar e decidir.** Nenhuma mensagem vem marcada como golpe. Você usa a **lupa de inspeção** para ver a pista objetiva de um detalhe, consulta o titular da chave Pix no banco simulado e responde. As conversas trazem pressão de verdade ("é hoje", "só falta uma vaga") e **mensagens legítimas convivem com os golpes**, porque o que se treina é discernimento, não desconfiança.
 5. **Ler o Dossiê e repassar.** Só depois de resolver todas as conversas o **Dossiê** abre: o trecho que denunciava o golpe, o gatilho psicológico explorado, a orientação prática e a fonte oficial. O cartão final mostra pontuação, nível de blindagem e a comparação com a tentativa anterior. Errou? Pode tentar de novo, sem culpa. Daí vem o compartilhamento: WhatsApp, Telegram ou cópia do link, apontando para a campanha — quem abre entra no treino sem cadastro e repassa para a família.
 
-Para experimentar: entre na campanha **Serra Blindada** e jogue o primeiro episódio.
+Para experimentar: entre na campanha **Serra Blindada** e jogue o episódio *A vistoria que virou multa*, o mesmo das telas a seguir.
 
 ![Página inicial do NãoCaio com o convite para praticar](imagens/inicio.png)
 
@@ -78,7 +78,7 @@ Para experimentar: entre na campanha **Serra Blindada** e jogue o primeiro epis�
 
 ![Página da campanha Serra Blindada com objetivos e fontes](imagens/campanha-serra-blindada.png)
 
-*Figura 3 — A campanha Serra Blindada, com objetivo de aprendizagem e as fontes consultadas.*
+*Figura 3 — A campanha Serra Blindada, com objetivo de aprendizagem, público-alvo, as fontes consultadas e o selo de organização fictícia.*
 
 ![Diálogo de consentimento antes do primeiro treino](imagens/consentimento.png)
 
@@ -86,7 +86,7 @@ Para experimentar: entre na campanha **Serra Blindada** e jogue o primeiro epis�
 
 ![Introdução do episódio com persona, situação e tarefa](imagens/simulador-introducao.png)
 
-*Figura 5 — Antes do celular: quem é a pessoa, o que está acontecendo e o que precisa ser decidido.*
+*Figura 5 — A introdução do episódio "A vistoria que virou multa": quem é a pessoa, o que está acontecendo e o que precisa ser decidido.*
 
 ![Lista de conversas do ZapChat dentro do simulador](imagens/zapchat-lista.png)
 
@@ -94,23 +94,31 @@ Para experimentar: entre na campanha **Serra Blindada** e jogue o primeiro epis�
 
 ![Conversa aberta com a pista de inspeção revelada](imagens/zapchat-lupa.png)
 
-*Figura 7 — A Lupa de Inspeção: a pista objetiva (mesma foto, número diferente) antes da decisão.*
+*Figura 7 — A Lupa de Inspeção: a pista objetiva antes da decisão (a conta foi criada há dois dias e a intimação chegou como foto de papel, sem número de processo).*
+
+![Aplicativo de mensagens com o SMS da situação](imagens/mensagens-sms.png)
+
+*Figura 8 — O aplicativo de mensagens, com os SMS da situação.*
 
 ![Consulta da chave Pix no app do banco mostrando titular desconhecido](imagens/banco-pix.png)
 
-*Figura 8 — O app do Banco/Pix: a chave que o golpe pediu pertence a uma pessoa desconhecida.*
+*Figura 9 — O app do Banco/Pix: a chave que o golpe pediu pertence a uma pessoa desconhecida.*
 
 ![Flashcard do Dossiê com o red flag destacado](imagens/dossie-flashcard.png)
 
-*Figura 9 — O Dossiê: o trecho que denuncia o golpe, o que a pessoa quase fez e a fonte oficial.*
+*Figura 10 — O Dossiê no caso do golpe: o trecho que denunciava a fraude, o que a pressão explorava e a fonte oficial.*
+
+![Flashcard do Dossiê no caso legítimo](imagens/dossie-legitima.png)
+
+*Figura 11 — O mesmo Dossiê no caso legítimo: a cobrança real, reconhecida sem alarme falso. É discernimento, não desconfiança.*
 
 ![Cartão final do Dossiê com pontuação e comparação com a tentativa anterior](imagens/dossie-resultado.png)
 
-*Figura 10 — O resultado: pontuação, nível de blindagem e comparação com a tentativa anterior.*
+*Figura 12 — O resultado: pontuação, comparação com a tentativa anterior, o Cartão de Bolso com os canais oficiais e o compartilhamento da campanha.*
 
 ![Painel da Comunidade com as métricas agregadas](imagens/comunidade-estatisticas.png)
 
-*Figura 11 — O painel anônimo: acertos por cenário, evolução entre tentativas e taxa de falso alarme.*
+*Figura 13 — O painel anônimo: acertos por caso, evolução entre tentativas e o bloco que explica que só entram as partidas com uso autorizado.*
 
 **O que já está rodando.** Seis episódios jogáveis (dois oficiais e quatro da campanha da parceira fictícia), duas campanhas (uma oficial do projeto e uma da parceira), curadoria, Builder para criar cenários e contagem de tentativas. Antes do primeiro treino, a pessoa decide se autoriza o uso anônimo das suas decisões nas estatísticas da Comunidade — quem recusa joga igual e não entra no painel. O próximo passo é abrir o catálogo de avatares no back-end e um fluxo de revisão editorial com parecer humano.
 
@@ -129,9 +137,11 @@ Para experimentar: entre na campanha **Serra Blindada** e jogue o primeiro epis�
 | `imagens/simulador-introducao.png` | Tela de introdução do episódio (persona, situação, tarefa) |
 | `imagens/zapchat-lista.png` | Lista de conversas dentro do simulador |
 | `imagens/zapchat-lupa.png` | Conversa aberta com a pista da lupa visível |
+| `imagens/mensagens-sms.png` | Aplicativo de mensagens com o SMS da situação |
 | `imagens/banco-pix.png` | App do Banco/Pix com o titular da chave consultada |
 | `imagens/dossie-flashcard.png` | Flashcard do Dossiê com o red flag e a fonte |
-| `imagens/dossie-resultado.png` | Cartão final com pontuação e evolução |
+| `imagens/dossie-legitima.png` | Flashcard do Dossiê no caso legítimo ("Você acertou!") |
+| `imagens/dossie-resultado.png` | Cartão final com pontuação, Cartão de Bolso e compartilhamento |
 | `imagens/comunidade-estatisticas.png` | Painel da Comunidade (exige conta) |
 
 ## Bibliografia

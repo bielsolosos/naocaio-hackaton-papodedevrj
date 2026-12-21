@@ -1,6 +1,6 @@
 # Protótipo de campanhas — NãoCaio
 
-> Esta página descreve a campanha piloto "Códigos em Família". A segunda campanha pública, com golpes noticiados em Petrópolis, está em [campanha-serra-blindada.md](campanha-serra-blindada.md).
+> Esta página descreve a campanha piloto "Códigos em Família". A segunda campanha pública, com golpes noticiados em Petrópolis, está em [campanha-serra-blindada.md](../campanha-serra-blindada.md).
 
 ## Objetivo
 
@@ -50,4 +50,4 @@ Antes de ampliar esse fluxo, vale testar com famílias se o convite é acolhedor
 - [CERT.br — Fascículo Golpes: Evite Fraudes](https://cartilha.cert.br/fasciculos/#golpes-evite-fraudes)
 - [NIC.br / Cidadão na Rede — Não informe códigos de verificação para outras pessoas](https://cidadaonarede.nic.br/pt/videos/nao-informe-codigos-de-verificacao-para-outras-pessoas)
 
-Referências consultadas em 18/12/2026. Os links sustentam orientações gerais, não a veracidade de uma mensagem concreta nem a existência de um golpe atual específico. A proposta do hackathon permite consultar fontes públicas além das referências opcionais listadas pela organização; ver [desafio e regras](../hackaton-natal-papo-de-dev/docs/desafio.md).
+Referências consultadas em 18/12/2026. Os links sustentam orientações gerais, não a veracidade de uma mensagem concreta nem a existência de um golpe atual específico. A proposta do hackathon permite consultar fontes públicas além das referências opcionais listadas pela organização; ver [desafio e regras](../../hackaton-natal-papo-de-dev/docs/desafio.md).

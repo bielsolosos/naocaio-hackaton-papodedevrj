@@ -27,3 +27,4 @@ NaoCaioApi/logs/
 # Local agent skills installed for this workspace
 .agents/skills/
 skills-lock.json
+docs/ia/skills/

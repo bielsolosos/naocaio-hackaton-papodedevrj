@@ -77,7 +77,7 @@ A versão apresentada, o código e os materiais desta pasta devem permanecer ina
 - **Front-end:** React 19, TypeScript (`strict`), Vite 6, Tailwind CSS 4, React Router 7, React Hook Form + Zod, Axios, lucide-react.
 - **Infraestrutura:** Docker Compose, Nginx (front-end estático e proxy de `/api/`), Playwright para os testes de navegador e Cloudflare Tunnel no acesso público.
 
-**Por que MongoDB.** O plano inicial era SQLite, pelo baixo consumo de memória, mas a integração com Java e Spring pedia conversões demais e foi abandonada antes de entrar no repositório. A primeira versão implementada usou PostgreSQL com Spring Data JDBC, por familiaridade. O problema apareceu na modelagem: para guardar um episódio, que é um grafo de conversas, e uma partida, seriam 4 tabelas com JSON em colunas ou cerca de 12 tabelas relacionais com consultas complexas. Como o conteúdo já é um documento, o MongoDB guardou cada episódio e cada partida em um único documento. A validação do grafo continua em Java e a concorrência é resolvida com versionamento otimista. O desenho dos documentos e as medições estão em [docs/mongo-mvp.md](docs/mongo-mvp.md).
+**Por que MongoDB.** O plano inicial era SQLite, pelo baixo consumo de memória, mas a integração com Java e Spring pedia conversões demais e foi abandonada antes de entrar no repositório. A primeira versão implementada usou PostgreSQL com Spring Data JDBC, por familiaridade. O problema apareceu na modelagem: para guardar um episódio, que é um grafo de conversas, e uma partida, seriam 4 tabelas com JSON em colunas ou cerca de 12 tabelas relacionais com consultas complexas. Como o conteúdo já é um documento, o MongoDB guardou cada episódio e cada partida em um único documento. A validação do grafo continua em Java e a concorrência é resolvida com versionamento otimista. O desenho dos documentos e as medições estão em [docs/ia/mongo-mvp.md](docs/ia/mongo-mvp.md).
 
 ## Como executar e testar
 
@@ -210,12 +210,10 @@ docs/
   perguntas-projeto.md        # as quatro respostas, o pitch descritivo e a bibliografia
   imagens/                    # prints do pitch (capturados da versão publicada)
   campanha-serra-blindada.md  # a campanha de Petrópolis: pesquisa, episódios e limites
-  campaign-prototype.md       # a campanha piloto "Códigos em Família"
-  product-navigation.md       # navegação, papéis e visibilidade
+  product-navigation.md       # navegação, papéis, visibilidade e consentimento
   auth.md                     # autenticação, papéis e variáveis
-  mongo-mvp.md                # desenho dos documentos no MongoDB e medições
-  brand-guidelines.md         # identidade visual, tom de voz e tokens
   assets/naocaio-symbol.svg   # símbolo do logo
+  ia/                         # material interno gerado com IA (planos, notas e skills)
 NaoCaioApi/                   # API Java 21 / Spring Boot
   src/main/java/br/dev/bielsolosos/naocaio/
     api/                      # controllers e modelos de request/response
@@ -268,4 +266,4 @@ O documento de [entendimento do projeto](docs/perguntas-projeto.md) traz as quat
 
 - [Pitch descritivo com prints](docs/perguntas-projeto.md#4-faça-o-pitch-do-seu-projeto) e a [legenda dos prints](docs/perguntas-projeto.md#legenda-dos-prints).
 - [Campanha Serra Blindada — pesquisa, episódios e limites](docs/campanha-serra-blindada.md).
-- [Desenho do modelo de dados no MongoDB e medições](docs/mongo-mvp.md).
+- [Desenho do modelo de dados no MongoDB e medições](docs/ia/mongo-mvp.md) (material interno, em `docs/ia/`).

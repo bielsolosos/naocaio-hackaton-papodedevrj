@@ -147,7 +147,7 @@ frontend/src/
 - **Dia 2 (18/12):** Frontend do Celular (Home, 3 apps, chat ramificado com "digitando...", Lupa de Inspeção, Autópsia/Raio-X, toggle 60+).
 - **Dia 3 (19/12):** Telas de Diagnóstico + Modo Família/Cartão de Bolso + Radar + Builder + Painel da Comunidade + integração ponta a ponta.
 - **Dia 4 (20/12):** Deploy na VPS HostGator (HTTPS) + Documentação completa (`README.md`, `docs/perguntas-projeto.md`, bibliografia com citações reais) + Pitch (vídeo <= 1m30 ou descritivo com prints).
-- **Dia 5 (21/12, até 14h):** Checklist final de [submissao.md](hackaton-natal-papo-de-dev/docs/submissao.md), teste real no link de produção, freeze do commit e envio único por e-mail bem antes das 18h.
+- **Dia 5 (21/12, até 14h):** Checklist final de [submissao.md](../../hackaton-natal-papo-de-dev/docs/submissao.md), teste real no link de produção, freeze do commit e envio único por e-mail bem antes das 18h.
 
 ---
 

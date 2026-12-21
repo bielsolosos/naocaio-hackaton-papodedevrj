@@ -1,6 +1,6 @@
 # Campanha Serra Blindada — golpes noticiados em Petrópolis
 
-> Página da segunda campanha pública do NãoCaio. A campanha piloto está em [campaign-prototype.md](campaign-prototype.md).
+> Página da segunda campanha pública do NãoCaio. A campanha piloto está em [ia/campaign-prototype.md](ia/campaign-prototype.md).
 
 ## Objetivo
 

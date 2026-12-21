@@ -22,7 +22,7 @@ Aggregation encadeia etapas sobre `game_sessions`, como uma consulta com CTEs su
 
 ## Reprodução e verificação
 
-Siga o [README da raiz](../README.md). `docker compose up -d --build` sobe MongoDB 8.0, API Java 21 e frontend/Nginx; o proxy do site encaminha `/api/` para a API. `docker compose ps` mostra o estado dos serviços. Para encerrar sem apagar a base de avaliação: `docker compose down` (não use `-v` se quiser conservar partidas).
+Siga o [README da raiz](../../README.md). `docker compose up -d --build` sobe MongoDB 8.0, API Java 21 e frontend/Nginx; o proxy do site encaminha `/api/` para a API. `docker compose ps` mostra o estado dos serviços. Para encerrar sem apagar a base de avaliação: `docker compose down` (não use `-v` se quiser conservar partidas).
 
 Testes: `MONGODB_URI=mongodb://localhost:27019/naocaio_mongo_test ./mvnw clean test` em `NaoCaioApi/`. Cobrem transições, SMS 2FA, anti-spoiler, consulta Pix, dossiê, analytics, rejeição de escrita obsoleta, ações gravadas e preservação de sessão v1 quando v2 é publicada. `npm run build` em `NaoCaioWeb/` verifica TypeScript e Vite.
 
