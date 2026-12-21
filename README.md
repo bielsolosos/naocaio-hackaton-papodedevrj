@@ -25,7 +25,7 @@ Começar não pede cadastro e errar não custa nada. O público é quem mais rec
 
 ## Versão entregue
 
-**Identificação da versão:** [preencher com o link do commit enviado — a mesma versão que estiver no ar e neste repositório]
+**Identificação da versão:** [`entrega-1.0`](https://github.com/bielsolosos/hackaton-papodedevrj/tree/entrega-1.0) — tag do commit registrado no Git que está no ar e neste repositório.
 
 A versão apresentada, o código e os materiais desta pasta devem permanecer inalterados entre 21 e 25/12/2026.
 
